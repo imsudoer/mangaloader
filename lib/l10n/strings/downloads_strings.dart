@@ -120,4 +120,17 @@ class DownloadsStrings extends AppStrings {
       ? 'Удалить все $count скачанные главы "$title" ($size)?'
       : 'Delete all $count downloaded chapters of "$title"?';
   String get deleteAll => isRu ? 'Удалить всё' : 'Delete all';
+
+  String get selectChapters => isRu ? 'Выбрать главы' : 'Select chapters';
+  String selectedCount(int count) =>
+      isRu ? 'Выбрано: $count' : 'Selected: $count';
+  String get selectAll => isRu ? 'Выбрать все' : 'Select all';
+  String get deselectAll => isRu ? 'Снять все' : 'Deselect all';
+  String get deleteSelectedTitle =>
+      isRu ? 'Удалить выбранные главы?' : 'Delete selected chapters?';
+  String deleteSelectedMessage(int count) => isRu
+      ? 'Удалить выбранные главы ($count) из памяти устройства?'
+      : 'Delete $count selected chapters from storage?';
+  String deletedSelectedCount(int count) =>
+      isRu ? 'Удалено глав: $count' : 'Deleted chapters: $count';
 }

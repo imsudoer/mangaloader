@@ -34,6 +34,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   String _sortBy = 'title'; // 'title', 'chapters', 'size', 'recent'
   final Map<int, bool> _groupAscending = {};
   final Set<int> _expandedDesktopGroups = {};
+  final ScrollController _scrollController = ScrollController();
+  bool _selectionMode = false;
+  final Set<String> _selectedChapterKeys = {};
   List<DownloadQueueItem> _queueItems = DownloadQueueService.instance.items;
   bool _queuePaused = DownloadQueueService.instance.isPaused;
 
@@ -47,6 +50,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     DownloadQueueService.instance.queue.removeListener(_syncQueueItems);
     DownloadQueueService.instance.paused.removeListener(_syncPaused);
     super.dispose();
@@ -81,10 +85,18 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   !ContentFilter.isBlockedText(g.rusName) &&
                   !ContentFilter.isBlockedText(g.slugUrl))
               .toList();
+      final validKeys = <String>{
+        for (final g in filtered)
+          for (final ch in g.chapters) _chapterKey(ch),
+      };
       if (mounted) {
         setState(() {
           _mangaGroups = filtered;
           _loading = false;
+          _selectedChapterKeys.removeWhere((k) => !validKeys.contains(k));
+          if (filtered.isEmpty) {
+            _selectionMode = false;
+          }
         });
       }
     } catch (_) {
@@ -147,7 +159,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         volume: ch.volume,
         number: ch.number,
       );
-      _loadDownloaded();
+      await _loadDownloaded(silent: true);
     }
   }
 
@@ -179,8 +191,138 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
 
     if (confirmed == true) {
       await rust_storage.deleteDownloadedManga(mangaId: group.mangaId);
-      _loadDownloaded();
+      await _loadDownloaded(silent: true);
     }
+  }
+
+  String _chapterKey(DownloadedChapterInfo ch) =>
+      '${ch.mangaId}:${ch.volume}:${ch.number}';
+
+  void _enterSelectionMode(DownloadedChapterInfo? initial) {
+    setState(() {
+      _selectionMode = true;
+      if (initial != null) {
+        _selectedChapterKeys.add(_chapterKey(initial));
+      }
+    });
+  }
+
+  void _exitSelectionMode() {
+    setState(() {
+      _selectionMode = false;
+      _selectedChapterKeys.clear();
+    });
+  }
+
+  void _toggleChapterSelection(DownloadedChapterInfo ch) {
+    final key = _chapterKey(ch);
+    setState(() {
+      if (!_selectedChapterKeys.remove(key)) {
+        _selectedChapterKeys.add(key);
+      }
+    });
+  }
+
+  bool _areAllGroupChaptersSelected(DownloadedMangaGroup group) {
+    if (group.chapters.isEmpty) return false;
+    return group.chapters.every((ch) => _selectedChapterKeys.contains(_chapterKey(ch)));
+  }
+
+  void _toggleGroupSelection(DownloadedMangaGroup group) {
+    final allSelected = _areAllGroupChaptersSelected(group);
+    setState(() {
+      if (allSelected) {
+        for (final ch in group.chapters) {
+          _selectedChapterKeys.remove(_chapterKey(ch));
+        }
+      } else {
+        for (final ch in group.chapters) {
+          _selectedChapterKeys.add(_chapterKey(ch));
+        }
+      }
+    });
+  }
+
+  bool _areAllVisibleSelected(List<DownloadedMangaGroup> groups) {
+    var total = 0;
+    for (final g in groups) {
+      for (final ch in g.chapters) {
+        total++;
+        if (!_selectedChapterKeys.contains(_chapterKey(ch))) return false;
+      }
+    }
+    return total > 0;
+  }
+
+  void _toggleSelectAllVisible(List<DownloadedMangaGroup> groups) {
+    final allSelected = _areAllVisibleSelected(groups);
+    setState(() {
+      if (allSelected) {
+        _selectedChapterKeys.clear();
+      } else {
+        for (final g in groups) {
+          for (final ch in g.chapters) {
+            _selectedChapterKeys.add(_chapterKey(ch));
+          }
+        }
+      }
+    });
+  }
+
+  Future<void> _deleteSelectedChapters(bool isRu) async {
+    final selected = <DownloadedChapterInfo>[];
+    for (final g in _mangaGroups) {
+      for (final ch in g.chapters) {
+        if (_selectedChapterKeys.contains(_chapterKey(ch))) {
+          selected.add(ch);
+        }
+      }
+    }
+    if (selected.isEmpty) return;
+
+    final s = DownloadsStrings(isRu);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTokens.surfaceRaised,
+        title: Text(s.deleteSelectedTitle, style: const TextStyle(color: Colors.white)),
+        content: Text(
+          s.deleteSelectedMessage(selected.length),
+          style: const TextStyle(color: AppTokens.textPrimary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade800),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    for (final ch in selected) {
+      await rust_storage.deleteDownloadedChapter(
+        mangaId: ch.mangaId,
+        volume: ch.volume,
+        number: ch.number,
+      );
+    }
+    if (mounted) {
+      setState(() {
+        _selectedChapterKeys.clear();
+        _selectionMode = false;
+      });
+    }
+    await _loadDownloaded(silent: true);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(s.deletedSelectedCount(selected.length))),
+    );
   }
 
   Future<void> _freeUpSpace(bool isRu) async {
@@ -617,62 +759,111 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       (id: 'recent', label: s.sortByRecent),
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(s.title),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.folder_open_rounded),
-            tooltip: s.openLocalFile,
-            onPressed: () async {
-              final result = await FilePicker.platform.pickFiles(
-                type: FileType.custom,
-                allowedExtensions: ['cbz', 'zip'],
-              );
-              if (result != null && result.files.single.path != null) {
-                final path = result.files.single.path!;
-                if (context.mounted) {
-                  context.push('/read-local?path=${Uri.encodeComponent(path)}');
-                }
-              }
-            },
-          ),
-          if (_queueItems.any((item) => item.status == DownloadQueueStatus.failed))
-            IconButton(
-              icon: const Icon(Icons.restart_alt_rounded),
-              tooltip: s.retryAllFailed,
-              onPressed: () => DownloadQueueService.instance.retryAllFailed(),
-            ),
-          if (_queueItems.any((item) =>
-              item.status == DownloadQueueStatus.queued ||
-              item.status == DownloadQueueStatus.downloading))
-            IconButton(
-              icon: Icon(_queuePaused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-              tooltip: _queuePaused ? s.resumeQueue : s.pauseQueue,
-              onPressed: () => _queuePaused
-                  ? DownloadQueueService.instance.resumeQueue()
-                  : DownloadQueueService.instance.pauseQueue(),
-            ),
-          if (downloads.isNotEmpty ||
-              _queueItems.any((item) =>
-                  item.status == DownloadQueueStatus.queued ||
-                  item.status == DownloadQueueStatus.downloading ||
-                  item.status == DownloadQueueStatus.waitingForWifi))
-            IconButton(
-              icon: const Icon(Icons.cancel_rounded),
-              tooltip: s.cancel,
-              onPressed: _cancelQueue,
-            ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadDownloaded,
-child: DesktopWidthLimit(
-          maxWidth: DesktopLayout.tableMaxWidth,
-          child: GlassScrollbar(
-            child: ListView(
-              padding: EdgeInsets.all(isDesktopPlatform ? 24 : 16),
-              children: [
+    final allVisibleSelected = _areAllVisibleSelected(filteredGroups);
+
+    return PopScope(
+      canPop: !_selectionMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selectionMode) {
+          _exitSelectionMode();
+        }
+      },
+      child: Scaffold(
+        appBar: _selectionMode
+            ? AppBar(
+                leading: IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  tooltip: s.cancel,
+                  onPressed: _exitSelectionMode,
+                ),
+                title: Text(s.selectedCount(_selectedChapterKeys.length)),
+                actions: [
+                  IconButton(
+                    icon: Icon(
+                      allVisibleSelected
+                          ? Icons.deselect_rounded
+                          : Icons.select_all_rounded,
+                    ),
+                    tooltip: allVisibleSelected ? s.deselectAll : s.selectAll,
+                    onPressed: filteredGroups.isEmpty
+                        ? null
+                        : () => _toggleSelectAllVisible(filteredGroups),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Colors.redAccent,
+                    ),
+                    tooltip: s.delete,
+                    onPressed: _selectedChapterKeys.isEmpty
+                        ? null
+                        : () => _deleteSelectedChapters(isRu),
+                  ),
+                ],
+              )
+            : AppBar(
+                title: Text(s.title),
+                actions: [
+                  if (_mangaGroups.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.checklist_rounded),
+                      tooltip: s.selectChapters,
+                      onPressed: () => _enterSelectionMode(null),
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.folder_open_rounded),
+                    tooltip: s.openLocalFile,
+                    onPressed: () async {
+                      final result = await FilePicker.platform.pickFiles(
+                        type: FileType.custom,
+                        allowedExtensions: ['cbz', 'zip'],
+                      );
+                      if (result != null && result.files.single.path != null) {
+                        final path = result.files.single.path!;
+                        if (context.mounted) {
+                          context.push('/read-local?path=${Uri.encodeComponent(path)}');
+                        }
+                      }
+                    },
+                  ),
+                  if (_queueItems.any((item) => item.status == DownloadQueueStatus.failed))
+                    IconButton(
+                      icon: const Icon(Icons.restart_alt_rounded),
+                      tooltip: s.retryAllFailed,
+                      onPressed: () => DownloadQueueService.instance.retryAllFailed(),
+                    ),
+                  if (_queueItems.any((item) =>
+                      item.status == DownloadQueueStatus.queued ||
+                      item.status == DownloadQueueStatus.downloading))
+                    IconButton(
+                      icon: Icon(_queuePaused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+                      tooltip: _queuePaused ? s.resumeQueue : s.pauseQueue,
+                      onPressed: () => _queuePaused
+                          ? DownloadQueueService.instance.resumeQueue()
+                          : DownloadQueueService.instance.pauseQueue(),
+                    ),
+                  if (downloads.isNotEmpty ||
+                      _queueItems.any((item) =>
+                          item.status == DownloadQueueStatus.queued ||
+                          item.status == DownloadQueueStatus.downloading ||
+                          item.status == DownloadQueueStatus.waitingForWifi))
+                    IconButton(
+                      icon: const Icon(Icons.cancel_rounded),
+                      tooltip: s.cancel,
+                      onPressed: _cancelQueue,
+                    ),
+                ],
+              ),
+        body: RefreshIndicator(
+          onRefresh: () => _loadDownloaded(silent: true),
+          child: DesktopWidthLimit(
+            maxWidth: DesktopLayout.tableMaxWidth,
+            child: GlassScrollbar(
+              controller: _scrollController,
+              child: ListView(
+                controller: _scrollController,
+                padding: EdgeInsets.all(isDesktopPlatform ? 24 : 16),
+                children: [
             _buildStorageCard(isRu, storageLimitMb),
 
             // Persistent queue: queued, waiting for Wi-Fi, failed and finished rows
@@ -945,6 +1136,17 @@ child: DesktopWidthLimit(
                                 style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, fontWeight: FontWeight.w600),
                               ),
                               const Spacer(),
+                              if (_selectionMode)
+                                TextButton(
+                                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                                  onPressed: () => _toggleGroupSelection(group),
+                                  child: Text(
+                                    _areAllGroupChaptersSelected(group)
+                                        ? s.deselectAll
+                                        : s.selectAll,
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                ),
                               TextButton.icon(
                                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                                 onPressed: () {
@@ -962,43 +1164,56 @@ child: DesktopWidthLimit(
                           ),
                         ),
                         ...groupChapters.map((ch) {
+                          final isSelected = _selectedChapterKeys.contains(_chapterKey(ch));
                           return ListTile(
                             dense: true,
+                            selected: isSelected,
+                            selectedTileColor: AppTokens.accent.withValues(alpha: 0.12),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                            leading: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AppTokens.accent.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(Icons.archive_outlined, color: AppTokens.textPrimary, size: 18),
-                            ),
+                            onLongPress: () => _enterSelectionMode(ch),
+                            onTap: _selectionMode
+                                ? () => _toggleChapterSelection(ch)
+                                : () => _openLocalChapter(ch),
+                            leading: _selectionMode
+                                ? Checkbox(
+                                    value: isSelected,
+                                    activeColor: AppTokens.accent,
+                                    onChanged: (_) => _toggleChapterSelection(ch),
+                                  )
+                                : Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: AppTokens.accent.withValues(alpha: 0.15),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(Icons.archive_outlined, color: AppTokens.textPrimary, size: 18),
+                                  ),
                             title: Text(s.chapterLabel(ch.volume, ch.number), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                             subtitle: Text(s.chapterMeta('${ch.pageCount}', ch.downloadedAt.split("T").first), style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton.filledTonal(
-                                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                                  tooltip: s.read,
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: AppTokens.accent.withValues(alpha: 0.25),
-                                    foregroundColor: AppTokens.textPrimary,
-                                    minimumSize: const Size(32, 32),
-                                    padding: EdgeInsets.zero,
+                            trailing: _selectionMode
+                                ? null
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton.filledTonal(
+                                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                                        tooltip: s.read,
+                                        style: IconButton.styleFrom(
+                                          backgroundColor: AppTokens.accent.withValues(alpha: 0.25),
+                                          foregroundColor: AppTokens.textPrimary,
+                                          minimumSize: const Size(32, 32),
+                                          padding: EdgeInsets.zero,
+                                        ),
+                                        onPressed: () => _openLocalChapter(ch),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      IconButton(
+                                        icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+                                        tooltip: s.deleteChapter,
+                                        onPressed: () => _deleteChapter(group, ch, isRu),
+                                      ),
+                                    ],
                                   ),
-                                  onPressed: () {
-                                    context.push('/read-local?path=${Uri.encodeComponent(ch.downloadPath)}');
-                                  },
-                                ),
-                                const SizedBox(width: 4),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
-                                  tooltip: s.deleteChapter,
-                                  onPressed: () => _deleteChapter(group, ch, isRu),
-                                ),
-                              ],
-                            ),
                           );
                         }),
                       ],
@@ -1011,6 +1226,7 @@ child: DesktopWidthLimit(
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -1247,6 +1463,17 @@ child: DesktopWidthLimit(
                 ),
               ),
               const Spacer(),
+              if (_selectionMode)
+                TextButton(
+                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  onPressed: () => _toggleGroupSelection(group),
+                  child: Text(
+                    _areAllGroupChaptersSelected(group)
+                        ? s.deselectAll
+                        : s.selectAll,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
               TextButton.icon(
                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                 onPressed: () => setState(() {
@@ -1279,9 +1506,12 @@ child: DesktopWidthLimit(
   ) {
     final s = DownloadsStrings(isRu);
     final date = chapter.downloadedAt.split('T').first;
+    final isSelected = _selectedChapterKeys.contains(_chapterKey(chapter));
 
     return DesktopHoverSurface(
-      onTap: () => _openLocalChapter(chapter),
+      onTap: _selectionMode
+          ? () => _toggleChapterSelection(chapter)
+          : () => _openLocalChapter(chapter),
       onSecondaryTapDown: (details) => _showDesktopChapterMenu(
         group,
         chapter,
@@ -1293,20 +1523,29 @@ child: DesktopWidthLimit(
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            color: hovered
-                ? Colors.white.withValues(alpha: 0.04)
-                : Colors.transparent,
+            color: isSelected
+                ? AppTokens.accent.withValues(alpha: 0.12)
+                : (hovered
+                    ? Colors.white.withValues(alpha: 0.04)
+                    : Colors.transparent),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Row(
             children: [
-              const SizedBox(
+              SizedBox(
                 width: 28,
-                child: Icon(
-                  Icons.archive_outlined,
-                  size: 15,
-                  color: AppTokens.textSecondary,
-                ),
+                child: _selectionMode
+                    ? Checkbox(
+                        value: isSelected,
+                        activeColor: AppTokens.accent,
+                        visualDensity: VisualDensity.compact,
+                        onChanged: (_) => _toggleChapterSelection(chapter),
+                      )
+                    : const Icon(
+                        Icons.archive_outlined,
+                        size: 15,
+                        color: AppTokens.textSecondary,
+                      ),
               ),
               Expanded(
                 child: Text(
@@ -1340,22 +1579,24 @@ child: DesktopWidthLimit(
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: s.read,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                onPressed: () => _openLocalChapter(chapter),
-              ),
-              IconButton(
-                tooltip: s.deleteChapter,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  size: 17,
-                  color: Colors.redAccent,
+              if (!_selectionMode) ...[
+                IconButton(
+                  tooltip: s.read,
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                  onPressed: () => _openLocalChapter(chapter),
                 ),
-                onPressed: () => _deleteChapter(group, chapter, isRu),
-              ),
+                IconButton(
+                  tooltip: s.deleteChapter,
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 17,
+                    color: Colors.redAccent,
+                  ),
+                  onPressed: () => _deleteChapter(group, chapter, isRu),
+                ),
+              ],
             ],
           ),
         );
@@ -1430,6 +1671,11 @@ child: DesktopWidthLimit(
           label: d.openReader,
         ),
         desktopMenuItem(
+          value: 'select',
+          icon: Icons.checklist_rounded,
+          label: s.selectChapters,
+        ),
+        desktopMenuItem(
           value: 'delete',
           icon: Icons.delete_outline_rounded,
           label: s.deleteChapter,
@@ -1440,6 +1686,8 @@ child: DesktopWidthLimit(
     if (!mounted || action == null) return;
     if (action == 'read') {
       _openLocalChapter(chapter);
+    } else if (action == 'select') {
+      _enterSelectionMode(chapter);
     } else if (action == 'delete') {
       await _deleteChapter(group, chapter, isRu);
     }
