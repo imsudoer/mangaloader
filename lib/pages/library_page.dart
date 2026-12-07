@@ -693,7 +693,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           physics: const AlwaysScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            childAspectRatio: 0.65,
+            childAspectRatio: 0.54,
             crossAxisSpacing: isDesktopPlatform ? 14 : 10,
             mainAxisSpacing: isDesktopPlatform ? 14 : 10,
           ),

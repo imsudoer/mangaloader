@@ -410,10 +410,24 @@ class _DesktopRail extends StatelessWidget {
                 .length));
             if (count == 0) return const SizedBox.shrink();
             final label = ShellStrings.of(context).downloads;
+            if (!expanded) {
+              return IconButton(
+                tooltip: '$label ($count)',
+                onPressed: () => onNavigate('/downloads'),
+                icon: Badge.count(
+                  count: count,
+                  child: const Icon(Icons.downloading_rounded, size: 19),
+                ),
+              );
+            }
             return TextButton.icon(
               onPressed: () => onNavigate('/downloads'),
               icon: const Icon(Icons.downloading_rounded, size: 17),
-              label: Text(expanded ? '$label ($count)' : '$count', maxLines: 1),
+              label: Text(
+                '$label ($count)',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             );
           }),
           if (expanded) Row(children: controls) else ...controls,

@@ -450,10 +450,12 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
       pageBuilder: (dialogContext, _, __) => Align(
         alignment: AlignmentDirectional.centerEnd,
-        child: SizedBox(
-          width: 420,
-          height: double.infinity,
-          child: Material(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: SizedBox(
+            width: double.infinity,
+            height: double.infinity,
+            child: Material(
             color: Theme.of(dialogContext).colorScheme.surface,
             child: SafeArea(
               child: Consumer(
@@ -496,7 +498,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                         FilledButton(
                           onPressed: () {
                             Navigator.of(dialogContext).pop();
-                            this.context.push('/manga/${manga.slugUrl}');
+                            if (mounted) {
+                              context.push('/manga/${manga.slugUrl}');
+                            }
                           },
                           child: Text(s.openTitle),
                         ),
@@ -507,6 +511,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );
@@ -548,44 +553,11 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Widget _desktopPosters(List<MangaSearchResult> items) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const gap = 18.0;
-        final count = DesktopLayout.gridColumns(
-          constraints.maxWidth,
-          minTileWidth: 142,
-          gap: gap,
-          max: 7,
-        );
-        final width = (constraints.maxWidth - (count - 1) * gap) / count;
-        final captionHeight = MangaCard.posterCaptionHeight(context);
-        if (items.isEmpty) return const SizedBox.shrink();
-
-        return SizedBox(
-          height: width / 0.72 + captionHeight,
-          child: Scrollbar(
-            child: ListView.separated(
-              primary: false,
-              scrollDirection: Axis.horizontal,
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(width: gap),
-              itemBuilder: (context, index) {
-                final manga = items[index];
-                return SizedBox(
-                  width: width,
-                  child: MangaCard(
-                    manga: manga,
-                    posterShelf: true,
-                    onLongPress: () => _previewManga(manga),
-                    onPreview: () => _previewManga(manga),
-                    onTap: () => context.push('/manga/${manga.slugUrl}'),
-                  ),
-                );
-              },
-            ),
-          ),
-        );
-      },
+    if (items.isEmpty) return const SizedBox.shrink();
+    return _DesktopPosterShelf(
+      items: items,
+      onOpen: (manga) => context.push('/manga/${manga.slugUrl}'),
+      onPreview: _previewManga,
     );
   }
 
@@ -627,7 +599,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           data: (items) => _buildHorizontalMangaList(
               items.isNotEmpty ? items : defaultItems),
           loading: () => const SizedBox(
-            height: 230,
+            height: 266,
             child: Center(child: CircularProgressIndicator()),
           ),
           error: (_, __) => _buildHorizontalMangaList(defaultItems),
@@ -758,7 +730,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Widget _buildHorizontalMangaList(List<MangaSearchResult> items) {
     return SizedBox(
-      height: 230,
+      height: 266,
       child: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         scrollDirection: Axis.horizontal,
@@ -967,6 +939,75 @@ class _HomePageState extends ConsumerState<HomePage> {
       ratingAverage: rec.ratingAverage,
       ratingVotes: '0',
       releaseDate: null,
+    );
+  }
+}
+
+class _DesktopPosterShelf extends StatefulWidget {
+  const _DesktopPosterShelf({
+    required this.items,
+    required this.onOpen,
+    required this.onPreview,
+  });
+
+  final List<MangaSearchResult> items;
+  final ValueChanged<MangaSearchResult> onOpen;
+  final ValueChanged<MangaSearchResult> onPreview;
+
+  @override
+  State<_DesktopPosterShelf> createState() => _DesktopPosterShelfState();
+}
+
+class _DesktopPosterShelfState extends State<_DesktopPosterShelf> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 18.0;
+        final count = DesktopLayout.gridColumns(
+          constraints.maxWidth,
+          minTileWidth: 142,
+          gap: gap,
+          max: 7,
+        );
+        final width = (constraints.maxWidth - (count - 1) * gap) / count;
+        final captionHeight = MangaCard.posterCaptionHeight(context);
+
+        return SizedBox(
+          height: width / 0.72 + captionHeight,
+          child: Scrollbar(
+            controller: _controller,
+            child: ListView.separated(
+              controller: _controller,
+              primary: false,
+              scrollDirection: Axis.horizontal,
+              itemCount: widget.items.length,
+              separatorBuilder: (_, __) => const SizedBox(width: gap),
+              itemBuilder: (context, index) {
+                final manga = widget.items[index];
+                return SizedBox(
+                  width: width,
+                  child: MangaCard(
+                    manga: manga,
+                    posterShelf: true,
+                    onLongPress: () => widget.onPreview(manga),
+                    onPreview: () => widget.onPreview(manga),
+                    onTap: () => widget.onOpen(manga),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }

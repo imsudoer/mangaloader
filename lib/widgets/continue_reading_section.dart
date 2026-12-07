@@ -84,7 +84,9 @@ class ContinueReadingSection extends ConsumerWidget {
                             child: InkWell(
                               onTap: () async {
                                 await context.push('/manga/${item.slugUrl}');
-                                ref.invalidate(continueReadingProvider);
+                                if (context.mounted) {
+                                  ref.invalidate(continueReadingProvider);
+                                }
                               },
                               child: Row(
                                 children: [
@@ -156,7 +158,9 @@ class ContinueReadingSection extends ConsumerWidget {
                                       await context.push(
                                         '/read/${item.slugUrl}/${item.lastReadVolume}/${item.lastReadChapter}',
                                       );
-                                      ref.invalidate(continueReadingProvider);
+                                      if (context.mounted) {
+                                        ref.invalidate(continueReadingProvider);
+                                      }
                                     },
                                     icon: const Icon(Icons.play_arrow_rounded),
                                   ),
@@ -403,7 +407,11 @@ class _ReadingFeature extends StatelessWidget {
                             ],
                             if (progress case final value?) ...[
                               const SizedBox(height: 8),
-                              _ReadingProgress(value: value),
+                              _ReadingProgress(
+                                value: value,
+                                trackColor: AppTokens.borderStrong,
+                                labelColor: AppTokens.textSecondary,
+                              ),
                             ],
                             const SizedBox(height: 12),
                             FilledButton(
@@ -558,10 +566,17 @@ double? _knownProgress(ContinueReadingItem item) => item.totalChapters > 0
     : null;
 
 class _ReadingProgress extends StatelessWidget {
-  const _ReadingProgress({required this.value});
+  const _ReadingProgress({
+    required this.value,
+    this.trackColor,
+    this.labelColor,
+  });
   final double value;
+  final Color? trackColor;
+  final Color? labelColor;
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final percent = '${(value * 100).round()}%';
     return Row(
       children: [
@@ -569,13 +584,16 @@ class _ReadingProgress extends StatelessWidget {
           child: LinearProgressIndicator(
             value: value,
             color: AppTokens.success,
-            backgroundColor: AppTokens.borderStrong,
+            backgroundColor: trackColor ?? colors.surfaceContainerHighest,
             minHeight: 3,
             semanticsValue: percent,
           ),
         ),
         const SizedBox(width: 8),
-        Text(percent, style: const TextStyle(color: AppTokens.textSecondary)),
+        Text(
+          percent,
+          style: TextStyle(color: labelColor ?? colors.onSurfaceVariant),
+        ),
       ],
     );
   }

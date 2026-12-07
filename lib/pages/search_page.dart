@@ -583,11 +583,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           ? DesktopLayout.tileDelegate(
                               maxTileWidth: 196,
                               gap: 16,
-                              aspectRatio: 0.65,
+                              aspectRatio: 0.56,
                             )
                           : SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: crossAxisCount,
-                              childAspectRatio: 0.65,
+                              childAspectRatio: 0.56,
                               crossAxisSpacing: 10,
                               mainAxisSpacing: 10,
                             ),

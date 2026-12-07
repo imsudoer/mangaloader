@@ -121,6 +121,7 @@ class AppTheme {
         height: 1.25,
       ),
       titleLarge: TextStyle(
+        fontVariations: [FontVariation('wght', 600)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 15,
         fontWeight: FontWeight.w600,
@@ -128,6 +129,7 @@ class AppTheme {
         height: 1.3,
       ),
       titleMedium: TextStyle(
+        fontVariations: [FontVariation('wght', 600)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 14,
         fontWeight: FontWeight.w600,
@@ -135,6 +137,7 @@ class AppTheme {
         height: 1.35,
       ),
       titleSmall: TextStyle(
+        fontVariations: [FontVariation('wght', 600)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 13,
         fontWeight: FontWeight.w600,
@@ -142,6 +145,7 @@ class AppTheme {
         height: 1.35,
       ),
       bodyLarge: TextStyle(
+        fontVariations: [FontVariation('wght', 400)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 15,
         fontWeight: FontWeight.w400,
@@ -149,6 +153,7 @@ class AppTheme {
         height: 1.5,
       ),
       bodyMedium: TextStyle(
+        fontVariations: [FontVariation('wght', 400)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 13,
         fontWeight: FontWeight.w400,
@@ -156,6 +161,7 @@ class AppTheme {
         height: 1.5,
       ),
       bodySmall: TextStyle(
+        fontVariations: [FontVariation('wght', 400)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 11.5,
         fontWeight: FontWeight.w400,
@@ -163,6 +169,7 @@ class AppTheme {
         height: 1.45,
       ),
       labelLarge: TextStyle(
+        fontVariations: [FontVariation('wght', 700)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 12,
         fontWeight: FontWeight.w700,
@@ -171,6 +178,7 @@ class AppTheme {
         height: 1.2,
       ),
       labelMedium: TextStyle(
+        fontVariations: [FontVariation('wght', 600)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 11,
         fontWeight: FontWeight.w600,
@@ -179,6 +187,7 @@ class AppTheme {
         height: 1.2,
       ),
       labelSmall: TextStyle(
+        fontVariations: [FontVariation('wght', 500)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 10,
         fontWeight: FontWeight.w500,
