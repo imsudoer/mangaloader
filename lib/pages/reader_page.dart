@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -529,12 +530,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   /// Aspect ratio used when a page has no usable image header. A portrait page is
   /// the safest estimate: a wrong short box is more visible than a slightly long one.
   static const double _fallbackAspect = 0.72;
+  static const double _minAspect = 0.005;
+  static const double _maxAspect = 50.0;
   static const double _pageGap = 1.0;
 
   double _aspectFor(int index) {
     if (index < _pageAspects.length) {
       final aspect = _pageAspects[index];
-      if (aspect.isFinite && aspect > 0.02 && aspect < 50) return aspect;
+      if (aspect.isFinite && aspect > _minAspect && aspect < _maxAspect) return aspect;
     }
     return _fallbackAspect;
   }
@@ -586,7 +589,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   /// then reports the real aspect ratio, and the reserved extent is corrected once.
   void _onMeasuredAspect(int index, double aspect) {
     if (index < 0 || index >= _totalPages) return;
-    if (aspect <= 0.02 || aspect >= 50) return;
+    if (!aspect.isFinite || aspect <= _minAspect || aspect >= _maxAspect) return;
     while (_pageAspects.length <= index) {
       _pageAspects.add(0);
     }
@@ -1693,17 +1696,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     }
   }
 
-  /// Long press on the page opens the quick jump sheet. It is ignored while the
-  /// chrome is visible so the overlay buttons keep their own long-press meaning.
-  void _handleLongPress(LongPressStartDetails details) {
-    if (_showControlsNotifier.value || _totalPages <= 0) return;
-    if (isDesktopPlatform) {
-      _showPageJumperDialog();
-      return;
-    }
-    _showPageJumpSheet();
-  }
-
   void _prevPageAction() {
     if (_readMode == ReadMode.vertical) {
       if (_currentPageIndex > 0) _jumpToPageIndex(_currentPageIndex - 1);
@@ -2240,7 +2232,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         body: GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTapUp: _handleTap,
-          onLongPressStart: _handleLongPress,
           child: Stack(
             children: [
               _buildReaderContent(isRu),
@@ -2743,6 +2734,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
               valueListenable: _verticalZoomTransform,
               child: CustomScrollView(
                 controller: _scrollController,
+                scrollCacheExtent: ScrollCacheExtent.pixels(
+                  MediaQuery.sizeOf(context).height * 2.0,
+                ),
                 physics: _pinching
                     ? const NeverScrollableScrollPhysics()
                     : const ClampingScrollPhysics(),
@@ -3093,130 +3087,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     return !existed;
   }
 
-  void _showPageJumpSheet() {
-    if (_totalPages <= 0) return;
-    final s = ReaderStrings.of(context);
-    var target = _currentPageIndex.clamp(0, _totalPages - 1);
-    var marked = _isBookmarkedAt(target);
-
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppTokens.surfaceBase,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.radiusXl)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) {
-          return SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppTokens.borderStrong,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      const Icon(Icons.alt_route_rounded, size: 18, color: AppTokens.accent),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          s.pageJumpTitle,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        s.pagePosition('${target + 1}', '$_totalPages'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppTokens.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_totalPages > 1)
-                    Slider(
-                      value: (target + 1).toDouble().clamp(1, _totalPages.toDouble()),
-                      min: 1,
-                      max: _totalPages.toDouble(),
-                      divisions: _totalPages - 1,
-                      activeColor: AppTokens.accent,
-                      onChanged: (value) {
-                        setSheet(() {
-                          target = value.round().clamp(1, _totalPages) - 1;
-                          marked = _isBookmarkedAt(target);
-                        });
-                      },
-                    )
-                  else
-                    const SizedBox(height: 10),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      if (widget.slugUrl.isNotEmpty) ...[
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: marked ? AppTokens.accent : AppTokens.textPrimary,
-                            side: BorderSide(
-                              color: marked ? AppTokens.accent : AppTokens.borderStrong,
-                            ),
-                            minimumSize: const Size(0, 40),
-                          ),
-                          onPressed: () async {
-                            final added = await _toggleBookmarkAt(target);
-                            if (ctx.mounted) setSheet(() => marked = added);
-                          },
-                          icon: Icon(
-                            marked ? Icons.bookmark_remove_rounded : Icons.bookmark_add_outlined,
-                            size: 18,
-                          ),
-                          label: Text(marked ? s.bookmarkRemove : s.bookmarkAdd),
-                        ),
-                        const SizedBox(width: 10),
-                      ],
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppTokens.accent,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size.fromHeight(40),
-                          ),
-                          onPressed: () {
-                            _jumpToPageIndex(target);
-                            Navigator.pop(ctx);
-                          },
-                          icon: const Icon(Icons.my_location_rounded, size: 18),
-                          label: Text(s.jump),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   Future<void> _removeBookmark(ReaderBookmark bookmark) async {
     final updated = await ReaderBookmarkService.remove(bookmark);
     if (!mounted) return;
@@ -3293,6 +3163,45 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                     ),
                   ),
                   const Divider(height: 1, color: AppTokens.border),
+                  if (widget.slugUrl.isNotEmpty && _totalPages > 0)
+                    Builder(
+                      builder: (ctx) {
+                        final currentPage = _currentPageIndex.clamp(0, _totalPages - 1);
+                        final marked = _isBookmarkedAt(currentPage);
+                        return Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor:
+                                    marked ? AppTokens.accent : AppTokens.textPrimary,
+                                side: BorderSide(
+                                  color: marked ? AppTokens.accent : AppTokens.borderStrong,
+                                ),
+                                minimumSize: const Size.fromHeight(40),
+                              ),
+                              onPressed: () async {
+                                await _toggleBookmarkAt(currentPage);
+                                if (!ctx.mounted) return;
+                                setSheet(() {
+                                  list = List<ReaderBookmark>.of(_bookmarks);
+                                });
+                              },
+                              icon: Icon(
+                                marked
+                                    ? Icons.bookmark_remove_rounded
+                                    : Icons.bookmark_add_outlined,
+                                size: 18,
+                              ),
+                              label: Text(
+                                '${marked ? s.bookmarkRemove : s.bookmarkAdd} (${s.bookmarkPage('${currentPage + 1}')})',
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   if (list.isEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
@@ -4295,22 +4204,30 @@ class _VerticalReaderPageItem extends StatefulWidget {
 }
 
 class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
+  static const double _minAspect = 0.005;
+  static const double _maxAspect = 50.0;
+
   Uint8List? _cbzBytes;
   bool _isLoadingCbz = false;
   bool _cbzError = false;
   bool _aspectReported = false;
 
   void _reportAspect(ImageProvider provider, BuildContext context) {
-    if (_aspectReported || widget.aspect > 0.02) return;
+    if (_aspectReported) return;
     _aspectReported = true;
     final stream = provider.resolve(createLocalImageConfiguration(context));
     late final ImageStreamListener listener;
     listener = ImageStreamListener(
       (info, _) {
         final aspect = info.image.width / info.image.height;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) widget.onMeasuredAspect(widget.index, aspect);
-        });
+        if (aspect.isFinite &&
+            aspect > _minAspect &&
+            aspect < _maxAspect &&
+            (widget.aspect <= _minAspect || (aspect - widget.aspect).abs() > 0.005)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) widget.onMeasuredAspect(widget.index, aspect);
+          });
+        }
         stream.removeListener(listener);
       },
       onError: (_, __) => stream.removeListener(listener),
@@ -4330,6 +4247,9 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
   @override
   void didUpdateWidget(covariant _VerticalReaderPageItem oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.index != oldWidget.index || widget.isDownloaded != oldWidget.isDownloaded) {
+      _aspectReported = false;
+    }
     // The chapter can be downloaded (or auto-deleted) while it is open.
     if (widget.isDownloaded && !oldWidget.isDownloaded) {
       _cbzBytes = widget.cachedBytes;
@@ -4379,8 +4299,11 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
     final cacheWidth = widget.upscale
         ? (baseCacheWidth * 2).clamp(128, 4096)
         : baseCacheWidth;
-    final knownAspect = widget.aspect > 0.02 && widget.aspect < 50;
+    final knownAspect = widget.aspect > _minAspect && widget.aspect < _maxAspect;
     final fit = knownAspect ? BoxFit.fitWidth : BoxFit.contain;
+    // Tall webtoon strips exceed GPU GL_MAX_TEXTURE_SIZE (4096-8192px) if only
+    // width is constrained, causing solid black textures on Android.
+    final maxTextureHeight = Platform.isAndroid ? 4096 : 8192;
 
     Widget content;
     if (widget.isDownloaded) {
@@ -4388,7 +4311,12 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
         final provider = MemoryImage(_cbzBytes!);
         _reportAspect(provider, context);
         content = Image(
-          image: ResizeImage.resizeIfNeeded(cacheWidth, null, provider),
+          image: ResizeImage(
+            provider,
+            width: cacheWidth,
+            height: maxTextureHeight,
+            policy: ResizeImagePolicy.fit,
+          ),
           width: itemWidth,
           height: boxHeight,
           fit: fit,
@@ -4415,16 +4343,24 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
       }
     } else if (widget.index < widget.onlinePages.length) {
       final pageUrl = widget.resolveImageUrl(widget.onlinePages[widget.index].url);
-      final cacheHeight = knownAspect
-          ? (cacheWidth / widget.aspect).round().clamp(128, 16384)
-          : null;
+      final int? memCacheWidth;
+      final int? memCacheHeight;
+      if (knownAspect && (cacheWidth / widget.aspect).round() > maxTextureHeight) {
+        memCacheWidth = null;
+        memCacheHeight = maxTextureHeight;
+      } else {
+        memCacheWidth = cacheWidth;
+        memCacheHeight = null;
+      }
 
       content = CachedNetworkImage(
         imageUrl: pageUrl,
         httpHeaders: const {'Referer': 'https://mangalib.org/'},
         filterQuality: FilterQuality.high,
-        memCacheWidth: cacheWidth,
-        memCacheHeight: cacheHeight,
+        memCacheWidth: memCacheWidth,
+        memCacheHeight: memCacheHeight,
+        fadeInDuration: Duration.zero,
+        fadeOutDuration: Duration.zero,
         imageBuilder: (ctx, imageProvider) {
           _reportAspect(imageProvider, ctx);
           return Image(

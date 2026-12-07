@@ -164,8 +164,8 @@ class ReaderStrings extends AppStrings {
   String get bookmarkSaved => isRu ? 'Закладка добавлена' : 'Bookmark added';
   String get bookmarkRemoved => isRu ? 'Закладка удалена' : 'Bookmark removed';
   String get bookmarksEmpty => isRu
-      ? 'Закладок пока нет: нажмите и удерживайте страницу'
-      : 'No bookmarks yet: press and hold a page';
+      ? 'Закладок пока нет: добавьте текущую страницу выше'
+      : 'No bookmarks yet: bookmark the current page above';
   String bookmarkPage(String page) =>
       isRu ? 'Страница $page' : 'Page $page';
   String bookmarkChapter(String volume, String number) =>
