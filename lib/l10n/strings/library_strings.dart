@@ -61,6 +61,9 @@ class LibraryStrings extends AppStrings {
   String get emptySubtitle => isRu
       ? 'Добавляйте тайтлы из каталога или поиска'
       : 'Add manga from catalog or search';
+  String get read => isRu ? 'Читать' : 'Read';
+  String chapter(String volume, String chapter) =>
+      isRu ? 'Т. $volume, гл. $chapter' : 'Vol. $volume, ch. $chapter';
   String get browseCatalog => isRu ? 'Перейти в каталог' : 'Browse Catalog';
   String get emptyCategory =>
       isRu ? 'В этой категории пока ничего нет' : 'No items in this category';

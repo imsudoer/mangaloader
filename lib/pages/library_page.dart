@@ -571,14 +571,15 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           indicatorSize: TabBarIndicatorSize.tab,
-          indicator: BoxDecoration(
-            color: AppTokens.accent.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppTokens.accent, width: 1),
+          indicator: UnderlineTabIndicator(
+            borderSide: BorderSide(
+              width: 2,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
-          dividerColor: Colors.transparent,
-          labelColor: Colors.white,
-          unselectedLabelColor: AppTokens.textSecondary,
+          dividerColor: Theme.of(context).dividerColor,
+          labelColor: Theme.of(context).colorScheme.onSurface,
+          unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
           labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -703,63 +704,78 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
             final isSelected = _selectedMangaIds.contains(entry.mangaId.toInt());
             final unreadLabel = _unreadLabel(entry, isRu);
 
+            final theme = Theme.of(ctx);
+            final strings = LibraryStrings(isRu);
+            final progress = _calculateProgress(entry);
+            final lastChapter = entry.lastReadChapter;
             final card = Card(
               elevation: 0,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                 side: BorderSide(
-                  color: isSelected ? AppTokens.accent : const Color(0xFF333333),
-                  width: isSelected ? 1.8 : 1,
+                  color: isSelected ? theme.colorScheme.primary : theme.dividerColor,
+                  width: isSelected ? 2 : 1,
                 ),
               ),
               child: InkWell(
                 onTap: _selectionMode
-                  ? () => _toggleSelection(entry)
-                  : () => context.push('/manga/${entry.slugUrl}'),
+                    ? () => _toggleSelection(entry)
+                    : () => context.push('/manga/${entry.slugUrl}'),
                 onLongPress: _selectionMode
-                  ? () => _toggleSelection(entry)
-                  : () => _enterSelectionMode(entry),
-                child: Stack(
-                  fit: StackFit.expand,
+                    ? () => _toggleSelection(entry)
+                    : () => _enterSelectionMode(entry),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Cover
-                    CachedNetworkImage(
-                      imageUrl: entry.coverUrl,
-                      memCacheWidth: 320,
-                      memCacheHeight: 460,
-                      httpHeaders: const {'Referer': 'https://mangalib.org/'},
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(color: AppTokens.surfaceCard),
-                      errorWidget: (_, __, ___) => const Icon(Icons.broken_image_rounded, color: Colors.white38),
-                    ),
-                    // Gradient
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withValues(alpha: 0.2),
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.92),
-                            ],
-                            stops: const [0.0, 0.4, 1.0],
+                    Expanded(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CachedNetworkImage(
+                            imageUrl: entry.coverUrl,
+                            memCacheWidth: 320,
+                            memCacheHeight: 460,
+                            httpHeaders: const {'Referer': 'https://mangalib.org/'},
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => Container(color: AppTokens.surfaceCard),
+                            errorWidget: (_, __, ___) => const Icon(Icons.broken_image_rounded, color: Colors.white38),
                           ),
-                        ),
+                          if (_selectionMode && !isSelected)
+                            ColoredBox(
+                              color: Colors.black.withValues(alpha: 0.38),
+                            ),
+                          if (!_selectionMode) ...[
+                            PositionedDirectional(
+                              top: 4,
+                              end: 4,
+                              child: _buildEntryMenuButton(entry, isRu),
+                            ),
+                            PositionedDirectional(
+                              bottom: AppTokens.spaceSm,
+                              end: AppTokens.spaceSm,
+                              child: IconButton.filled(
+                                tooltip: strings.read,
+                                onPressed: () => _startReadingEntry(entry),
+                                style: IconButton.styleFrom(
+                                  backgroundColor: AppTokens.accentFill,
+                                  foregroundColor: Colors.white,
+                                ),
+                                icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                              ),
+                            ),
+                          ],
+                          if (_selectionMode)
+                            PositionedDirectional(
+                              top: AppTokens.spaceSm,
+                              start: AppTokens.spaceSm,
+                              child: _selectionIndicator(isSelected),
+                            ),
+                        ],
                       ),
                     ),
-                    // Dim unselected covers while picking a bulk action.
-                    if (_selectionMode && !isSelected)
-                      Positioned.fill(
-                        child: ColoredBox(color: Colors.black.withValues(alpha: 0.38)),
-                      ),
-                    // Title and Progress Bar
-                    Positioned(
-                      bottom: 8,
-                      left: 8,
-                      right: 8,
+                    Padding(
+                      padding: const EdgeInsets.all(AppTokens.spaceSm),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
@@ -768,24 +784,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                             title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.5,
-                              shadows: [
-                                Shadow(color: Colors.black, blurRadius: 3),
-                              ],
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
-                          if (entry.lastReadChapter != null) ...[
+                          if (lastChapter != null) ...[
                             const SizedBox(height: 4),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(3),
                               child: LinearProgressIndicator(
-                                value: _calculateProgress(entry),
+                                value: progress,
                                 minHeight: 3.5,
-                                backgroundColor: const Color(0xFF333333),
-                                valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
+                                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                                color: theme.colorScheme.primary,
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -794,16 +805,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'Т.${entry.lastReadVolume ?? "1"} Гл.${entry.lastReadChapter}',
-                                    style: const TextStyle(color: AppTokens.textPrimary, fontSize: 10, fontWeight: FontWeight.bold),
+                                    strings.chapter(entry.lastReadVolume ?? "1", lastChapter),
+                                    style: theme.textTheme.bodySmall,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                                if (_calculateProgress(entry) > 0)
+                                if (progress > 0)
                                   Text(
-                                    '${(_calculateProgress(entry) * 100).toInt()}%',
-                                    style: const TextStyle(color: AppTokens.accent, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                    '${(progress * 100).toInt()}%',
+                                    style: theme.textTheme.bodySmall,
                                   ),
                               ],
                             ),
@@ -814,41 +825,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                               unreadLabel,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Color(0xFFFFB74D), fontSize: 9.5, fontWeight: FontWeight.w600),
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
                             ),
                           ],
                         ],
                       ),
                     ),
-                    // Three-Dots Menu (Top-Right)
-                    if (!_selectionMode)
-                      Positioned(
-                        top: 4,
-                        right: 4,
-                        child: _buildEntryMenuButton(entry, isRu),
-                      ),
-                    // Quick Play Button (Center-Bottom)
-                    if (!_selectionMode)
-                      Positioned(
-                        bottom: 38,
-                        right: 8,
-                        child: IconButton.filled(
-                          onPressed: () => _startReadingEntry(entry),
-                          style: IconButton.styleFrom(
-                            backgroundColor: AppTokens.accent,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(34, 34),
-                            padding: EdgeInsets.zero,
-                          ),
-                          icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                        ),
-                      ),
-                    if (_selectionMode)
-                      Positioned(
-                        top: 6,
-                        left: 6,
-                        child: _selectionIndicator(isSelected),
-                      ),
                   ],
                 ),
               ),

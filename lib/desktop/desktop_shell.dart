@@ -11,6 +11,8 @@ import 'package:mangaloader/desktop/desktop_widgets.dart';
 import 'package:mangaloader/l10n/strings/desktop_strings.dart';
 import 'package:mangaloader/l10n/strings/shell_strings.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
+import 'package:mangaloader/providers/download_provider.dart';
+import 'package:mangaloader/src/rust/api/models.dart' show DownloadState;
 import 'package:mangaloader/widgets/offline_banner.dart';
 
 /// Desktop application frame: persistent navigation rail, keyboard shortcuts
@@ -188,9 +190,7 @@ class _DesktopRail extends StatelessWidget {
     final width =
         expanded ? DesktopLayout.railWidth : DesktopLayout.railCompactWidth;
 
-    return AnimatedContainer(
-      duration: AppTokens.normal,
-      curve: Curves.easeOutCubic,
+    return Container(
       width: width,
       decoration: const BoxDecoration(
         color: AppTokens.surfaceDeep,
@@ -202,19 +202,21 @@ class _DesktopRail extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildHeader(context, s),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                expanded ? 12 : 10,
-                4,
-                expanded ? 12 : 10,
-                8,
+            if (!_selected('/')) ...[
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  expanded ? 12 : 10,
+                  4,
+                  expanded ? 12 : 10,
+                  8,
+                ),
+                child: DesktopSearchButton(
+                  expanded: expanded,
+                  onTap: onSearch,
+                ),
               ),
-              child: _DesktopSearchButton(
-                expanded: expanded,
-                onTap: onSearch,
-              ),
-            ),
-            const Divider(height: 1, color: AppTokens.border),
+              const Divider(height: 1, color: AppTokens.border),
+            ],
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -237,7 +239,6 @@ class _DesktopRail extends StatelessWidget {
                             _DesktopNavItem(
                               label: shell.home,
                               icon: Icons.home_outlined,
-                              selectedIcon: Icons.home_rounded,
                               selected: _selected('/'),
                               expanded: expanded,
                               onTap: () => onNavigate('/'),
@@ -245,7 +246,6 @@ class _DesktopRail extends StatelessWidget {
                             _DesktopNavItem(
                               label: shell.catalog,
                               icon: Icons.explore_outlined,
-                              selectedIcon: Icons.explore_rounded,
                               selected: _selected('/search'),
                               expanded: expanded,
                               onTap: () => onNavigate('/search'),
@@ -253,7 +253,6 @@ class _DesktopRail extends StatelessWidget {
                             _DesktopNavItem(
                               label: shell.library,
                               icon: Icons.collections_bookmark_outlined,
-                              selectedIcon: Icons.collections_bookmark_rounded,
                               selected: _selected('/library'),
                               expanded: expanded,
                               onTap: () => onNavigate('/library'),
@@ -261,7 +260,6 @@ class _DesktopRail extends StatelessWidget {
                             _DesktopNavItem(
                               label: shell.downloads,
                               icon: Icons.download_outlined,
-                              selectedIcon: Icons.download_rounded,
                               selected: _selected('/downloads'),
                               expanded: expanded,
                               onTap: () => onNavigate('/downloads'),
@@ -269,7 +267,6 @@ class _DesktopRail extends StatelessWidget {
                             _DesktopNavItem(
                               label: shell.history,
                               icon: Icons.history_rounded,
-                              selectedIcon: Icons.history_toggle_off_rounded,
                               selected: _selected('/history'),
                               expanded: expanded,
                               onTap: () => onNavigate('/history'),
@@ -283,7 +280,6 @@ class _DesktopRail extends StatelessWidget {
                             _DesktopNavItem(
                               label: shell.achievements,
                               icon: Icons.emoji_events_outlined,
-                              selectedIcon: Icons.emoji_events_rounded,
                               selected: _selected('/achievements'),
                               expanded: expanded,
                               onTap: () => onNavigate('/achievements'),
@@ -291,7 +287,6 @@ class _DesktopRail extends StatelessWidget {
                             _DesktopNavItem(
                               label: shell.statistics,
                               icon: Icons.insights_outlined,
-                              selectedIcon: Icons.insights_rounded,
                               selected: _selected('/statistics'),
                               expanded: expanded,
                               onTap: () => onNavigate('/statistics'),
@@ -300,12 +295,12 @@ class _DesktopRail extends StatelessWidget {
                         ),
                         _NavSection(
                           title: shell.sectionAccount,
+                          showDivider: false,
                           expanded: expanded,
                           children: [
                             _DesktopNavItem(
                               label: shell.profile,
                               icon: Icons.person_outline_rounded,
-                              selectedIcon: Icons.person_rounded,
                               selected: _selected('/profile'),
                               expanded: expanded,
                               onTap: () => onNavigate('/profile'),
@@ -313,7 +308,6 @@ class _DesktopRail extends StatelessWidget {
                             _DesktopNavItem(
                               label: shell.settings,
                               icon: Icons.settings_outlined,
-                              selectedIcon: Icons.settings_rounded,
                               selected: _selected('/settings'),
                               expanded: expanded,
                               onTap: () => onNavigate('/settings'),
@@ -326,8 +320,7 @@ class _DesktopRail extends StatelessWidget {
                 ),
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
-            _buildFooter(context, s),
+            _buildFooter(s),
           ],
         ),
       ),
@@ -336,7 +329,7 @@ class _DesktopRail extends StatelessWidget {
 
   Widget _buildHeader(BuildContext context, DesktopStrings s) {
     return SizedBox(
-      height: 64,
+      height: 76,
       child: Row(
         children: [
           const SizedBox(width: 14),
@@ -344,118 +337,104 @@ class _DesktopRail extends StatelessWidget {
             message: s.brand,
             waitDuration: const Duration(milliseconds: 500),
             child: InkWell(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               onTap: () => onNavigate('/'),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppTokens.accent,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: const Icon(
-                  Icons.menu_book_rounded,
-                  color: Colors.white,
-                  size: 19,
+              child: const SizedBox(
+                width: 36,
+                height: 40,
+                child: Icon(
+                  Icons.bookmark_rounded,
+                  color: AppTokens.accentInk,
+                  size: 29,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 10),
-          const Spacer(),
+          const SizedBox(width: 6),
           if (expanded)
-            IconButton(
-              tooltip: s.collapseRail,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(
-                Icons.keyboard_double_arrow_left_rounded,
-                size: 19,
-                color: AppTokens.textSecondary,
+            Expanded(
+              child: Text(
+                s.brand,
+                style: const TextStyle(
+                  fontSize: 19,
+                  color: AppTokens.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              onPressed: onToggle,
             )
           else
-            const SizedBox(width: 8),
-          if (expanded) const SizedBox(width: 6),
+            const Spacer(),
+          const SizedBox(width: AppTokens.spaceMd),
         ],
       ),
     );
   }
 
-  Widget _buildFooter(BuildContext context, DesktopStrings s) {
-    if (!expanded) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Column(
-          children: [
-            if (showToggle)
-              IconButton(
-                tooltip: s.expandRail,
-                icon: const Icon(
-                  Icons.keyboard_double_arrow_right_rounded,
-                  size: 19,
-                  color: AppTokens.textSecondary,
-                ),
-                onPressed: onToggle,
-              ),
-            IconButton(
-              tooltip: '${s.refresh} (F5)',
-              icon: const Icon(
-                Icons.refresh_rounded,
-                size: 19,
-                color: AppTokens.textSecondary,
-              ),
-              onPressed: onRefresh,
-            ),
-          ],
+  Widget _buildFooter(DesktopStrings s) {
+    final controls = [
+      if (showToggle)
+        IconButton(
+          tooltip: expanded ? s.collapseRail : s.expandRail,
+          icon: Icon(
+            expanded
+                ? Icons.keyboard_double_arrow_left_rounded
+                : Icons.keyboard_double_arrow_right_rounded,
+            size: 18,
+            color: AppTokens.textSecondary,
+          ),
+          onPressed: onToggle,
         ),
-      );
-    }
+      IconButton(
+        tooltip: '${s.refresh} (F5)',
+        icon: const Icon(
+          Icons.refresh_rounded,
+          size: 18,
+          color: AppTokens.textSecondary,
+        ),
+        onPressed: onRefresh,
+      ),
+    ];
 
-    final modifier = desktopModifierLabel;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      padding: const EdgeInsets.all(AppTokens.spaceSm),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            s.keyboardHint,
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: AppTokens.textSecondary,
-              letterSpacing: 0.2,
-            ),
-          ),
-          const SizedBox(height: 7),
-          _ShortcutRow(
-            keys: '$modifier K',
-            label: s.shortcutSearch,
-          ),
-          const SizedBox(height: 4),
-          _ShortcutRow(
-            keys: 'Alt \u2190',
-            label: s.shortcutBack,
-          ),
-          const SizedBox(height: 4),
-          _ShortcutRow(keys: 'F5', label: s.shortcutRefresh),
+          Consumer(builder: (context, ref, _) {
+            final count = ref.watch(downloadProvider.select((items) => items
+                .where((item) =>
+                    item.state == DownloadState.downloading ||
+                    item.state == DownloadState.queued ||
+                    item.state == DownloadState.waitingForNetwork)
+                .length));
+            if (count == 0) return const SizedBox.shrink();
+            final label = ShellStrings.of(context).downloads;
+            return TextButton.icon(
+              onPressed: () => onNavigate('/downloads'),
+              icon: const Icon(Icons.downloading_rounded, size: 17),
+              label: Text(expanded ? '$label ($count)' : '$count', maxLines: 1),
+            );
+          }),
+          if (expanded) Row(children: controls) else ...controls,
         ],
       ),
     );
   }
 }
 
-class _DesktopSearchButton extends StatefulWidget {
-  const _DesktopSearchButton({required this.expanded, required this.onTap});
+class DesktopSearchButton extends StatefulWidget {
+  const DesktopSearchButton(
+      {super.key, required this.expanded, required this.onTap});
 
   final bool expanded;
   final VoidCallback onTap;
 
   @override
-  State<_DesktopSearchButton> createState() => _DesktopSearchButtonState();
+  State<DesktopSearchButton> createState() => DesktopSearchButtonState();
 }
 
-class _DesktopSearchButtonState extends State<_DesktopSearchButton> {
+class DesktopSearchButtonState extends State<DesktopSearchButton> {
   final FocusNode _focusNode = FocusNode();
   bool _hovered = false;
   bool _focused = false;
@@ -477,17 +456,14 @@ class _DesktopSearchButtonState extends State<_DesktopSearchButton> {
     final modifier = desktopModifierLabel;
     final expanded = widget.expanded;
 
-    final body = AnimatedContainer(
-      duration: AppTokens.fast,
+    final body = Container(
       height: 36,
       padding: EdgeInsets.symmetric(horizontal: expanded ? 10 : 0),
       decoration: BoxDecoration(
-        color: _hovered ? AppTokens.surfaceCard : AppTokens.surfaceRaised,
+        color: _hovered ? AppTokens.surfaceRaised : AppTokens.surfaceBase,
         borderRadius: BorderRadius.circular(9),
         border: Border.all(
-          color: _focused
-              ? Theme.of(context).colorScheme.primary
-              : AppTokens.borderStrong,
+          color: _focused ? AppTokens.textPrimary : AppTokens.borderStrong,
           width: _focused ? 1.4 : 1,
         ),
       ),
@@ -508,7 +484,7 @@ class _DesktopSearchButtonState extends State<_DesktopSearchButton> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   color: AppTokens.textSecondary,
                 ),
               ),
@@ -562,8 +538,10 @@ class _NavSection extends StatelessWidget {
     required this.title,
     required this.expanded,
     required this.children,
+    this.showDivider = true,
   });
 
+  final bool showDivider;
   final String title;
   final bool expanded;
   final List<Widget> children;
@@ -579,9 +557,8 @@ class _NavSection extends StatelessWidget {
             child: Text(
               title.toUpperCase(),
               style: const TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.9,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
                 color: AppTokens.textSecondary,
               ),
             ),
@@ -592,6 +569,11 @@ class _NavSection extends StatelessWidget {
             child: Divider(height: 1, color: AppTokens.border),
           ),
         ...children,
+        if (expanded && showDivider)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(18, 14, 18, 0),
+            child: Divider(height: 1, color: AppTokens.border),
+          ),
       ],
     );
   }
@@ -601,7 +583,6 @@ class _DesktopNavItem extends StatefulWidget {
   const _DesktopNavItem({
     required this.label,
     required this.icon,
-    required this.selectedIcon,
     required this.selected,
     required this.expanded,
     required this.onTap,
@@ -609,7 +590,6 @@ class _DesktopNavItem extends StatefulWidget {
 
   final String label;
   final IconData icon;
-  final IconData selectedIcon;
   final bool selected;
   final bool expanded;
   final VoidCallback onTap;
@@ -637,53 +617,34 @@ class _DesktopNavItemState extends State<_DesktopNavItem> {
   @override
   Widget build(BuildContext context) {
     final selected = widget.selected;
-    final foreground = selected ? Colors.white : AppTokens.textSecondary;
+    final foreground = selected ? AppTokens.accentInk : AppTokens.textPrimary;
     final background = selected
-        ? AppTokens.accent.withValues(alpha: 0.16)
+        ? AppTokens.selectedRail
         : (_hovered
             ? Colors.white.withValues(alpha: 0.055)
             : Colors.transparent);
 
-    final content = AnimatedContainer(
-      duration: AppTokens.fast,
-      curve: Curves.easeOutCubic,
-      height: 40,
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+    final content = Container(
+      height: 44,
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 1),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(9),
         border: Border.all(
-          color: _focused
-              ? Theme.of(context).colorScheme.primary
-              : (selected
-                  ? AppTokens.accent.withValues(alpha: 0.45)
-                  : Colors.transparent),
+          color: _focused ? AppTokens.textPrimary : Colors.transparent,
           width: 1.2,
         ),
       ),
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (selected)
-            Positioned(
-              left: 0,
-              top: 10,
-              bottom: 10,
-              child: Container(
-                width: 2.5,
-                decoration: BoxDecoration(
-                  color: AppTokens.accent,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
           if (widget.expanded)
             Row(
               children: [
                 const SizedBox(width: 12),
                 Icon(
-                  selected ? widget.selectedIcon : widget.icon,
-                  size: 18,
+                  widget.icon,
+                  size: 22,
                   color: foreground,
                 ),
                 const SizedBox(width: 10),
@@ -693,9 +654,9 @@ class _DesktopNavItemState extends State<_DesktopNavItem> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 15,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: foreground,
+                      color: AppTokens.textPrimary,
                     ),
                   ),
                 ),
@@ -704,7 +665,7 @@ class _DesktopNavItemState extends State<_DesktopNavItem> {
             )
           else
             Icon(
-              selected ? widget.selectedIcon : widget.icon,
+              widget.icon,
               size: 19,
               color: foreground,
             ),
@@ -747,32 +708,6 @@ class _DesktopNavItemState extends State<_DesktopNavItem> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ShortcutRow extends StatelessWidget {
-  const _ShortcutRow({required this.keys, required this.label});
-
-  final String keys;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        DesktopKeyHint(label: keys),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style:
-                const TextStyle(fontSize: 10.5, color: AppTokens.textSecondary),
-          ),
-        ),
-      ],
     );
   }
 }
