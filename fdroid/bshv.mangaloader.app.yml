@@ -24,9 +24,9 @@ AntiFeatures:
     ru-RU: Читает и скачивает контент с MangaLib — проприетарного сервиса
 
 Builds:
-  - versionName: 1.9.8
-    versionCode: 72
-    commit: a61f22f94ebbbd899636a1fb03d49c9f1e5d37e3
+  - versionName: 1.9.9
+    versionCode: 76
+    commit: f8554a034bcd45280e0db348df0397ed44209c0a
     srclibs:
       - flutter@6655482ec06e547f90abf8ae7590466f4415978d
     sudo:
@@ -77,6 +77,6 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: 'Tags ^v[0-9]+\.[0-9]+\.[0-9]+$'
 UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
-CurrentVersion: 1.9.8
-CurrentVersionCode: 72
+CurrentVersion: 1.9.9
+CurrentVersionCode: 76
 
