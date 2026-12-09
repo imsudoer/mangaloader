@@ -1282,15 +1282,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   Widget _buildSectionHeader(String title, IconData icon) {
-    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppTokens.spaceMd),
+      padding: const EdgeInsets.only(bottom: 8, left: 4),
       child: Row(
         children: [
-          Icon(icon, size: 19, color: theme.colorScheme.primary),
-          const SizedBox(width: AppTokens.spaceSm),
-          Flexible(
-            child: Text(title, style: theme.textTheme.headlineLarge),
+          Icon(icon, size: 18, color: AppTokens.accent),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTokens.textPrimary),
           ),
         ],
       ),

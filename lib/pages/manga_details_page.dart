@@ -383,16 +383,37 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
           children: [
             SizedBox(
               width: DesktopLayout.detailsSidebarWidth,
-              child: ColoredBox(
-                color: AppTokens.surfaceDeep,
-                child: _buildDesktopInfoColumn(
-                  context,
-                  manga,
-                  isRu,
-                  chaptersAsync,
-                  historyAsync,
-                  isInLibrary,
-                  dynamicAccent,
+              child: ClipRect(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Same blurred cover treatment as the mobile header, now
+                    // anchoring the desktop metadata column.
+                    _buildHeaderBackdrop(manga.coverUrl),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.0, 0.5, 1.0],
+                          colors: [
+                            Colors.black.withValues(alpha: 0.13),
+                            AppTokens.surfaceDeep.withValues(alpha: 0.67),
+                            AppTokens.surfaceDeep.withValues(alpha: 0.95),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _buildDesktopInfoColumn(
+                      context,
+                      manga,
+                      isRu,
+                      chaptersAsync,
+                      historyAsync,
+                      isInLibrary,
+                      dynamicAccent,
+                    ),
+                  ],
                 ),
               ),
             ),

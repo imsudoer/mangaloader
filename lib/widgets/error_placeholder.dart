@@ -45,8 +45,6 @@ class ErrorPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final hasLog = (log ?? '').trim().isNotEmpty;
     return Center(
       child: SingleChildScrollView(
@@ -56,26 +54,43 @@ class ErrorPlaceholder extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 34, color: colors.primary),
-              const SizedBox(height: AppTokens.spaceLg),
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppTokens.accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppTokens.accent.withValues(alpha: 0.30),
+                  ),
+                ),
+                child: Icon(icon, size: 30, color: AppTokens.accent),
+              ),
+              const SizedBox(height: 18),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.headlineLarge,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
               ),
-              const SizedBox(height: AppTokens.spaceSm),
+              const SizedBox(height: 8),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: AppTokens.textSecondary,
                 ),
               ),
               if (hasLog && copyLabel.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: colors.onSurfaceVariant,
+                    foregroundColor: AppTokens.textSecondary,
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -99,6 +114,8 @@ class ErrorPlaceholder extends StatelessWidget {
                     if (onRetry != null)
                       FilledButton.icon(
                         style: FilledButton.styleFrom(
+                          backgroundColor: AppTokens.accent,
+                          foregroundColor: Colors.white,
                           minimumSize: const Size(0, 42),
                           padding: const EdgeInsets.symmetric(horizontal: 18),
                           shape: RoundedRectangleBorder(

@@ -209,11 +209,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         children: [
           // Section Switcher (Catalog / Collections)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             child: SegmentedButton<int>(
               style: SegmentedButton.styleFrom(
-                selectedBackgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                selectedForegroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                selectedBackgroundColor: AppTokens.accent,
+                selectedForegroundColor: Colors.white,
                 visualDensity: VisualDensity.compact,
                 textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
               ),
@@ -583,11 +583,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           ? DesktopLayout.tileDelegate(
                               maxTileWidth: 196,
                               gap: 16,
-                              aspectRatio: 0.56,
+                              aspectRatio: 0.65,
                             )
                           : SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: crossAxisCount,
-                              childAspectRatio: 0.56,
+                              childAspectRatio: 0.65,
                               crossAxisSpacing: 10,
                               mainAxisSpacing: 10,
                             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 
 class AppTheme {
+  // Brand Palette: ["#353535", "#ffffff", "#d2d7df", "#bdbbb0", "#8a897c"]
   static const colorCharcoal = AppTokens.border;
   static const colorWhite = Color(0xFFFFFFFF);
   static const colorCoolSilver = AppTokens.textPrimary;
@@ -9,36 +10,36 @@ class AppTheme {
   static const colorDeepSlate = AppTokens.accent;
 
   // Dark Theme specifics
-  static const _darkBackground = AppTokens.canvas;
-  static const _darkSurface = AppTokens.surfaceBase;
+  static const _darkBackground = Color(0xFF161616);
+  static const _darkSurface = Color(0xFF202020);
   static const _darkSurfaceVariant = AppTokens.surfaceRaised;
-  static const _darkOnSurface = AppTokens.textPrimary;
-  static const _darkOnSurfaceVariant = AppTokens.textSecondary;
+  static const _darkOnSurface = Color(0xFFFFFFFF);
+  static const _darkOnSurfaceVariant = AppTokens.textPrimary;
   
   // Accents
-  static const _darkPrimary = AppTokens.accentInk;
-  static const _darkPrimaryContainer = AppTokens.accentFill;
-  static const _darkOnPrimary = AppTokens.canvas;
+  static const _darkPrimary = AppTokens.textPrimary; // Accent 1 (Crisp Platinum)
+  static const _darkPrimaryContainer = AppTokens.accent; // Deep Slate Accent
+  static const _darkOnPrimary = Color(0xFF161616);
   static const _darkSecondary = AppTokens.textSecondary; // Accent 2 (Warm Stone)
-  static const _darkSecondaryContainer = AppTokens.surfaceRaised;
+  static const _darkSecondaryContainer = Color(0xFF3A3934);
   static const _darkOnSecondaryContainer = Color(0xFFFFFFFF);
-  static const _darkTertiary = AppTokens.accentFill;
+  static const _darkTertiary = AppTokens.accent;
   static const _darkOnTertiary = Color(0xFFFFFFFF);
   static const _darkError = Color(0xFFFF6B6B);
 
   // Light Theme specifics
-  static const _lightBackground = AppTokens.paper;
+  static const _lightBackground = Color(0xFFF8F9FA);
   static const _lightSurface = Color(0xFFFFFFFF);
-  static const _lightSurfaceVariant = AppTokens.paperRaised;
-  static const _lightOnSurface = AppTokens.ink;
-  static const _lightOnSurfaceVariant = AppTokens.mutedInk;
-  static const _lightPrimary = AppTokens.accentFill;
-  static const _lightPrimaryContainer = AppTokens.paperRaised;
+  static const _lightSurfaceVariant = Color(0xFFEDEFE4);
+  static const _lightOnSurface = Color(0xFF222222);
+  static const _lightOnSurfaceVariant = Color(0xFF6B6A62);
+  static const _lightPrimary = AppTokens.border;
+  static const _lightPrimaryContainer = AppTokens.textPrimary;
   static const _lightOnPrimary = Color(0xFFFFFFFF);
-  static const _lightSecondary = AppTokens.accentFill;
-  static const _lightSecondaryContainer = AppTokens.paperRaised;
-  static const _lightOnSecondaryContainer = AppTokens.ink;
-  static const _lightTertiary = AppTokens.accentFill;
+  static const _lightSecondary = AppTokens.accent;
+  static const _lightSecondaryContainer = Color(0xFFEAE9E4);
+  static const _lightOnSecondaryContainer = AppTokens.border;
+  static const _lightTertiary = AppTokens.accent;
   static const _lightOnTertiary = Color(0xFFFFFFFF);
   static const _lightError = Color(0xFFD32F2F);
 
@@ -56,22 +57,21 @@ class AppTheme {
     FontFeature.tabularFigures(),
   ];
 
+  /// Deliberate five-step scale: display 22 / headline 18 / title 15 /
+  /// body 13 / label 11, each step carrying its own weight and line height so
+  /// hierarchy comes from the type itself instead of ad-hoc font sizes.
   static TextTheme _buildTextTheme(Color onSurface, Color onSurfaceVariant) {
     return TextTheme(
       displayLarge: TextStyle(
-        fontFamily: 'Manrope',
-        fontVariations: [FontVariation('wght', 700)],
         fontFamilyFallback: _fontFallbacks,
-        fontSize: 34,
-        fontWeight: FontWeight.w700,
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
         color: onSurface,
         letterSpacing: -0.6,
         height: 1.15,
         fontFeatures: tabularFigures,
       ),
       displayMedium: TextStyle(
-        fontFamily: 'Manrope',
-        fontVariations: [FontVariation('wght', 700)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 20,
         fontWeight: FontWeight.w700,
@@ -81,8 +81,6 @@ class AppTheme {
         fontFeatures: tabularFigures,
       ),
       displaySmall: TextStyle(
-        fontFamily: 'Manrope',
-        fontVariations: [FontVariation('wght', 700)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 19,
         fontWeight: FontWeight.w700,
@@ -92,10 +90,8 @@ class AppTheme {
         fontFeatures: tabularFigures,
       ),
       headlineLarge: TextStyle(
-        fontFamily: 'Manrope',
-        fontVariations: [FontVariation('wght', 700)],
         fontFamilyFallback: _fontFallbacks,
-        fontSize: 24,
+        fontSize: 18,
         fontWeight: FontWeight.w700,
         color: onSurface,
         letterSpacing: -0.2,
@@ -103,17 +99,13 @@ class AppTheme {
         fontFeatures: tabularFigures,
       ),
       headlineMedium: TextStyle(
-        fontFamily: 'Manrope',
-        fontVariations: [FontVariation('wght', 700)],
         fontFamilyFallback: _fontFallbacks,
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
         color: onSurface,
         height: 1.25,
       ),
       headlineSmall: TextStyle(
-        fontFamily: 'Manrope',
-        fontVariations: [FontVariation('wght', 700)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 16,
         fontWeight: FontWeight.w600,
@@ -121,7 +113,6 @@ class AppTheme {
         height: 1.25,
       ),
       titleLarge: TextStyle(
-        fontVariations: [FontVariation('wght', 600)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 15,
         fontWeight: FontWeight.w600,
@@ -129,7 +120,6 @@ class AppTheme {
         height: 1.3,
       ),
       titleMedium: TextStyle(
-        fontVariations: [FontVariation('wght', 600)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 14,
         fontWeight: FontWeight.w600,
@@ -137,7 +127,6 @@ class AppTheme {
         height: 1.35,
       ),
       titleSmall: TextStyle(
-        fontVariations: [FontVariation('wght', 600)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 13,
         fontWeight: FontWeight.w600,
@@ -145,7 +134,6 @@ class AppTheme {
         height: 1.35,
       ),
       bodyLarge: TextStyle(
-        fontVariations: [FontVariation('wght', 400)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 15,
         fontWeight: FontWeight.w400,
@@ -153,7 +141,6 @@ class AppTheme {
         height: 1.5,
       ),
       bodyMedium: TextStyle(
-        fontVariations: [FontVariation('wght', 400)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 13,
         fontWeight: FontWeight.w400,
@@ -161,7 +148,6 @@ class AppTheme {
         height: 1.5,
       ),
       bodySmall: TextStyle(
-        fontVariations: [FontVariation('wght', 400)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 11.5,
         fontWeight: FontWeight.w400,
@@ -169,7 +155,6 @@ class AppTheme {
         height: 1.45,
       ),
       labelLarge: TextStyle(
-        fontVariations: [FontVariation('wght', 700)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 12,
         fontWeight: FontWeight.w700,
@@ -178,7 +163,6 @@ class AppTheme {
         height: 1.2,
       ),
       labelMedium: TextStyle(
-        fontVariations: [FontVariation('wght', 600)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 11,
         fontWeight: FontWeight.w600,
@@ -187,7 +171,6 @@ class AppTheme {
         height: 1.2,
       ),
       labelSmall: TextStyle(
-        fontVariations: [FontVariation('wght', 500)],
         fontFamilyFallback: _fontFallbacks,
         fontSize: 10,
         fontWeight: FontWeight.w500,
@@ -202,13 +185,11 @@ class AppTheme {
     final textTheme = _buildTextTheme(_darkOnSurface, _darkOnSurfaceVariant);
     return ThemeData(
       useMaterial3: true,
-      fontFamily: 'Golos Text',
       brightness: Brightness.dark,
       colorScheme: const ColorScheme.dark(
         primary: _darkPrimary,
         onPrimary: _darkOnPrimary,
         primaryContainer: _darkPrimaryContainer,
-        onPrimaryContainer: _darkOnSurface,
         secondary: _darkSecondary,
         onSecondary: AppTokens.surfaceBase,
         secondaryContainer: _darkSecondaryContainer,
@@ -227,14 +208,10 @@ class AppTheme {
         backgroundColor: _darkBackground,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        toolbarHeight: 62,
-        titleSpacing: AppTokens.spaceXl,
-        shape: const Border(bottom: BorderSide(color: AppTokens.border)),
-        titleTextStyle: textTheme.headlineMedium,
+        titleTextStyle: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
         iconTheme: const IconThemeData(color: _darkOnSurface, size: 22),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 66,
         backgroundColor: _darkBackground,
         elevation: 0,
         indicatorColor: AppTokens.accent.withValues(alpha: 0.35),
@@ -256,8 +233,8 @@ class AppTheme {
         color: _darkSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          side: const BorderSide(color: AppTokens.border, width: 1),
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFF333333), width: 1),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -283,7 +260,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _darkPrimary, width: 2),
+          borderSide: const BorderSide(color: _darkPrimaryContainer, width: 1.5),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         hintStyle: textTheme.bodyMedium!.copyWith(color: const Color(0xFF8E8D85)),
@@ -367,12 +344,12 @@ class AppTheme {
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: AppTokens.border,
+        color: Color(0xFF2E2E2E),
         thickness: 1,
         space: 1,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: _darkPrimary,
+        color: _darkPrimaryContainer,
         linearTrackColor: _darkSurfaceVariant,
       ),
       snackBarTheme: SnackBarThemeData(
@@ -388,13 +365,11 @@ class AppTheme {
     final textTheme = _buildTextTheme(_lightOnSurface, _lightOnSurfaceVariant);
     return ThemeData(
       useMaterial3: true,
-      fontFamily: 'Golos Text',
       brightness: Brightness.light,
       colorScheme: const ColorScheme.light(
         primary: _lightPrimary,
         onPrimary: _lightOnPrimary,
         primaryContainer: _lightPrimaryContainer,
-        onPrimaryContainer: _lightOnSurface,
         secondary: _lightSecondary,
         onSecondary: Color(0xFFFFFFFF),
         secondaryContainer: _lightSecondaryContainer,
@@ -413,14 +388,10 @@ class AppTheme {
         backgroundColor: _lightBackground,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        toolbarHeight: 62,
-        titleSpacing: AppTokens.spaceXl,
-        shape: const Border(bottom: BorderSide(color: AppTokens.paperBorder)),
-        titleTextStyle: textTheme.headlineMedium,
+        titleTextStyle: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
         iconTheme: const IconThemeData(color: _lightOnSurface, size: 22),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 66,
         backgroundColor: _lightBackground,
         elevation: 0,
         indicatorColor: AppTokens.accent.withValues(alpha: 0.25),
@@ -430,8 +401,8 @@ class AppTheme {
         color: _lightSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          side: const BorderSide(color: AppTokens.paperBorder, width: 1),
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFE2E4E8), width: 1),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -520,13 +491,11 @@ class AppTheme {
     final textTheme = _buildTextTheme(_darkOnSurface, _darkOnSurfaceVariant);
     return ThemeData(
       useMaterial3: true,
-      fontFamily: 'Golos Text',
       brightness: Brightness.dark,
       colorScheme: const ColorScheme.dark(
         primary: _darkPrimary,
         onPrimary: _darkOnPrimary,
         primaryContainer: _darkPrimaryContainer,
-        onPrimaryContainer: _darkOnSurface,
         secondary: _darkSecondary,
         onSecondary: Color(0xFF111111),
         secondaryContainer: AppTokens.surfaceBase,
@@ -545,14 +514,10 @@ class AppTheme {
         backgroundColor: const Color(0xFF000000),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        toolbarHeight: 62,
-        titleSpacing: AppTokens.spaceXl,
-        shape: const Border(bottom: BorderSide(color: AppTokens.border)),
-        titleTextStyle: textTheme.headlineMedium,
+        titleTextStyle: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
         iconTheme: const IconThemeData(color: _darkOnSurface, size: 22),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 66,
         backgroundColor: const Color(0xFF000000),
         elevation: 0,
         indicatorColor: AppTokens.accent.withValues(alpha: 0.35),
@@ -562,7 +527,7 @@ class AppTheme {
         color: const Color(0xFF0A0A0A),
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: Color(0xFF222222), width: 1),
         ),
         margin: EdgeInsets.zero,
@@ -585,7 +550,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _darkPrimary, width: 2),
+          borderSide: const BorderSide(color: _darkPrimaryContainer, width: 1.5),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         hintStyle: textTheme.bodyMedium!.copyWith(color: const Color(0xFF8E8D85)),
@@ -605,7 +570,7 @@ class AppTheme {
         decoration: BoxDecoration(
           color: const Color(0xFF1C1C1C),
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          border: Border.all(color: AppTokens.border, width: 1),
+          border: Border.all(color: const Color(0xFF2E2E2E), width: 1),
         ),
         textStyle: textTheme.bodySmall?.copyWith(color: AppTokens.textPrimary),
       ),
@@ -641,7 +606,7 @@ class AppTheme {
         space: 1,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: _darkPrimary,
+        color: _darkPrimaryContainer,
         linearTrackColor: Color(0xFF1A1A1A),
       ),
       snackBarTheme: SnackBarThemeData(

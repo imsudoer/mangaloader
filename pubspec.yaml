@@ -2,7 +2,7 @@ name: mangaloader
 description: "Manga Loader"
 publish_to: 'none'
 
-version: 1.9.9+75
+version: 1.9.9-beta.2+74
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -50,15 +50,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
-    - assets/fonts/Manrope-OFL.txt
-    - assets/fonts/GolosText-OFL.txt
-  fonts:
-    - family: Manrope
-      fonts:
-        - asset: assets/fonts/Manrope.ttf
-    - family: Golos Text
-      fonts:
-        - asset: assets/fonts/GolosText.ttf
 
 flutter_launcher_icons:
   android: true
