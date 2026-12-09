@@ -185,7 +185,7 @@
     "added": 1795224169.39835
   },
   "mangaloader-1.9.9-arm64-v8a.apk": {
-    "hash": "e8573a984eac33c17faab06f981d84a713ce6f548c6f01592c317420b4eabf09",
+    "hash": "2c2dd02d2681a5e32f11e4b949021d67a1db17e102c7086438d51589c4a6607b",
     "hashType": "sha256",
     "uses-permission": [
       [
@@ -231,7 +231,7 @@
     "icons": {},
     "antiFeatures": {},
     "packageName": "bshv.mangaloader.app",
-    "versionCode": 2075,
+    "versionCode": 2076,
     "name": "Manga Loader",
     "versionName": "1.9.9",
     "minSdkVersion": 24,
@@ -241,12 +241,12 @@
     ],
     "sig": "8e1ebe121738f239917295b6456f9e34",
     "signer": "e20154ea376d4f9583461524f44f84e64df25c43853d82c41fea4339548282be",
-    "size": 30467733,
+    "size": 30234852,
     "apkName": "mangaloader-1.9.9-arm64-v8a.apk",
-    "added": 1796810762.552765
+    "added": 1796810762.0
   },
   "mangaloader-1.9.9-armeabi-v7a.apk": {
-    "hash": "5a572c1e29fb49f7fa5dcc89304ffc92cba7a8aec2e220c3d455f5349fc0d224",
+    "hash": "72fcf7e700416014e86017e76f487e92e80db928e1daf4e4b32c5844cb06c1a9",
     "hashType": "sha256",
     "uses-permission": [
       [
@@ -292,7 +292,7 @@
     "icons": {},
     "antiFeatures": {},
     "packageName": "bshv.mangaloader.app",
-    "versionCode": 1075,
+    "versionCode": 1076,
     "name": "Manga Loader",
     "versionName": "1.9.9",
     "minSdkVersion": 24,
@@ -302,12 +302,12 @@
     ],
     "sig": "8e1ebe121738f239917295b6456f9e34",
     "signer": "e20154ea376d4f9583461524f44f84e64df25c43853d82c41fea4339548282be",
-    "size": 26333052,
+    "size": 26132929,
     "apkName": "mangaloader-1.9.9-armeabi-v7a.apk",
-    "added": 1796810763.015727
+    "added": 1796810763.0
   },
   "mangaloader-1.9.9-x86_64.apk": {
-    "hash": "0fd872814ec72b9da6debfe16b22cdc1bca3445097c3e209259423fa3818af82",
+    "hash": "bf3a5cbfdcc31eeeb5db475256e67c7c1589b0588af56173fb6eb1c3d1b64c50",
     "hashType": "sha256",
     "uses-permission": [
       [
@@ -353,7 +353,7 @@
     "icons": {},
     "antiFeatures": {},
     "packageName": "bshv.mangaloader.app",
-    "versionCode": 4075,
+    "versionCode": 4076,
     "name": "Manga Loader",
     "versionName": "1.9.9",
     "minSdkVersion": 24,
@@ -363,8 +363,8 @@
     ],
     "sig": "8e1ebe121738f239917295b6456f9e34",
     "signer": "e20154ea376d4f9583461524f44f84e64df25c43853d82c41fea4339548282be",
-    "size": 32693671,
+    "size": 32526331,
     "apkName": "mangaloader-1.9.9-x86_64.apk",
-    "added": 1796810763.525349
+    "added": 1796810763.0
   }
 }
