@@ -217,7 +217,7 @@ class _CollectionDetailsModalState extends State<CollectionDetailsModal> {
                     padding: const EdgeInsets.only(bottom: 24),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: MediaQuery.of(context).size.width > 600 ? 4 : 2,
-                      childAspectRatio: 0.65,
+                      childAspectRatio: 0.56,
                       crossAxisSpacing: 10,
                       mainAxisSpacing: 10,
                     ),
