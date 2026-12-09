@@ -29,8 +29,9 @@ void callbackDispatcher() {
       await StreakNotificationService.init();
 
       final localeSetting = await rust_storage.getSetting(key: 'locale');
-      final isRu = localeSetting != 'en';
+      final isRu = StreakNotificationService.resolveIsRuFromCode(localeSetting);
 
+      await StreakNotificationService.scheduleDailyStreakReminder(isRu: isRu);
       // Check library updates and app updates
       await ChapterTrackerService.checkBackgroundUpdates(isRu: isRu);
       await StreakNotificationService.flushDigestIfDue(isRu: isRu);
@@ -106,7 +107,9 @@ class ChapterTrackerService {
   }
 
   static bool _isRu(WidgetRef ref) =>
-      ref.read(localeProvider)?.languageCode != 'en';
+      StreakNotificationService.resolveIsRuFromCode(
+        ref.read(localeProvider)?.languageCode,
+      );
 
   static Future<void> _foregroundTick(WidgetRef ref) async {
     final isRu = _isRu(ref);
@@ -130,7 +133,9 @@ class ChapterTrackerService {
       final planList = await rust_storage.getList(listType: 'plan_to_read');
       final allToTrack = [...readingList, ...planList];
 
-      final isRu = ref.read(localeProvider)?.languageCode != 'en';
+      final isRu = StreakNotificationService.resolveIsRuFromCode(
+        ref.read(localeProvider)?.languageCode,
+      );
       final notificationsEnabled = ref.read(chapterNotificationsEnabledProvider);
 
       for (final entry in allToTrack) {

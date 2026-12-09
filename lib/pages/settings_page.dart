@@ -389,6 +389,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       } else {
                         ref.read(localeProvider.notifier).setLocale(Locale(code));
                       }
+                      final nextIsRu = StreakNotificationService.resolveIsRuFromCode(
+                        code == 'system' ? null : code,
+                      );
+                      StreakNotificationService.scheduleDailyStreakReminder(
+                        isRu: nextIsRu,
+                        enabled: ref.read(streakNotificationsEnabledProvider),
+                      );
                     },
                   ),
                   const SizedBox(height: 12),

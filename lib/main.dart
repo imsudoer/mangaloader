@@ -64,7 +64,6 @@ Future<void> main() async {
 
   // Initialize Streak Push Notifications
   await StreakNotificationService.init();
-  await StreakNotificationService.scheduleDailyStreakReminder();
 
   // Initialize Background Sync (Workmanager on Android)
   await ChapterTrackerService.initBackgroundWork();
@@ -104,7 +103,10 @@ class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp> {
       // Re-schedule with the language the user actually configured; the early call in
       // main() runs before preferences are read from the database.
       await StreakNotificationService.scheduleDailyStreakReminder(
-        isRu: ref.read(localeProvider)?.languageCode != 'en',
+        isRu: StreakNotificationService.resolveIsRuFromCode(
+          ref.read(localeProvider)?.languageCode,
+        ),
+        enabled: ref.read(streakNotificationsEnabledProvider),
       );
       // Resume downloads that were interrupted by the previous app shutdown.
       await DownloadQueueService.instance.restoreAndResume(ref);

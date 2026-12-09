@@ -8,6 +8,26 @@ class NotificationStrings extends AppStrings {
   String get streakTitle =>
       isRu ? 'Твой огонёк может погаснуть!' : 'Your reading flame might go out!';
 
+  String get streakChannelName =>
+      isRu ? 'Напоминания об огоньке' : 'Streak reminders';
+
+  String get streakChannelDescription => isRu
+      ? 'Напоминание, когда серия чтения под угрозой'
+      : 'Reminder when your reading streak is at risk';
+
+  String get updateChannelName =>
+      isRu ? 'Обновления приложения' : 'App updates';
+
+  String get updateChannelDescription => isRu
+      ? 'Уведомления о выходе новых версий MangaLoader'
+      : 'Notifications about new MangaLoader releases';
+
+  String get chapterChannelName => isRu ? 'Новые главы' : 'New chapters';
+
+  String get chapterChannelDescription => isRu
+      ? 'Уведомления о выходе новых глав отслеживаемой манги'
+      : 'Notifications about newly released chapters';
+
   String streakBodyWithDays(String days) => isRu
       ? 'Сохрани свой стрик в $days — прочитай главу прямо сейчас.'
       : 'Keep your $days-day streak burning — read a chapter now.';

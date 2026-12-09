@@ -28,6 +28,25 @@ class StreakNotificationService {
   static const String digestStateKey = 'chapter_digest_state';
   static const String quietHoursSettingKey = 'quiet_hours';
   static const String chapterDigestSettingKey = 'chapter_digest';
+  static const String streakEnabledSettingKey = 'streak_notifications_enabled';
+
+  /// Maps an explicit locale setting (`'ru'`, `'en'`, or null/system) to `isRu`.
+  /// System mode inspects the OS locale instead of defaulting to Russian.
+  static bool resolveIsRuFromCode(String? code) {
+    if (code == 'ru') return true;
+    if (code == 'en') return false;
+    final platformLang =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode.toLowerCase();
+    if (platformLang.isNotEmpty && platformLang != 'und') {
+      return platformLang == 'ru';
+    }
+    return Platform.localeName.toLowerCase().startsWith('ru');
+  }
+
+  static Future<bool> resolveIsRu({String? localeCode}) async {
+    final code = localeCode ?? await _readSetting('locale');
+    return resolveIsRuFromCode(code);
+  }
 
   static Future<void> init() async {
     if (_initialized) return;
@@ -97,51 +116,67 @@ class StreakNotificationService {
     }
   }
 
-  static Future<void> scheduleDailyStreakReminder({bool isRu = true, bool enabled = true}) async {
-    if (!enabled || !_initialized) return;
+  static Future<void> scheduleDailyStreakReminder({bool? isRu, bool? enabled}) async {
+    if (!_initialized) return;
     if (!Platform.isAndroid && !Platform.isIOS) return;
 
     try {
-      final streak = await rust_storage.getReadingStreak();
-      if (streak.isActiveToday) {
-        // Already read today! Cancel today's notification
+      final isEnabled =
+          enabled ?? ((await _readSetting(streakEnabledSettingKey)) != 'false');
+      if (!isEnabled) {
         await _notifications.cancel(streakNotificationId);
         return;
       }
 
+      final streak = await rust_storage.getReadingStreak();
       final days = streak.currentStreak.toInt();
-      final s = NotificationStrings(isRu);
-      final title = s.streakTitle;
-      final body = days > 0
-          ? (isRu
-              ? s.streakBodyWithDays(Plural.days(days, 'ru'))
-              : s.streakBodyWithDays('$days'))
-          : s.streakBodyNoDays;
+      // Only warn when an active streak can actually break; without a streak there is
+      // nothing to lose and a recurring alarm would spam every evening.
+      if (days <= 0) {
+        await _notifications.cancel(streakNotificationId);
+        return;
+      }
 
-      const androidDetails = AndroidNotificationDetails(
+      final now = DateTime.now();
+      final DateTime localTarget;
+      if (streak.isActiveToday) {
+        final tomorrow = now.add(const Duration(days: 1));
+        localTarget = DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 20, 0);
+      } else {
+        final tonight = DateTime(now.year, now.month, now.day, 20, 0);
+        if (!tonight.isAfter(now)) {
+          await _notifications.cancel(streakNotificationId);
+          return;
+        }
+        localTarget = tonight;
+      }
+
+      final useRu = isRu ?? await resolveIsRu();
+      final s = NotificationStrings(useRu);
+      final title = s.streakTitle;
+      final body = useRu
+          ? s.streakBodyWithDays(Plural.days(days, 'ru'))
+          : s.streakBodyWithDays('$days');
+
+      final androidDetails = AndroidNotificationDetails(
         'streak_reminders',
-        'Напоминания об огоньке',
-        channelDescription: 'Ежедневные уведомления для поддержания стрика чтения',
+        s.streakChannelName,
+        channelDescription: s.streakChannelDescription,
         importance: Importance.high,
         priority: Priority.high,
         icon: '@drawable/ic_notification',
         color: AppTokens.accent,
-        largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+        largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
       );
 
-      const notificationDetails = NotificationDetails(
+      final notificationDetails = NotificationDetails(
         android: androidDetails,
-        iOS: DarwinNotificationDetails(),
+        iOS: const DarwinNotificationDetails(),
       );
 
-      // Schedule for 20:00 local wall-clock time. tz.local is UTC unless a location is
-      // registered explicitly, so the absolute instant is computed from the local clock
-      // offset; otherwise the reminder fired three hours late in Moscow and similar zones.
-      final now = DateTime.now();
-      var localTarget = DateTime(now.year, now.month, now.day, 20, 0);
-      if (!localTarget.isAfter(now)) {
-        localTarget = localTarget.add(const Duration(days: 1));
-      }
+      // Schedule for 20:00 local wall-clock time as a one-shot alarm (never repeating)
+      // so it cannot keep firing every day after a streak ends.
+      await _notifications.cancel(streakNotificationId);
       final scheduledDate = tz.TZDateTime.now(tz.UTC).add(localTarget.difference(now));
 
       await _notifications.zonedSchedule(
@@ -152,7 +187,6 @@ class StreakNotificationService {
         notificationDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time,
         payload: NotificationNavigation.streakPayload,
       );
     } catch (e) {
@@ -182,20 +216,21 @@ class StreakNotificationService {
           ? 'Вышла новая версия приложения с улучшениями. Нажмите, чтобы обновиться.'
           : 'A new version with improvements is available. Tap to update.';
 
-      const androidDetails = AndroidNotificationDetails(
+      final s = NotificationStrings(isRu);
+      final androidDetails = AndroidNotificationDetails(
         'app_updates',
-        'Обновления приложения',
-        channelDescription: 'Уведомления о выходе новых версий MangaLoader',
+        s.updateChannelName,
+        channelDescription: s.updateChannelDescription,
         importance: Importance.high,
         priority: Priority.high,
         icon: '@drawable/ic_notification',
         color: AppTokens.accent,
-        largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+        largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
       );
 
-      const notificationDetails = NotificationDetails(
+      final notificationDetails = NotificationDetails(
         android: androidDetails,
-        iOS: DarwinNotificationDetails(),
+        iOS: const DarwinNotificationDetails(),
       );
 
       await _notifications.show(
@@ -236,23 +271,24 @@ class StreakNotificationService {
         return;
       }
 
-      final title = NotificationStrings(isRu).newChapterTitle;
+      final s = NotificationStrings(isRu);
+      final title = s.newChapterTitle;
       final body = '$mangaTitle — $chapterInfo';
 
-      const androidDetails = AndroidNotificationDetails(
+      final androidDetails = AndroidNotificationDetails(
         'chapter_updates',
-        'Новые главы',
-        channelDescription: 'Уведомления о выходе новых глав отслеживаемой манги',
+        s.chapterChannelName,
+        channelDescription: s.chapterChannelDescription,
         importance: Importance.high,
         priority: Priority.high,
         icon: '@drawable/ic_notification',
         color: AppTokens.accent,
-        largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+        largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
       );
 
-      const notificationDetails = NotificationDetails(
+      final notificationDetails = NotificationDetails(
         android: androidDetails,
-        iOS: DarwinNotificationDetails(),
+        iOS: const DarwinNotificationDetails(),
       );
 
       await _notifications.show(
@@ -303,8 +339,8 @@ class StreakNotificationService {
 
       final androidDetails = AndroidNotificationDetails(
         'chapter_updates',
-        'Новые главы',
-        channelDescription: 'Уведомления о выходе новых глав отслеживаемой манги',
+        s.chapterChannelName,
+        channelDescription: s.chapterChannelDescription,
         importance: Importance.high,
         priority: Priority.high,
         icon: '@drawable/ic_notification',
