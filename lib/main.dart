@@ -35,7 +35,6 @@ import 'services/download_queue_service.dart';
 import 'services/achievement_events.dart';
 import 'services/notification_navigation.dart';
 import 'services/window_state_service.dart';
-import 'package:mangaloader/theme/app_tokens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -121,10 +120,14 @@ class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp> {
 
     return DynamicColorBuilder(
       builder: (ColorScheme? lightDynamic, ColorScheme? darkDynamic) {
-        final ColorScheme lightColorScheme = lightDynamic ?? AppTheme.lightTheme.colorScheme;
+        final ColorScheme lightColorScheme = isDesktopPlatform
+            ? AppTheme.lightTheme.colorScheme
+            : (lightDynamic ?? AppTheme.lightTheme.colorScheme);
         final ColorScheme darkColorScheme = isAmoled
             ? AppTheme.amoledTheme.colorScheme
-            : (darkDynamic ?? AppTheme.darkTheme.colorScheme);
+            : (isDesktopPlatform
+                ? AppTheme.darkTheme.colorScheme
+                : (darkDynamic ?? AppTheme.darkTheme.colorScheme));
 
         final ThemeData darkThemeToUse = (isAmoled ? AppTheme.amoledTheme : AppTheme.darkTheme).copyWith(
           colorScheme: darkColorScheme,
@@ -372,113 +375,39 @@ class _AppShellState extends State<AppShell> {
 
     return Scaffold(
       body: _buildTabStack(selectedIndex),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF171717), AppTokens.surfaceDeep],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: (index) => _navigateTo(index, _tabRoutes[index]),
+        animationDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: s.home,
           ),
-          border: Border(
-            top: BorderSide(color: Colors.white.withValues(alpha: 0.05), width: 0.8),
+          NavigationDestination(
+            icon: const Icon(Icons.explore_outlined),
+            selectedIcon: const Icon(Icons.explore_rounded),
+            label: s.catalog,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: 24,
-              offset: const Offset(0, -8),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                const tabCount = 5;
-                final cellWidth = constraints.maxWidth / tabCount;
-                return Stack(
-                  children: [
-                    // One pill slides between equal cells, so the highlight is
-                    // always exactly one fifth of the bar instead of hugging the
-                    // selected label.
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 260),
-                      curve: Curves.easeOutCubic,
-                      left: selectedIndex * cellWidth + 4,
-                      width: cellWidth - 8,
-                      top: 0,
-                      bottom: 0,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: AppTokens.accent.withValues(alpha: 0.13),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: AppTokens.accent.withValues(alpha: 0.42),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppTokens.accent.withValues(alpha: 0.18),
-                                blurRadius: 18,
-                                spreadRadius: 1,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        _buildNavItem(
-                          index: 0,
-                          selectedIndex: selectedIndex,
-                          label: s.home,
-                          icon: Icons.home_outlined,
-                          selectedIcon: Icons.home_rounded,
-                          onTap: () => _navigateTo(0, '/'),
-                        ),
-                        _buildNavItem(
-                          index: 1,
-                          selectedIndex: selectedIndex,
-                          label: s.catalog,
-                          icon: Icons.explore_outlined,
-                          selectedIcon: Icons.explore_rounded,
-                          onTap: () => _navigateTo(1, '/search'),
-                        ),
-                        _buildNavItem(
-                          index: 2,
-                          selectedIndex: selectedIndex,
-                          label: s.library,
-                          icon: Icons.collections_bookmark_outlined,
-                          selectedIcon: Icons.collections_bookmark_rounded,
-                          onTap: () => _navigateTo(2, '/library'),
-                        ),
-                        _buildNavItem(
-                          index: 3,
-                          selectedIndex: selectedIndex,
-                          label: s.downloads,
-                          icon: Icons.download_outlined,
-                          selectedIcon: Icons.download_rounded,
-                          onTap: () => _navigateTo(3, '/downloads'),
-                        ),
-                        _buildNavItem(
-                          index: 4,
-                          selectedIndex: selectedIndex,
-                          label: s.profile,
-                          icon: Icons.person_outline_rounded,
-                          selectedIcon: Icons.person_rounded,
-                          onTap: () => _navigateTo(4, '/profile'),
-                        ),
-                      ],
-                    ),
-                  ],
-                );
-              },
-            ),
+          NavigationDestination(
+            icon: const Icon(Icons.collections_bookmark_outlined),
+            selectedIcon: const Icon(Icons.collections_bookmark_rounded),
+            label: s.library,
           ),
-        ),
+          NavigationDestination(
+            icon: const Icon(Icons.download_outlined),
+            selectedIcon: const Icon(Icons.download_rounded),
+            label: s.downloads,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline_rounded),
+            selectedIcon: const Icon(Icons.person_rounded),
+            label: s.profile,
+          ),
+        ],
       ),
     );
   }
@@ -517,65 +446,5 @@ class _AppShellState extends State<AppShell> {
   void _navigateTo(int index, String route) {
     if (index == _selectedIndex) return;
     context.go(route);
-  }
-
-  Widget _buildNavItem({
-    required int index,
-    required int selectedIndex,
-    required String label,
-    required IconData icon,
-    required IconData selectedIcon,
-    required VoidCallback onTap,
-  }) {
-    final isSelected = index == selectedIndex;
-    final color = isSelected ? Colors.white : const Color(0xFF8E8E8E);
-
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: isSelected,
-        label: label,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedScale(
-                  scale: isSelected ? 1.12 : 1.0,
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  child: Icon(
-                    isSelected ? selectedIcon : icon,
-                    size: 22,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: color,
-                    letterSpacing: -0.1,
-                    height: 1.1,
-                  ),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

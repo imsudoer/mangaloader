@@ -186,7 +186,7 @@ class StatisticsPage extends ConsumerWidget {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         side: const BorderSide(color: AppTokens.border, width: 0.8),
       ),
       color: AppTokens.surfaceBase,
@@ -195,19 +195,12 @@ class StatisticsPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, size: 18, color: accentColor),
-            ),
+            Icon(icon, size: 19, color: accentColor),
             const SizedBox(height: 10),
             Text(
               value,
               style: const TextStyle(
-                fontSize: 20,
+                fontSize: 24,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
                 fontFeatures: AppTheme.tabularFigures,

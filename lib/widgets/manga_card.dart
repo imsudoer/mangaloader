@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:mangaloader/l10n/strings/card_strings.dart';
+import 'package:mangaloader/l10n/strings/home_strings.dart';
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/providers/library_provider.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/utils/search_highlight.dart';
-import 'package:mangaloader/widgets/cover_tilt.dart';
 
 /// Tag shared by a cover thumbnail and the large cover on the details header.
 String coverHeroTag(String slugUrl) => 'cover-$slugUrl';
@@ -61,9 +61,10 @@ class _CoverHeroState extends State<_CoverHero> {
   }
 
   void _syncClaim() {
-    final scope = context.getElementForInheritedWidgetOfExactType<CoverHeroScope>() ??
-        ModalRoute.of(context) ??
-        _globalScope;
+    final scope =
+        context.getElementForInheritedWidgetOfExactType<CoverHeroScope>() ??
+            ModalRoute.of(context) ??
+            _globalScope;
     if (_claimedTag == widget.tag && identical(_scope, scope)) return;
     _releaseClaim();
     _scope = scope;
@@ -129,6 +130,8 @@ class MangaCard extends ConsumerWidget {
   final MangaSearchResult manga;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final bool posterShelf;
+  final VoidCallback? onPreview;
 
   /// Set to false in contexts rendered outside a ProviderScope, or where the
   /// library indicator is redundant (the library screen itself).
@@ -143,6 +146,8 @@ class MangaCard extends ConsumerWidget {
     required this.manga,
     required this.onTap,
     this.onLongPress,
+    this.posterShelf = false,
+    this.onPreview,
     this.showLibraryBadge = true,
     this.highlightQuery,
   });
@@ -206,21 +211,11 @@ class MangaCard extends ConsumerWidget {
     );
   }
 
-  static const TextStyle _titleStyle = TextStyle(
-    color: Colors.white,
-    fontWeight: FontWeight.bold,
-    fontSize: 12.5,
-    shadows: [
-      Shadow(color: Colors.black87, blurRadius: 4, offset: Offset(0, 1)),
-    ],
-  );
-
-  /// Marks the tokens that matched the query; everything else keeps the normal
-  /// title style, so a card without a query renders exactly as before.
   TextSpan _titleSpan(String title) {
     final query = highlightQuery;
-    final ranges = query == null ? const <(int, int)>[] : highlightRanges(title, query);
-    if (ranges.isEmpty) return TextSpan(text: title, style: _titleStyle);
+    final ranges =
+        query == null ? const <(int, int)>[] : highlightRanges(title, query);
+    if (ranges.isEmpty) return TextSpan(text: title);
 
     final children = <TextSpan>[];
     var cursor = 0;
@@ -230,143 +225,255 @@ class MangaCard extends ConsumerWidget {
       }
       children.add(TextSpan(
         text: title.substring(start, end),
-        style: const TextStyle(color: AppTokens.warning),
+        style: const TextStyle(
+          decoration: TextDecoration.underline,
+          fontWeight: FontWeight.w800,
+        ),
       ));
       cursor = end;
     }
     if (cursor < title.length) {
       children.add(TextSpan(text: title.substring(cursor)));
     }
-    return TextSpan(style: _titleStyle, children: children);
+    return TextSpan(children: children);
+  }
+
+  Widget _cover(ColorScheme colors) => _CoverHero(
+        tag: coverHeroTag(manga.slugUrl),
+        child: CachedNetworkImage(
+          imageUrl: manga.coverUrl,
+          httpHeaders: const {'Referer': 'https://mangalib.org/'},
+          alignment: Alignment.topCenter,
+          fit: BoxFit.cover,
+          memCacheWidth: 320,
+          memCacheHeight: 480,
+          placeholder: (_, __) => ColoredBox(
+            color: colors.surfaceContainerHighest,
+          ),
+          errorWidget: (_, __, ___) => ColoredBox(
+            color: colors.surfaceContainerHighest,
+            child: Center(
+              child: Icon(
+                Icons.broken_image_outlined,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      );
+
+  static double posterCaptionHeight(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(17) * 2 * 1.18 +
+      MediaQuery.textScalerOf(context).scale(13) * 1.25 +
+      15;
+
+  Widget _shelfPoster(BuildContext context, String title) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final radius = BorderRadius.circular(AppTokens.radiusMd);
+    return GestureDetector(
+      onSecondaryTap: onPreview,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          borderRadius: radius,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _cover(colors),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color:
+                                theme.dividerTheme.color ?? theme.dividerColor,
+                          ),
+                          borderRadius: radius,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: posterCaptionHeight(context),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(5, 6, 5, 1),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                              child: Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontSize: 17,
+                              height: 1.18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          )),
+                          if (onPreview != null)
+                            IconButton(
+                              tooltip: HomeStrings.of(context).quickPreview,
+                              onPressed: onPreview,
+                              icon: const Icon(Icons.visibility_outlined,
+                                  size: 16),
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints.tightFor(
+                                  width: 28, height: 24),
+                            ),
+                        ],
+                      ),
+                      if (manga.mangaType.isNotEmpty ||
+                          (double.tryParse(manga.ratingAverage) ?? 0) > 0)
+                        Text(
+                          [
+                            if ((double.tryParse(manga.ratingAverage) ?? 0) > 0)
+                              manga.ratingAverage,
+                            if (manga.mangaType.isNotEmpty) manga.mangaType,
+                          ].join('  /  '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 13,
+                            height: 1.25,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final title = manga.rusName.isNotEmpty ? manga.rusName : manga.name;
-    final colorScheme = Theme.of(context).colorScheme;
-    final libBadge = showLibraryBadge ? _buildLibraryStatusBadge(context, ref) : null;
-    final ratingNum = double.tryParse(manga.ratingAverage) ?? 0.0;
+    if (posterShelf) return _shelfPoster(context, title);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final libBadge =
+        showLibraryBadge ? _buildLibraryStatusBadge(context, ref) : null;
+    final rating = double.tryParse(manga.ratingAverage) ?? 0;
 
-    return CoverTilt(
-      foil: ratingNum >= 9,
-      child: Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black26,
-            blurRadius: 6,
-            offset: Offset(0, 3),
-          ),
-        ],
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: colors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        side: BorderSide(color: theme.dividerColor),
       ),
-      child: Card(
-        elevation: 0,
-        color: colorScheme.surface,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFF333333), width: 1),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _CoverHero(
-                tag: coverHeroTag(manga.slugUrl),
-                child: CachedNetworkImage(
-                  imageUrl: manga.coverUrl,
-                  httpHeaders: const {'Referer': 'https://mangalib.org/'},
-                  fit: BoxFit.cover,
-                  memCacheWidth: 320,
-                  memCacheHeight: 480,
-                  placeholder: (context, url) => Container(color: const Color(0xFF262626)),
-                  errorWidget: (context, url, error) => Container(
-                    color: const Color(0xFF262626),
-                    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.white38)),
-                  ),
-                ),
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.15),
-                        Colors.transparent,
-                        Colors.black.withValues(alpha: 0.92),
-                      ],
-                      stops: const [0.0, 0.45, 1.0],
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        focusColor: colors.onSurface.withValues(alpha: 0.18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _cover(colors),
+                  if (libBadge != null)
+                    PositionedDirectional(
+                      top: AppTokens.spaceSm,
+                      end: AppTokens.spaceSm,
+                      child: libBadge,
                     ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 8,
-                left: 8,
-                right: 8,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (ratingNum > 0) ...[
-                      Row(
-                        children: [
-                          const Icon(Icons.star_rounded, size: 13, color: Colors.amberAccent),
-                          const SizedBox(width: 3),
-                          Text(
-                            manga.ratingAverage,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                  if (manga.mangaType.isNotEmpty)
+                    PositionedDirectional(
+                      top: AppTokens.spaceSm,
+                      start: AppTokens.spaceSm,
+                      end: libBadge == null
+                          ? AppTokens.spaceSm
+                          : AppTokens.spaceXl + AppTokens.spaceSm,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppTokens.spaceXs,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTokens.surfaceDeep,
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.spaceXs,
                             ),
                           ),
-                        ],
+                          child: Text(
+                            manga.mangaType,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppTokens.textPrimary,
+                            ),
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 3),
-                    ],
-                    Text.rich(
-                      _titleSpan(title),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                  ],
-                ),
+                ],
               ),
-              // Top Right: Library status icon badge
-              if (libBadge != null)
-                Positioned(
-                  top: 7,
-                  right: 7,
-                  child: libBadge,
-                ),
-              // Top Left: Manga Type
-              if (manga.mangaType.isNotEmpty)
-                Positioned(
-                  top: 7,
-                  left: 7,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.75),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppTokens.accent.withValues(alpha: 0.6), width: 0.8),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppTokens.spaceSm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    _titleSpan(title),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: colors.onSurface,
                     ),
-                    child: Text(
-                      manga.mangaType,
-                      style: const TextStyle(color: AppTokens.textPrimary, fontSize: 10.5, fontWeight: FontWeight.w600),
-                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-            ],
-          ),
+                  if (rating > 0)
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.star_outline_rounded,
+                          size: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: AppTokens.spaceXs),
+                        Flexible(
+                          child: Text(
+                            manga.ratingAverage,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ),
       ),
     );
   }

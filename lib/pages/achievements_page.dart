@@ -194,11 +194,7 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF232320), Color(0xFF171717)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: AppTokens.surfaceCard,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppTokens.borderStrong),
       ),
@@ -232,7 +228,7 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          s.levelLabel.toUpperCase(),
+                          s.levelLabel,
                           style: const TextStyle(fontSize: 7.5, letterSpacing: 1, color: AppTokens.textSecondary),
                         ),
                       ],
