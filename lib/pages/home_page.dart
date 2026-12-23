@@ -241,8 +241,10 @@ class _HomePageState extends ConsumerState<HomePage> {
               ],
               if (sectionWidgets.isEmpty)
                 _buildNoSectionsState(s)
-              else
+              else ...[
+                _buildSectionsEntry(s),
                 ...sectionWidgets,
+              ],
             ],
           ),
         ),
@@ -331,6 +333,39 @@ class _HomePageState extends ConsumerState<HomePage> {
         _buildHorizontalMangaList(items),
         const SizedBox(height: 24),
       ],
+    );
+  }
+
+  /// Persistent way into the section editor: the empty state and the profile
+  /// card open the same editor, but the entry has to exist while the blocks
+  /// are visible too, otherwise the user must hide everything to find it.
+  Widget _buildSectionsEntry(HomeStrings s) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          style: TextButton.styleFrom(
+            foregroundColor: context.tokens.textSecondary,
+            backgroundColor: context.tokens.surfaceRaised,
+            side: BorderSide(color: context.tokens.border),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            minimumSize: const Size(0, 40),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: () => showHomeSectionsEditor(context),
+          icon: const Icon(Icons.tune_rounded, size: 16),
+          label: Text(
+            s.openSectionSettings,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
     );
   }
 
