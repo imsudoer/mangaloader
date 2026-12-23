@@ -45,6 +45,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   final ScrollController _scrollController = ScrollController();
   bool _selectionMode = false;
   final Set<String> _selectedChapterKeys = {};
+  final Set<String> _brokenChapters = {};
+  bool _checkingFiles = false;
   List<DownloadQueueItem> _queueItems = DownloadQueueService.instance.items;
   bool _queuePaused = DownloadQueueService.instance.isPaused;
 
@@ -102,6 +104,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           _mangaGroups = filtered;
           _loading = false;
           _selectedChapterKeys.removeWhere((k) => !validKeys.contains(k));
+          _brokenChapters.removeWhere((k) => !validKeys.contains(k));
           if (filtered.isEmpty) {
             _selectionMode = false;
           }
@@ -540,6 +543,90 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _checkDownloadedFiles(bool isRu) async {
+    if (_checkingFiles) return;
+    final s = DownloadsStrings(isRu);
+    final entries = <_ChapterEntry>[
+      for (final group in _mangaGroups) ..._groupEntries(group),
+    ];
+    setState(() {
+      _checkingFiles = true;
+      _brokenChapters.clear();
+    });
+    var broken = 0;
+    try {
+      for (final entry in entries) {
+        final chapter = entry.chapter;
+        var ok = true;
+        try {
+          final pages = await rust_cbz.getCbzPageCount(cbzPath: chapter.downloadPath);
+          if (pages <= 0) {
+            ok = false;
+          } else if (chapter.pageCount > 0 && pages != chapter.pageCount) {
+            ok = false;
+          }
+        } catch (_) {
+          ok = false;
+        }
+        if (!ok) {
+          broken++;
+          _brokenChapters.add(_chapterKey(chapter));
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _checkingFiles = false);
+    }
+    _showSnack(
+      broken == 0
+          ? s.integrityAllOk(entries.length)
+          : s.integrityFound(broken, entries.length),
+    );
+  }
+
+  Future<void> _redownloadBroken(
+    DownloadedMangaGroup group,
+    DownloadedChapterInfo chapter,
+    bool isRu,
+  ) async {
+    final s = DownloadsStrings(isRu);
+    final slug = _chapterSlug(group, chapter);
+    if (slug.isEmpty) {
+      _showSnack(s.redownloadFailed);
+      return;
+    }
+    try {
+      await rust_storage.deleteDownloadedChapter(
+        mangaId: chapter.mangaId,
+        volume: chapter.volume,
+        number: chapter.number,
+      );
+    } catch (error) {
+      debugPrint('Unable to remove broken chapter: $error');
+    }
+    if (mounted) {
+      setState(() => _brokenChapters.remove(_chapterKey(chapter)));
+    }
+    try {
+      await DownloadQueueService.instance.enqueue(
+        ref: ref,
+        slugUrl: slug,
+        mangaId: chapter.mangaId,
+        chapters: [
+          ChapterDownloadRequest(
+            volume: chapter.volume,
+            number: chapter.number,
+            branchId: chapter.branchId,
+          ),
+        ],
+      );
+      _showSnack(s.redownloadQueued);
+    } catch (error) {
+      debugPrint('Unable to queue broken chapter: $error');
+      _showSnack(s.redownloadFailed);
+    }
+    await _loadDownloaded(silent: true);
+  }
+
   Future<void> _cancelQueue() async {
     ref.read(downloadProvider.notifier).cancelAll();
     final pending = [
@@ -644,17 +731,36 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 ),
               ),
             ],
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                onPressed: () => _freeUpSpace(isRu),
-                icon: const Icon(Icons.cleaning_services_rounded, size: 16),
-                label: Text(
-                  s.freeUpSpace,
-                  style: const TextStyle(fontSize: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton.icon(
+                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  onPressed: _mangaGroups.isEmpty || _checkingFiles
+                      ? null
+                      : () => _checkDownloadedFiles(isRu),
+                  icon: _checkingFiles
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.fact_check_outlined, size: 16),
+                  label: Text(
+                    s.checkFiles,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ),
-              ),
+                TextButton.icon(
+                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  onPressed: () => _freeUpSpace(isRu),
+                  icon: const Icon(Icons.cleaning_services_rounded, size: 16),
+                  label: Text(
+                    s.freeUpSpace,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -1337,6 +1443,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                         ),
                         ...groupChapters.map((ch) {
                           final isSelected = _selectedChapterKeys.contains(_chapterKey(ch));
+                          final isBroken = _brokenChapters.contains(_chapterKey(ch));
                           return ListTile(
                             dense: true,
                             selected: isSelected,
@@ -1355,18 +1462,38 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                                 : Container(
                                     padding: const EdgeInsets.all(6),
                                     decoration: BoxDecoration(
-                                      color: AppTokens.accent.withValues(alpha: 0.15),
+                                      color: isBroken
+                                          ? Colors.redAccent.withValues(alpha: 0.15)
+                                          : AppTokens.accent.withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: const Icon(Icons.archive_outlined, color: AppTokens.textPrimary, size: 18),
+                                    child: Icon(
+                                      isBroken ? Icons.error_outline_rounded : Icons.archive_outlined,
+                                      color: isBroken ? Colors.redAccent : AppTokens.textPrimary,
+                                      size: 18,
+                                    ),
                                   ),
                             title: Text(s.chapterLabel(ch.volume, ch.number), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                            subtitle: Text(s.chapterMeta('${ch.pageCount}', ch.downloadedAt.split("T").first), style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                            subtitle: Text(
+                              isBroken
+                                  ? '${s.chapterMeta('${ch.pageCount}', ch.downloadedAt.split("T").first)} · ${s.chapterCorrupt}'
+                                  : s.chapterMeta('${ch.pageCount}', ch.downloadedAt.split("T").first),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isBroken ? Colors.redAccent.shade100 : AppTokens.textSecondary,
+                              ),
+                            ),
                             trailing: _selectionMode
                                 ? null
                                 : Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
+                                      if (isBroken)
+                                        IconButton(
+                                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                                          tooltip: s.redownloadChapter,
+                                          onPressed: () => _redownloadBroken(group, ch, isRu),
+                                        ),
                                       IconButton.filledTonal(
                                         icon: const Icon(Icons.play_arrow_rounded, size: 18),
                                         tooltip: s.read,
@@ -1680,6 +1807,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final s = DownloadsStrings(isRu);
     final date = chapter.downloadedAt.split('T').first;
     final isSelected = _selectedChapterKeys.contains(_chapterKey(chapter));
+    final isBroken = _brokenChapters.contains(_chapterKey(chapter));
 
     return DesktopHoverSurface(
       onTap: _selectionMode
@@ -1714,10 +1842,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                         visualDensity: VisualDensity.compact,
                         onChanged: (_) => _toggleChapterSelection(chapter),
                       )
-                    : const Icon(
-                        Icons.archive_outlined,
+                    : Icon(
+                        isBroken ? Icons.error_outline_rounded : Icons.archive_outlined,
                         size: 15,
-                        color: AppTokens.textSecondary,
+                        color: isBroken ? Colors.redAccent : AppTokens.textSecondary,
                       ),
               ),
               Expanded(
@@ -1753,6 +1881,17 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 ),
               ),
               if (!_selectionMode) ...[
+                if (isBroken)
+                  IconButton(
+                    tooltip: s.redownloadChapter,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      size: 17,
+                      color: Colors.amberAccent,
+                    ),
+                    onPressed: () => _redownloadBroken(group, chapter, isRu),
+                  ),
                 IconButton(
                   tooltip: s.read,
                   visualDensity: VisualDensity.compact,
@@ -1864,6 +2003,12 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           icon: Icons.checklist_rounded,
           label: s.selectChapters,
         ),
+        if (_brokenChapters.contains(_chapterKey(chapter)))
+          desktopMenuItem(
+            value: 'redownload',
+            icon: Icons.refresh_rounded,
+            label: s.redownloadChapter,
+          ),
         desktopMenuItem(
           value: 'share',
           icon: Icons.ios_share_rounded,
@@ -1888,6 +2033,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       _openLocalChapter(chapter);
     } else if (action == 'select') {
       _enterSelectionMode(chapter);
+    } else if (action == 'redownload') {
+      await _redownloadBroken(group, chapter, isRu);
     } else if (action == 'share') {
       await _shareChaptersAsCbz(entries, isRu);
     } else if (action == 'save') {
@@ -1989,9 +2136,19 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   ) async {
     final s = DownloadsStrings(isRu);
     final entries = [(group: group, chapter: chapter)];
+    final isBroken = _brokenChapters.contains(_chapterKey(chapter));
     final action = await _showMobileSheet(
       title: s.chapterLabel(chapter.volume, chapter.number),
       children: (ctx) => [
+        if (isBroken)
+          ListTile(
+            leading: const Icon(Icons.refresh_rounded, color: Colors.amberAccent),
+            title: Text(
+              s.redownloadChapter,
+              style: const TextStyle(color: Colors.amberAccent),
+            ),
+            onTap: () => Navigator.pop(ctx, 'redownload'),
+          ),
         ListTile(
           leading: const Icon(Icons.ios_share_rounded),
           title: Text(s.shareCbz),
@@ -2013,7 +2170,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       ],
     );
     if (!mounted || action == null) return;
-    if (action == 'share') {
+    if (action == 'redownload') {
+      await _redownloadBroken(group, chapter, isRu);
+    } else if (action == 'share') {
       await _shareChaptersAsCbz(entries, isRu);
     } else if (action == 'save') {
       await _saveChaptersAsCbz(entries, isRu);

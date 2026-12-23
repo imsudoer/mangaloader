@@ -144,4 +144,19 @@ class DownloadsStrings extends AppStrings {
       isRu ? 'Сохранено файлов CBZ: $count' : 'Saved CBZ files: $count';
   String cbzPartialFailed(int failed) =>
       isRu ? 'не удалось: $failed' : 'failed: $failed';
+
+  String get checkFiles => isRu ? 'Проверить файлы' : 'Check files';
+  String integrityAllOk(int checked) => isRu
+      ? 'Все файлы в порядке ($checked)'
+      : 'All files are valid ($checked)';
+  String integrityFound(int broken, int checked) => isRu
+      ? 'Битых глав: $broken из $checked'
+      : 'Broken chapters: $broken of $checked';
+  String get chapterCorrupt =>
+      isRu ? 'Файл повреждён или отсутствует' : 'File is damaged or missing';
+  String get redownloadChapter => isRu ? 'Скачать заново' : 'Download again';
+  String get redownloadQueued =>
+      isRu ? 'Глава добавлена в очередь загрузок' : 'Chapter added to the queue';
+  String get redownloadFailed =>
+      isRu ? 'Не удалось поставить главу в очередь' : 'Could not queue the chapter';
 }
