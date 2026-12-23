@@ -359,6 +359,10 @@ pub async fn get_all_custom_tags() -> Result<Vec<String>> {
     library::get_all_custom_tags()
 }
 
+pub async fn get_manga_ids_by_tag(tag_name: String) -> Result<Vec<i64>> {
+    library::get_manga_ids_by_tag(&tag_name)
+}
+
 // Downloads
 
 pub async fn mark_chapter_downloaded(

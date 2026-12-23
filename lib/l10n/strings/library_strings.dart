@@ -64,6 +64,9 @@ class LibraryStrings extends AppStrings {
   String get browseCatalog => isRu ? 'Перейти в каталог' : 'Browse Catalog';
   String get emptyCategory =>
       isRu ? 'В этой категории пока ничего нет' : 'No items in this category';
+  String get emptyTagFilter => isRu
+      ? 'Нет тайтлов с выбранными тегами'
+      : 'No titles with selected tags';
   String unread(String chapters) =>
       isRu ? '$chapters не прочитано' : '$chapters unread';
 

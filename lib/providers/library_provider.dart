@@ -46,6 +46,70 @@ final downloadedMangaIdsProvider = FutureProvider<Set<int>>((ref) async {
   return chapters.map((chapter) => chapter.mangaId.toInt()).toSet();
 });
 
+class LibraryTagIndex {
+  final List<String> tags;
+  final Map<int, List<String>> tagsByManga;
+  final Map<String, Set<int>> mangaIdsByTag;
+
+  const LibraryTagIndex({
+    required this.tags,
+    required this.tagsByManga,
+    required this.mangaIdsByTag,
+  });
+
+  static const LibraryTagIndex empty = LibraryTagIndex(
+    tags: [],
+    tagsByManga: {},
+    mangaIdsByTag: {},
+  );
+
+  List<String> tagsFor(int mangaId) => tagsByManga[mangaId] ?? const [];
+
+  bool matchesAny(int mangaId, Set<String> selected) {
+    if (selected.isEmpty) return true;
+    for (final tag in selected) {
+      if (mangaIdsByTag[tag]?.contains(mangaId) ?? false) return true;
+    }
+    return false;
+  }
+}
+
+/// Library-scoped tag index: tag names for chips, ids per tag for filtering
+/// and tags per title for card badges.
+final libraryTagsProvider = FutureProvider<LibraryTagIndex>((ref) async {
+  final entries = ref.watch(libraryProvider).valueOrNull ?? const <LibraryEntry>[];
+  final libraryIds = entries.map((e) => e.mangaId.toInt()).toSet();
+  if (libraryIds.isEmpty) return LibraryTagIndex.empty;
+
+  final tagNames = await rust_storage.getAllCustomTags();
+  final sets = await Future.wait(
+    tagNames.map((tag) async {
+      final ids = await rust_storage.getMangaIdsByTag(tagName: tag);
+      return MapEntry(
+        tag,
+        ids.map((id) => id.toInt()).where(libraryIds.contains).toSet(),
+      );
+    }),
+  );
+
+  final visibleTags = <String>[];
+  final tagsByManga = <int, List<String>>{};
+  final mangaIdsByTag = <String, Set<int>>{};
+  for (final entry in sets) {
+    if (entry.value.isEmpty) continue;
+    visibleTags.add(entry.key);
+    mangaIdsByTag[entry.key] = entry.value;
+    for (final mangaId in entry.value) {
+      (tagsByManga[mangaId] ??= <String>[]).add(entry.key);
+    }
+  }
+  return LibraryTagIndex(
+    tags: visibleTags,
+    tagsByManga: tagsByManga,
+    mangaIdsByTag: mangaIdsByTag,
+  );
+});
+
 class LibraryNotifier extends StateNotifier<AsyncValue<List<LibraryEntry>>> {
   LibraryNotifier() : super(const AsyncValue.loading());
 

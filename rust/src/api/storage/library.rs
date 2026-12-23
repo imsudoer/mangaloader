@@ -294,3 +294,17 @@ pub(crate) fn get_all_custom_tags() -> Result<Vec<String>> {
         Ok(list)
     })
 }
+
+pub(crate) fn get_manga_ids_by_tag(tag_name: &str) -> Result<Vec<i64>> {
+    with_conn(|conn| {
+        let mut stmt = conn.prepare(
+            "SELECT DISTINCT manga_id FROM manga_custom_tags WHERE tag_name = ?1 ORDER BY manga_id ASC",
+        )?;
+        let iter = stmt.query_map(params![tag_name.trim()], |row| row.get::<_, i64>(0))?;
+        let mut list = Vec::new();
+        for id in iter {
+            list.push(id?);
+        }
+        Ok(list)
+    })
+}

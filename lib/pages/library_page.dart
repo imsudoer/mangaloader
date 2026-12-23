@@ -41,6 +41,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
   bool _isSearchOpen = false;
   bool _isGridView = true;
   LibrarySortMode _sortMode = LibrarySortMode.recent;
+  final Set<String> _selectedTags = {};
   bool _isSyncingWithMangaLib = false;
 
   bool _selectionMode = false;
@@ -126,11 +127,22 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     super.dispose();
   }
 
-  List<LibraryEntry> _filterAndSort(List<LibraryEntry> all, ListType? filterType, String query) {
+  List<LibraryEntry> _filterAndSort(
+    List<LibraryEntry> all,
+    ListType? filterType,
+    String query,
+    LibraryTagIndex tagIndex,
+    Set<String> activeTags,
+  ) {
     // Copy first: the provider state list must never be reordered in place.
     var list = List<LibraryEntry>.of(all);
     if (filterType != null) {
       list = list.where((e) => e.listType == filterType).toList();
+    }
+    if (activeTags.isNotEmpty) {
+      list = list
+          .where((e) => tagIndex.matchesAny(e.mangaId.toInt(), activeTags))
+          .toList();
     }
     if (query.trim().isNotEmpty) {
       final q = query.trim();
@@ -334,6 +346,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     final isRu = Localizations.localeOf(context).languageCode == 'ru';
     final s = LibraryStrings.of(context);
     final allEntries = libState.valueOrNull ?? const <LibraryEntry>[];
+    final tagIndex =
+        ref.watch(libraryTagsProvider).valueOrNull ?? LibraryTagIndex.empty;
+    final activeTags = tagIndex.tags.isEmpty
+        ? const <String>{}
+        : _selectedTags.where(tagIndex.tags.contains).toSet();
     final selectedEntries =
         allEntries.where((e) => _selectedMangaIds.contains(e.mangaId.toInt())).toList();
     final downloadedIds =
@@ -638,18 +655,26 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
             );
           }
 
-          return TabBarView(
+          final content = TabBarView(
             controller: _tabController,
             children: _categoryTabs.map((tab) {
               final listType = tab.type;
-              final filtered = _filterAndSort(allEntries, listType, _searchController.text);
+              final filtered = _filterAndSort(
+                allEntries,
+                listType,
+                _searchController.text,
+                tagIndex,
+                activeTags,
+              );
 
               if (filtered.isEmpty) {
                 return Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      s.emptyCategory,
+                      activeTags.isNotEmpty
+                          ? s.emptyTagFilter
+                          : s.emptyCategory,
                       style: const TextStyle(color: AppTokens.textSecondary),
                     ),
                   ),
@@ -660,11 +685,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                 child: RefreshIndicator(
                 onRefresh: () => ref.read(libraryProvider.notifier).loadAll(),
                 child: _isGridView
-                  ? _buildGridView(filtered, isRu)
-                  : _buildListView(filtered, isRu),
+                  ? _buildGridView(filtered, isRu, tagIndex)
+                  : _buildListView(filtered, isRu, tagIndex),
               ),
               );
             }).toList(),
+          );
+
+          if (tagIndex.tags.isEmpty || _selectionMode) return content;
+          return Column(
+            children: [
+              _buildTagFilterBar(tagIndex, activeTags),
+              Expanded(child: content),
+            ],
           );
         },
         loading: () => _isGridView
@@ -675,7 +708,83 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     );
   }
 
-  Widget _buildGridView(List<LibraryEntry> items, bool isRu) {
+  Widget _buildTagFilterBar(LibraryTagIndex tagIndex, Set<String> activeTags) {
+    return Container(
+      height: 46,
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppTokens.border)),
+      ),
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        children: [
+          for (final tag in tagIndex.tags)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilterChip(
+                label: Text(
+                  tag,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: activeTags.contains(tag)
+                        ? Colors.white
+                        : AppTokens.textPrimary,
+                    fontWeight: activeTags.contains(tag)
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                  ),
+                ),
+                selected: activeTags.contains(tag),
+                showCheckmark: false,
+                selectedColor: AppTokens.accent.withValues(alpha: 0.8),
+                backgroundColor: AppTokens.surfaceRaised,
+                side: BorderSide(
+                  color: activeTags.contains(tag)
+                      ? AppTokens.accent
+                      : AppTokens.borderStrong,
+                ),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onSelected: (selected) {
+                  setState(() {
+                    if (selected) {
+                      _selectedTags.add(tag);
+                    } else {
+                      _selectedTags.remove(tag);
+                    }
+                  });
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTagLine(List<String> tags, {double fontSize = 9.5}) {
+    final visible = tags.take(2).toList();
+    final extra = tags.length - visible.length;
+    final text = [
+      for (final tag in visible) '#$tag',
+      if (extra > 0) '+$extra',
+    ].join(' ');
+    return Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: AppTokens.textSecondary,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+
+  Widget _buildGridView(
+    List<LibraryEntry> items,
+    bool isRu,
+    LibraryTagIndex tagIndex,
+  ) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = isDesktopPlatform
@@ -702,6 +811,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
             final title = entry.rusName.isNotEmpty ? entry.rusName : entry.name;
             final isSelected = _selectedMangaIds.contains(entry.mangaId.toInt());
             final unreadLabel = _unreadLabel(entry, isRu);
+            final tags = tagIndex.tagsFor(entry.mangaId.toInt());
 
             final card = Card(
               elevation: 0,
@@ -817,6 +927,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                               style: const TextStyle(color: Color(0xFFFFB74D), fontSize: 9.5, fontWeight: FontWeight.w600),
                             ),
                           ],
+                          if (tags.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            _buildTagLine(tags),
+                          ],
                         ],
                       ),
                     ),
@@ -882,7 +996,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     );
   }
 
-  Widget _buildListView(List<LibraryEntry> items, bool isRu) {
+  Widget _buildListView(
+    List<LibraryEntry> items,
+    bool isRu,
+    LibraryTagIndex tagIndex,
+  ) {
     final list = ListView.separated(
       padding: const EdgeInsets.all(12),
       // ignore: deprecated_member_use
@@ -897,6 +1015,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         final progressPercent = (progressVal * 100).toInt();
         final isSelected = _selectedMangaIds.contains(entry.mangaId.toInt());
         final unreadLabel = _unreadLabel(entry, isRu);
+        final tags = tagIndex.tagsFor(entry.mangaId.toInt());
         final cover = ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: CachedNetworkImage(
@@ -992,6 +1111,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                   _getListTypeName(entry.listType, isRu),
                   style: TextStyle(fontSize: 11, color: _getListTypeColor(entry.listType)),
                 ),
+                if (tags.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  _buildTagLine(tags, fontSize: 10.5),
+                ],
               ],
             ),
             trailing: _selectionMode

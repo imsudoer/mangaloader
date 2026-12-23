@@ -102,6 +102,9 @@ Future<List<String>> getCustomTags({required PlatformInt64 mangaId}) =>
 Future<List<String>> getAllCustomTags() =>
     RustLib.instance.api.crateApiStorageGetAllCustomTags();
 
+Future<Int64List> getMangaIdsByTag({required String tagName}) =>
+    RustLib.instance.api.crateApiStorageGetMangaIdsByTag(tagName: tagName);
+
 Future<void> markChapterDownloaded(
         {required PlatformInt64 mangaId,
         required String volume,

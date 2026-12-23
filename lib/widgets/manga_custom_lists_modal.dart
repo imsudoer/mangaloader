@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangaloader/l10n/strings/custom_lists_strings.dart';
 import 'package:mangaloader/providers/custom_lists_provider.dart';
+import 'package:mangaloader/providers/library_provider.dart';
 import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
 import 'package:mangaloader/theme/app_tokens.dart';
 
@@ -227,6 +228,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
                           onDeleted: () async {
                             await rust_storage.removeCustomTag(mangaId: widget.mangaId, tagName: tag);
                             ref.invalidate(mangaCustomTagsProvider(widget.mangaId));
+                            ref.invalidate(libraryTagsProvider);
                           },
                         );
                       }),
@@ -248,6 +250,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
                               await rust_storage.addCustomTag(mangaId: widget.mangaId, tagName: clean);
                               _tagController.clear();
                               ref.invalidate(mangaCustomTagsProvider(widget.mangaId));
+                              ref.invalidate(libraryTagsProvider);
                             }
                           },
                         ),
