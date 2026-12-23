@@ -9,6 +9,21 @@ class SettingsStrings extends AppStrings {
 
   String get title => isRu ? 'Настройки' : 'Settings';
 
+  // Settings search
+  String get searchHint => isRu ? 'Поиск по настройкам' : 'Search settings';
+  String get searchHintExamples => isRu
+      ? 'Например: оффлайн, дайджест, резервная копия'
+      : 'For example: offline, digest, backup';
+  String get searchClear => isRu ? 'Очистить поиск' : 'Clear search';
+  String get searchNoResultsTitle =>
+      isRu ? 'Ничего не найдено' : 'Nothing found';
+  String searchNoResults(String query) => isRu
+      ? 'По запросу «$query» настроек нет'
+      : 'No settings match "$query"';
+  String get searchNoResultsHint => isRu
+      ? 'Попробуйте другое слово или очистите поиск'
+      : 'Try another word or clear the search';
+
   // Appearance & language
   String get appearanceAndLanguage =>
       isRu ? 'Оформление и язык' : 'Appearance & Language';

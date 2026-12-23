@@ -44,11 +44,47 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _isBackingUp = false;
   DateTime? _lastBackupAt;
   String? _lastBackupPath;
+  final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
     _loadLastBackup();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  String _normalize(String value) =>
+      value.toLowerCase().replaceAll('ё', 'е');
+
+  /// [query] must already be normalized. Empty query keeps every item.
+  bool _hit(String query, List<String> texts) {
+    if (query.isEmpty) return true;
+    for (final text in texts) {
+      if (_normalize(text).contains(query)) return true;
+    }
+    return false;
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _onQueryChanged('');
+  }
+
+  void _onQueryChanged(String value) {
+    setState(() => _query = value);
+    // The filtered list is usually much shorter; without this the old scroll
+    // offset can leave the first match off screen.
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
   }
 
   int _storageLimitValue(int current) =>
@@ -324,13 +360,212 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final selectedBackupInterval =
         const [0, 1, 3, 7, 30].contains(backupInterval) ? backupInterval : 0;
 
+    // Client-side search over the texts already rendered on this page. Matching
+    // is case-insensitive and treats "ё" and "е" as the same letter.
+    final query = _normalize(_query.trim());
+
+    final showAppearanceSection = _hit(query, [s.appearanceAndLanguage]);
+    final showTheme = showAppearanceSection ||
+        _hit(query, [s.themeMode, s.themeSystem, s.themeDark, s.themeLight]);
+    final showLanguage = showAppearanceSection ||
+        _hit(query, [s.interfaceLanguage, s.languageAuto, 'Русский', 'English']);
+    final showTextScale = showAppearanceSection ||
+        _hit(query, [s.uiTextScale, s.uiTextScaleSubtitle]);
+    final showAmoled =
+        showAppearanceSection || _hit(query, [s.amoledMode, s.amoledSubtitle]);
+    final showStreakReminders = showAppearanceSection ||
+        _hit(query, [s.streakReminders, s.streakRemindersSubtitle]);
+    final showRecap = showAppearanceSection ||
+        _hit(query, [s.mangaRecap, s.mangaRecapSubtitle]);
+    final showAchievements = showAppearanceSection ||
+        _hit(query, [s.achievements, s.achievementsSubtitle]);
+    final showStatistics = showAppearanceSection ||
+        _hit(query, [s.readingStatistics, s.readingStatisticsSubtitle]);
+    final showChapterNotifications = showAppearanceSection ||
+        _hit(query, [s.chapterNotifications, s.chapterNotificationsSubtitle]);
+    final showAppearance = showTheme ||
+        showLanguage ||
+        showTextScale ||
+        showAmoled ||
+        showStreakReminders ||
+        showRecap ||
+        showAchievements ||
+        showStatistics ||
+        showChapterNotifications;
+
+    final showNotificationsSection = _hit(query, [s.notificationsAndQuietHours]);
+    final showQuietHours = showNotificationsSection ||
+        _hit(query, [s.quietHours, s.quietHoursSubtitle, s.quietHoursStart, s.quietHoursEnd]);
+    final showDigest = showNotificationsSection ||
+        _hit(query, [s.dailyDigest, s.dailyDigestSubtitle]);
+    final showNotifications = showQuietHours || showDigest;
+
+    final showReaderSection = _hit(query, [s.readerDefaults]);
+    final showReadingDirection = showReaderSection || _hit(query, [
+          s.readingDirection,
+          s.readingDirectionVerticalWebtoon,
+          s.verticalWebtoon,
+          s.readingDirectionRightToLeft,
+          s.readingDirectionLeftToRight,
+        ]);
+    final showReaderBackground = showReaderSection || _hit(query, [
+          s.readerBackground,
+          s.readerBackgroundBlack,
+          s.readerBackgroundDarkGrey,
+          s.readerBackgroundWhite,
+        ]);
+    final showSharpening = showReaderSection ||
+        _hit(query, [s.sharpeningFilter, s.sharpeningSubtle, s.sharpeningHigh, s.off]);
+    final showCropBorders = showReaderSection ||
+        _hit(query, [s.cropBorders, s.cropBordersSubtitle]);
+    final showSmartStatusBar = showReaderSection ||
+        _hit(query, [s.smartStatusBar, s.smartStatusBarSubtitle]);
+    final showReader = showReadingDirection ||
+        showReaderBackground ||
+        showSharpening ||
+        showCropBorders ||
+        showSmartStatusBar;
+
+    final showDownloadsSection = _hit(query, [s.downloadEngine]);
+    final showConcurrentImages =
+        showDownloadsSection || _hit(query, [s.concurrentImages]);
+    final showConcurrentChapters =
+        showDownloadsSection || _hit(query, [s.concurrentChapters]);
+    final showCompression = showDownloadsSection || _hit(query, [
+          s.compression,
+          s.compressionSubtitle,
+          s.compressionOff,
+          s.compressionBalanced,
+          s.compressionStrong,
+        ]);
+    final showSmartOffline = showDownloadsSection || _hit(query, [
+          s.smartOffline,
+          s.smartOfflineSubtitle,
+          s.disabled,
+          s.smartOfflineOneChapter,
+          s.smartOfflineTwoChapters,
+          s.smartOfflineThreeChapters,
+          s.smartOfflineFiveChapters,
+        ]);
+    final showAutoDeleteRead = showDownloadsSection ||
+        _hit(query, [s.autoDeleteRead, s.autoDeleteReadSubtitle]);
+    final showWifiOnly = showDownloadsSection ||
+        _hit(query, [s.wifiOnly, s.wifiOnlySubtitle]);
+    final showStorageLimit = showDownloadsSection ||
+        _hit(query, [s.storageLimit, s.storageLimitSubtitle, s.storageUnlimited]);
+    final showDownloadSchedule = showDownloadsSection || _hit(query, [
+          s.downloadSchedule,
+          s.downloadScheduleSubtitle,
+          s.scheduleFrom,
+          s.scheduleTo,
+          s.scheduleHint,
+        ]);
+    final showDownloads = showConcurrentImages ||
+        showConcurrentChapters ||
+        showCompression ||
+        showSmartOffline ||
+        showAutoDeleteRead ||
+        showWifiOnly ||
+        showStorageLimit ||
+        showDownloadSchedule;
+
+    final showBackupsSection = _hit(query, [s.backupsAndExport]);
+    final showAutomaticBackups = showBackupsSection ||
+        _hit(query, [s.automaticBackups, s.backupsOff]);
+    final showCreateBackup = showBackupsSection ||
+        _hit(query, [s.createBackupNow, s.noBackupsYet, s.create]);
+    final showExportBackup = showBackupsSection ||
+        _hit(query, [s.exportBackupJson, s.exportBackupJsonSubtitle]);
+    final showImportBackup = showBackupsSection ||
+        _hit(query, [s.importBackupJson, s.importBackupJsonSubtitle]);
+    final showExportMal = showBackupsSection ||
+        _hit(query, [s.exportMal, s.exportMalSubtitle]);
+    final showImportMal = showBackupsSection ||
+        _hit(query, [s.importMal, s.importMalSubtitle]);
+    final showImportMalUrl = showBackupsSection ||
+        _hit(query, [s.importMalUrl, s.importMalUrlSubtitle]);
+    final showBackups = showAutomaticBackups ||
+        showCreateBackup ||
+        showExportBackup ||
+        showImportBackup ||
+        showExportMal ||
+        showImportMal ||
+        showImportMalUrl;
+
+    final showStorageSection = _hit(query, [s.storageAndCache]);
+    final showAutoClearCache = showStorageSection || _hit(query, [
+          s.autoClearCache,
+          s.autoClearCacheSubtitle,
+          s.cacheThreeDays,
+          s.cacheSevenDaysRecommended,
+          s.cacheFourteenDays,
+          s.cacheThirtyDays,
+          s.disabled,
+        ]);
+    final showClearCache = showStorageSection ||
+        _hit(query, [s.clearCache, s.clearCacheSubtitle, s.clear]);
+    final showStorage = showAutoClearCache || showClearCache;
+
+    final showUpdatesSection = _hit(query, [s.updates]);
+    final showUpdatesStatus = showUpdatesSection || _hit(query, [
+          s.versionLabel(currentVersionStr),
+          s.versionWithStore(currentVersionStr, fdroid: isFdroidBuild),
+          s.checkReleasesNote,
+          s.storeUpdatesNote(fdroid: isFdroidBuild),
+          s.updateReady,
+          s.downloading(''),
+          s.update,
+          s.check,
+        ]);
+    final showUpdateChannel = showUpdatesSection ||
+        _hit(query, [s.updateChannel, s.updateChannelSubtitle, 'Stable', 'Beta/Dev']);
+    final showCheckOnLaunch = showUpdatesSection ||
+        _hit(query, [s.checkOnLaunch, s.checkOnLaunchSubtitle]);
+    // Store builds display only the store note card, without channel or auto-check rows.
+    final showUpdates = isStoreBuild
+        ? showUpdatesStatus
+        : (showUpdatesStatus || showUpdateChannel || showCheckOnLaunch);
+
+    final showAboutSection = _hit(query, [s.aboutApp]);
+    final showAbout = showAboutSection ||
+        _hit(query, [s.aboutDescription, 'Manga Loader', s.version(currentVersionStr)]);
+
+    final anyVisible = showAppearance ||
+        showNotifications ||
+        showReader ||
+        showDownloads ||
+        showBackups ||
+        showStorage ||
+        showUpdates ||
+        showAbout;
+
     return Scaffold(
       appBar: AppBar(title: Text(s.title)),
       body: DesktopWidthLimit(
         maxWidth: DesktopLayout.formMaxWidth,
-        child: ListView(
-            padding: EdgeInsets.all(isDesktopPlatform ? 24 : 16),
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                isDesktopPlatform ? 24 : 16,
+                isDesktopPlatform ? 16 : 12,
+                isDesktopPlatform ? 24 : 16,
+                4,
+              ),
+              child: _buildSearchField(s),
+            ),
+            Expanded(
+              child: ListView(
+            controller: _scrollController,
+            padding: EdgeInsets.fromLTRB(
+              isDesktopPlatform ? 24 : 16,
+              isDesktopPlatform ? 12 : 8,
+              isDesktopPlatform ? 24 : 16,
+              isDesktopPlatform ? 24 : 16,
+            ),
             children: [
+          if (_query.trim().isNotEmpty && !anyVisible) _buildNoResults(s),
+          if (showAppearance) ...[
           // 1. Theme & Appearance
           _buildSectionHeader(s.appearanceAndLanguage, Icons.palette_outlined),
           Card(
@@ -342,193 +577,199 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.themeMode,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
-                  ),
-                  const SizedBox(height: 10),
-                  SegmentedButton<ThemeMode>(
-                    style: SegmentedButton.styleFrom(
-                      selectedBackgroundColor: AppTokens.accent,
-                      selectedForegroundColor: Colors.white,
-                      foregroundColor: AppTokens.textPrimary,
+                children: _withDividers([
+                  if (showTheme) ...[
+                    Text(
+                      s.themeMode,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
                     ),
-                    segments: [
-                      ButtonSegment(value: ThemeMode.system, label: Text(s.themeSystem)),
-                      ButtonSegment(value: ThemeMode.dark, label: Text(s.themeDark)),
-                      ButtonSegment(value: ThemeMode.light, label: Text(s.themeLight)),
-                    ],
-                    selected: {currentTheme},
-                    onSelectionChanged: (val) {
-                      ref.read(themeModeProvider.notifier).setThemeMode(val.first);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    s.interfaceLanguage,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
-                  ),
-                  const SizedBox(height: 10),
-                  SegmentedButton<String>(
-                    style: SegmentedButton.styleFrom(
-                      selectedBackgroundColor: AppTokens.accent,
-                      selectedForegroundColor: Colors.white,
-                      foregroundColor: AppTokens.textPrimary,
+                    const SizedBox(height: 10),
+                    SegmentedButton<ThemeMode>(
+                      style: SegmentedButton.styleFrom(
+                        selectedBackgroundColor: AppTokens.accent,
+                        selectedForegroundColor: Colors.white,
+                        foregroundColor: AppTokens.textPrimary,
+                      ),
+                      segments: [
+                        ButtonSegment(value: ThemeMode.system, label: Text(s.themeSystem)),
+                        ButtonSegment(value: ThemeMode.dark, label: Text(s.themeDark)),
+                        ButtonSegment(value: ThemeMode.light, label: Text(s.themeLight)),
+                      ],
+                      selected: {currentTheme},
+                      onSelectionChanged: (val) {
+                        ref.read(themeModeProvider.notifier).setThemeMode(val.first);
+                      },
                     ),
-                    segments: [
-                      ButtonSegment(value: 'system', label: Text(s.languageAuto)),
-                      const ButtonSegment(value: 'ru', label: Text('Русский')),
-                      const ButtonSegment(value: 'en', label: Text('English')),
-                    ],
-                    selected: {currentLocaleCode},
-                    onSelectionChanged: (val) {
-                      final code = val.first;
-                      if (code == 'system') {
-                        ref.read(localeProvider.notifier).setLocale(null);
-                      } else {
-                        ref.read(localeProvider.notifier).setLocale(Locale(code));
-                      }
-                      final nextIsRu = StreakNotificationService.resolveIsRuFromCode(
-                        code == 'system' ? null : code,
-                      );
-                      StreakNotificationService.scheduleDailyStreakReminder(
-                        isRu: nextIsRu,
-                        enabled: ref.read(streakNotificationsEnabledProvider),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          s.uiTextScale,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                  ],
+                  if (showLanguage) ...[
+                    Text(
+                      s.interfaceLanguage,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                    ),
+                    const SizedBox(height: 10),
+                    SegmentedButton<String>(
+                      style: SegmentedButton.styleFrom(
+                        selectedBackgroundColor: AppTokens.accent,
+                        selectedForegroundColor: Colors.white,
+                        foregroundColor: AppTokens.textPrimary,
+                      ),
+                      segments: [
+                        ButtonSegment(value: 'system', label: Text(s.languageAuto)),
+                        const ButtonSegment(value: 'ru', label: Text('Русский')),
+                        const ButtonSegment(value: 'en', label: Text('English')),
+                      ],
+                      selected: {currentLocaleCode},
+                      onSelectionChanged: (val) {
+                        final code = val.first;
+                        if (code == 'system') {
+                          ref.read(localeProvider.notifier).setLocale(null);
+                        } else {
+                          ref.read(localeProvider.notifier).setLocale(Locale(code));
+                        }
+                        final nextIsRu = StreakNotificationService.resolveIsRuFromCode(
+                          code == 'system' ? null : code,
+                        );
+                        StreakNotificationService.scheduleDailyStreakReminder(
+                          isRu: nextIsRu,
+                          enabled: ref.read(streakNotificationsEnabledProvider),
+                        );
+                      },
+                    ),
+                  ],
+                  if (showTextScale) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            s.uiTextScale,
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                          ),
                         ),
+                        Text(
+                          s.uiTextScaleValue(ref.watch(uiTextScaleProvider)),
+                          style: const TextStyle(fontWeight: FontWeight.bold, color: AppTokens.accent),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      s.uiTextScaleSubtitle,
+                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                    ),
+                    Slider(
+                      value: ref.watch(uiTextScaleProvider).toDouble(),
+                      min: kUiTextScaleMin.toDouble(),
+                      max: kUiTextScaleMax.toDouble(),
+                      divisions:
+                          (kUiTextScaleMax - kUiTextScaleMin) ~/ kUiTextScaleStep,
+                      activeColor: AppTokens.accent,
+                      label: s.uiTextScaleValue(ref.watch(uiTextScaleProvider)),
+                      onChanged: (value) => ref
+                          .read(uiTextScaleProvider.notifier)
+                          .setPercent(value.round()),
+                    ),
+                  ],
+                  if (showAmoled)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.brightness_2_rounded, color: AppTokens.accent),
+                      title: Text(s.amoledMode),
+                      subtitle: Text(
+                        s.amoledSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
                       ),
-                      Text(
-                        s.uiTextScaleValue(ref.watch(uiTextScaleProvider)),
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppTokens.accent),
+                      value: ref.watch(amoledModeProvider),
+                      onChanged: (val) => ref.read(amoledModeProvider.notifier).setAmoled(val),
+                    ),
+                  if (showStreakReminders)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.local_fire_department_rounded, color: Color(0xFFFF9800)),
+                      title: Text(s.streakReminders),
+                      subtitle: Text(
+                        s.streakRemindersSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    s.uiTextScaleSubtitle,
-                    style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-                  ),
-                  Slider(
-                    value: ref.watch(uiTextScaleProvider).toDouble(),
-                    min: kUiTextScaleMin.toDouble(),
-                    max: kUiTextScaleMax.toDouble(),
-                    divisions:
-                        (kUiTextScaleMax - kUiTextScaleMin) ~/ kUiTextScaleStep,
-                    activeColor: AppTokens.accent,
-                    label: s.uiTextScaleValue(ref.watch(uiTextScaleProvider)),
-                    onChanged: (value) => ref
-                        .read(uiTextScaleProvider.notifier)
-                        .setPercent(value.round()),
-                  ),
-                  const SizedBox(height: 8),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(Icons.brightness_2_rounded, color: AppTokens.accent),
-                    title: Text(s.amoledMode),
-                    subtitle: Text(
-                      s.amoledSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      value: ref.watch(streakNotificationsEnabledProvider),
+                      onChanged: (val) {
+                        ref.read(streakNotificationsEnabledProvider.notifier).setEnabled(val);
+                        if (val) {
+                          StreakNotificationService.scheduleDailyStreakReminder(isRu: isRu, enabled: true);
+                        } else {
+                          StreakNotificationService.cancelReminder();
+                        }
+                      },
                     ),
-                    value: ref.watch(amoledModeProvider),
-                    onChanged: (val) => ref.read(amoledModeProvider.notifier).setAmoled(val),
-                  ),
-                  const SizedBox(height: 8),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(Icons.local_fire_department_rounded, color: Color(0xFFFF9800)),
-                    title: Text(s.streakReminders),
-                    subtitle: Text(
-                      s.streakRemindersSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                  if (showRecap)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.auto_awesome_rounded, color: AppTokens.accent),
+                      title: Text(s.mangaRecap),
+                      subtitle: Text(
+                        s.mangaRecapSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => MangaRecapModal.show(context),
                     ),
-                    value: ref.watch(streakNotificationsEnabledProvider),
-                    onChanged: (val) {
-                      ref.read(streakNotificationsEnabledProvider.notifier).setEnabled(val);
-                      if (val) {
-                        StreakNotificationService.scheduleDailyStreakReminder(isRu: isRu, enabled: true);
-                      } else {
-                        StreakNotificationService.cancelReminder();
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.auto_awesome_rounded, color: AppTokens.accent),
-                    title: Text(s.mangaRecap),
-                    subtitle: Text(
-                      s.mangaRecapSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                  if (showAchievements)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD700)),
+                      title: Text(s.achievements),
+                      subtitle: Text(
+                        s.achievementsSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => GoRouter.of(context).push('/achievements'),
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => MangaRecapModal.show(context),
-                  ),
-                  const SizedBox(height: 8),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD700)),
-                    title: Text(s.achievements),
-                    subtitle: Text(
-                      s.achievementsSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                  if (showStatistics)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.bar_chart_rounded, color: Color(0xFF64B5F6)),
+                      title: Text(s.readingStatistics),
+                      subtitle: Text(
+                        s.readingStatisticsSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => GoRouter.of(context).push('/statistics'),
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => GoRouter.of(context).push('/achievements'),
-                  ),
-                  const SizedBox(height: 8),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.bar_chart_rounded, color: Color(0xFF64B5F6)),
-                    title: Text(s.readingStatistics),
-                    subtitle: Text(
-                      s.readingStatisticsSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                  if (showChapterNotifications)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.notifications_active_rounded, color: AppTokens.accent),
+                      title: Text(s.chapterNotifications),
+                      subtitle: Text(
+                        s.chapterNotificationsSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      ),
+                      value: ref.watch(chapterNotificationsEnabledProvider),
+                      onChanged: (val) => ref.read(chapterNotificationsEnabledProvider.notifier).setEnabled(val),
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => GoRouter.of(context).push('/statistics'),
-                  ),
-                  const SizedBox(height: 8),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(Icons.notifications_active_rounded, color: AppTokens.accent),
-                    title: Text(s.chapterNotifications),
-                    subtitle: Text(
-                      s.chapterNotificationsSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-                    ),
-                    value: ref.watch(chapterNotificationsEnabledProvider),
-                    onChanged: (val) => ref.read(chapterNotificationsEnabledProvider.notifier).setEnabled(val),
-                  ),
-                ],
+                ]),
               ),
             ),
           ),
           const SizedBox(height: 20),
+          ],
 
           // 2. Notification timing
+          if (showNotifications) ...[
           _buildSectionHeader(
             s.notificationsAndQuietHours,
             Icons.notifications_none_rounded,
           ),
-          _buildNotificationTimingCard(isRu),
+          _buildNotificationTimingCard(
+            isRu,
+            showQuietHours: showQuietHours,
+            showDigest: showDigest,
+          ),
           const SizedBox(height: 20),
+          ],
 
+          if (showReader) ...[
           // 3. Reader Defaults
           _buildSectionHeader(s.readerDefaults, Icons.chrome_reader_mode_outlined),
           Card(
@@ -537,91 +778,94 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               side: const BorderSide(color: AppTokens.border),
             ),
             child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.swap_vert_rounded, color: AppTokens.accent),
-                  title: Text(s.readingDirection),
-                  subtitle: Text(
-                    _readerDefaultMode == 'vertical'
-                      ? s.readingDirectionVerticalWebtoon
-                      : (_readerDefaultMode == 'rtl'
-                          ? s.readingDirectionRightToLeft
-                          : s.readingDirectionLeftToRight),
-                    style: const TextStyle(color: AppTokens.textPrimary, fontSize: 12),
+              children: _withDividers([
+                if (showReadingDirection)
+                  ListTile(
+                    leading: const Icon(Icons.swap_vert_rounded, color: AppTokens.accent),
+                    title: Text(s.readingDirection),
+                    subtitle: Text(
+                      _readerDefaultMode == 'vertical'
+                        ? s.readingDirectionVerticalWebtoon
+                        : (_readerDefaultMode == 'rtl'
+                            ? s.readingDirectionRightToLeft
+                            : s.readingDirectionLeftToRight),
+                      style: const TextStyle(color: AppTokens.textPrimary, fontSize: 12),
+                    ),
+                    trailing: PopupMenuButton<String>(
+                      initialValue: _readerDefaultMode,
+                      color: AppTokens.surfaceRaised,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      onSelected: (val) => setState(() => _readerDefaultMode = val),
+                      itemBuilder: (ctx) => [
+                        PopupMenuItem(value: 'vertical', child: Text(s.verticalWebtoon)),
+                        PopupMenuItem(value: 'rtl', child: Text(s.readingDirectionRightToLeft)),
+                        PopupMenuItem(value: 'ltr', child: Text(s.readingDirectionLeftToRight)),
+                      ],
+                    ),
                   ),
-                  trailing: PopupMenuButton<String>(
-                    initialValue: _readerDefaultMode,
-                    color: AppTokens.surfaceRaised,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    onSelected: (val) => setState(() => _readerDefaultMode = val),
-                    itemBuilder: (ctx) => [
-                      PopupMenuItem(value: 'vertical', child: Text(s.verticalWebtoon)),
-                      PopupMenuItem(value: 'rtl', child: Text(s.readingDirectionRightToLeft)),
-                      PopupMenuItem(value: 'ltr', child: Text(s.readingDirectionLeftToRight)),
-                    ],
+                if (showReaderBackground)
+                  ListTile(
+                    leading: const Icon(Icons.format_color_fill_rounded, color: AppTokens.accent),
+                    title: Text(s.readerBackground),
+                    subtitle: Text(
+                      _readerDefaultBg == 'black' ? s.readerBackgroundBlack : (_readerDefaultBg == 'darkGrey' ? s.readerBackgroundDarkGrey : s.readerBackgroundWhite),
+                      style: const TextStyle(color: AppTokens.textPrimary, fontSize: 12),
+                    ),
+                    trailing: PopupMenuButton<String>(
+                      initialValue: _readerDefaultBg,
+                      color: AppTokens.surfaceRaised,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      onSelected: (val) => setState(() => _readerDefaultBg = val),
+                      itemBuilder: (ctx) => [
+                        PopupMenuItem(value: 'black', child: Text(s.readerBackgroundBlack)),
+                        PopupMenuItem(value: 'darkGrey', child: Text(s.readerBackgroundDarkGrey)),
+                        PopupMenuItem(value: 'white', child: Text(s.readerBackgroundWhite)),
+                      ],
+                    ),
                   ),
-                ),
-                const Divider(height: 1, indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.format_color_fill_rounded, color: AppTokens.accent),
-                  title: Text(s.readerBackground),
-                  subtitle: Text(
-                    _readerDefaultBg == 'black' ? s.readerBackgroundBlack : (_readerDefaultBg == 'darkGrey' ? s.readerBackgroundDarkGrey : s.readerBackgroundWhite),
-                    style: const TextStyle(color: AppTokens.textPrimary, fontSize: 12),
+                if (showSharpening)
+                  ListTile(
+                    leading: const Icon(Icons.auto_awesome_rounded, color: AppTokens.accent),
+                    title: Text(s.sharpeningFilter),
+                    subtitle: Text(
+                      _sharpeningMode == 'subtle' ? s.sharpeningSubtle : (_sharpeningMode == 'high' ? s.sharpeningHigh : s.off),
+                      style: const TextStyle(color: AppTokens.textPrimary, fontSize: 12),
+                    ),
+                    trailing: PopupMenuButton<String>(
+                      initialValue: _sharpeningMode,
+                      color: AppTokens.surfaceRaised,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      onSelected: (val) => setState(() => _sharpeningMode = val),
+                      itemBuilder: (ctx) => [
+                        PopupMenuItem(value: 'off', child: Text(s.off)),
+                        PopupMenuItem(value: 'subtle', child: Text(s.sharpeningSubtle)),
+                        PopupMenuItem(value: 'high', child: Text(s.sharpeningHigh)),
+                      ],
+                    ),
                   ),
-                  trailing: PopupMenuButton<String>(
-                    initialValue: _readerDefaultBg,
-                    color: AppTokens.surfaceRaised,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    onSelected: (val) => setState(() => _readerDefaultBg = val),
-                    itemBuilder: (ctx) => [
-                      PopupMenuItem(value: 'black', child: Text(s.readerBackgroundBlack)),
-                      PopupMenuItem(value: 'darkGrey', child: Text(s.readerBackgroundDarkGrey)),
-                      PopupMenuItem(value: 'white', child: Text(s.readerBackgroundWhite)),
-                    ],
+                if (showCropBorders)
+                  SwitchListTile(
+                    secondary: const Icon(Icons.crop_free_rounded, color: AppTokens.accent),
+                    title: Text(s.cropBorders),
+                    subtitle: Text(s.cropBordersSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    value: _cropBorders,
+                    onChanged: (val) => setState(() => _cropBorders = val),
                   ),
-                ),
-                const Divider(height: 1, indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.auto_awesome_rounded, color: AppTokens.accent),
-                  title: Text(s.sharpeningFilter),
-                  subtitle: Text(
-                    _sharpeningMode == 'subtle' ? s.sharpeningSubtle : (_sharpeningMode == 'high' ? s.sharpeningHigh : s.off),
-                    style: const TextStyle(color: AppTokens.textPrimary, fontSize: 12),
+                if (showSmartStatusBar)
+                  SwitchListTile(
+                    secondary: const Icon(Icons.battery_charging_full_rounded, color: AppTokens.accent),
+                    title: Text(s.smartStatusBar),
+                    subtitle: Text(s.smartStatusBarSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    value: _smartStatusBar,
+                    onChanged: (val) => setState(() => _smartStatusBar = val),
                   ),
-                  trailing: PopupMenuButton<String>(
-                    initialValue: _sharpeningMode,
-                    color: AppTokens.surfaceRaised,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    onSelected: (val) => setState(() => _sharpeningMode = val),
-                    itemBuilder: (ctx) => [
-                      PopupMenuItem(value: 'off', child: Text(s.off)),
-                      PopupMenuItem(value: 'subtle', child: Text(s.sharpeningSubtle)),
-                      PopupMenuItem(value: 'high', child: Text(s.sharpeningHigh)),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1, indent: 56),
-                SwitchListTile(
-                  secondary: const Icon(Icons.crop_free_rounded, color: AppTokens.accent),
-                  title: Text(s.cropBorders),
-                  subtitle: Text(s.cropBordersSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
-                  value: _cropBorders,
-                  onChanged: (val) => setState(() => _cropBorders = val),
-                ),
-                const Divider(height: 1, indent: 56),
-                SwitchListTile(
-                  secondary: const Icon(Icons.battery_charging_full_rounded, color: AppTokens.accent),
-                  title: Text(s.smartStatusBar),
-                  subtitle: Text(s.smartStatusBarSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
-                  value: _smartStatusBar,
-                  onChanged: (val) => setState(() => _smartStatusBar = val),
-                ),
-              ],
+              ], dividerIndent: 56),
             ),
           ),
           const SizedBox(height: 20),
+          ],
 
+          if (showDownloads) ...[
           // 4. Downloads Configuration
           _buildSectionHeader(s.downloadEngine, Icons.downloading_rounded),
           Card(
@@ -633,168 +877,181 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(s.concurrentImages, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text('${ref.watch(downloadConcurrencyImagesProvider)}', style: const TextStyle(color: AppTokens.accent, fontWeight: FontWeight.bold, fontSize: 16)),
-                    ],
-                  ),
-                  Slider(
-                    value: ref.watch(downloadConcurrencyImagesProvider).toDouble(),
-                    min: 1,
-                    max: 30,
-                    divisions: 29,
-                    activeColor: AppTokens.accent,
-                    onChanged: (v) => ref.read(downloadConcurrencyImagesProvider.notifier).setConcurrency(v.toInt()),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(s.concurrentChapters, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text('${ref.watch(downloadConcurrencyChaptersProvider)}', style: const TextStyle(color: AppTokens.accent, fontWeight: FontWeight.bold, fontSize: 16)),
-                    ],
-                  ),
-                  Slider(
-                    value: ref.watch(downloadConcurrencyChaptersProvider).toDouble(),
-                    min: 1,
-                    max: 5,
-                    divisions: 4,
-                    activeColor: AppTokens.accent,
-                    onChanged: (v) => ref.read(downloadConcurrencyChaptersProvider.notifier).setConcurrency(v.toInt()),
-                  ),
-                  const SizedBox(height: 6),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.compress_rounded, color: AppTokens.accent),
-                    title: Text(s.compression),
-                    subtitle: Text(
-                      s.compressionSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-                    ),
-                    trailing: DropdownButton<int>(
-                      value: ref.watch(downloadCompressionProvider),
-                      dropdownColor: AppTokens.surfaceRaised,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                      underline: const SizedBox(),
-                      items: [
-                        DropdownMenuItem(value: 0, child: Text(s.compressionOff)),
-                        DropdownMenuItem(value: 1, child: Text(s.compressionBalanced)),
-                        DropdownMenuItem(value: 2, child: Text(s.compressionStrong)),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) {
-                          ref.read(downloadCompressionProvider.notifier).setLevel(val);
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.offline_pin_outlined, color: AppTokens.accent),
-                    title: Text(s.smartOffline),
-                    subtitle: Text(
-                      s.smartOfflineSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-                    ),
-                    trailing: DropdownButton<int>(
-                      value: ref.watch(smartAutoDownloadCountProvider),
-                      dropdownColor: AppTokens.surfaceRaised,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                      underline: const SizedBox(),
-                      items: [
-                        DropdownMenuItem(value: 0, child: Text(s.disabled)),
-                        DropdownMenuItem(value: 1, child: Text(s.smartOfflineOneChapter)),
-                        DropdownMenuItem(value: 2, child: Text(s.smartOfflineTwoChapters)),
-                        DropdownMenuItem(value: 3, child: Text(s.smartOfflineThreeChapters)),
-                        DropdownMenuItem(value: 5, child: Text(s.smartOfflineFiveChapters)),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) {
-                          ref.read(smartAutoDownloadCountProvider.notifier).setCount(val);
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(Icons.auto_delete_rounded, color: AppTokens.accent),
-                    title: Text(s.autoDeleteRead),
-                    subtitle: Text(
-                      s.autoDeleteReadSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-                    ),
-                    value: ref.watch(autoDeleteReadChaptersProvider),
-                    onChanged: (val) => ref.read(autoDeleteReadChaptersProvider.notifier).setAutoDelete(val),
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(Icons.wifi_rounded, color: AppTokens.accent),
-                    title: Text(s.wifiOnly),
-                    subtitle: Text(
-                      s.wifiOnlySubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-                    ),
-                    value: ref.watch(wifiOnlyDownloadsProvider),
-                    onChanged: (val) =>
-                        ref.read(wifiOnlyDownloadsProvider.notifier).setEnabled(val),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.sd_storage_rounded, color: AppTokens.accent),
-                    title: Text(s.storageLimit),
-                    subtitle: Text(
-                      s.storageLimitSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-                    ),
-                    trailing: DropdownButton<int>(
-                      value: _storageLimitValue(ref.watch(downloadsStorageLimitProvider)),
-                      dropdownColor: AppTokens.surfaceRaised,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                      underline: const SizedBox(),
-                      items: [
-                        for (final mb in _storageLimitOptions)
-                          DropdownMenuItem(
-                            value: mb,
-                            child: Text(s.storageLimitOption(mb)),
-                          ),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) {
-                          ref.read(downloadsStorageLimitProvider.notifier).setLimitMb(val);
-                          // Lowering the cap below the current usage should free
-                          // space immediately instead of waiting for the next
-                          // finished download.
-                          unawaited(DownloadQueueService.instance.enforceStorageLimit());
-                        }
-                      },
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(Icons.bedtime_rounded, color: AppTokens.accent),
-                    title: Text(s.downloadSchedule),
-                    subtitle: Text(
-                      s.downloadScheduleSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-                    ),
-                    value: ref.watch(downloadScheduleProvider).enabled,
-                    onChanged: (val) => ref.read(downloadScheduleProvider.notifier).update(
-                          ref.read(downloadScheduleProvider).copyWith(enabled: val),
+                children: _withDividers([
+                  if (showConcurrentImages)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(s.concurrentImages, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                            const SizedBox(width: 8),
+                            Text('${ref.watch(downloadConcurrencyImagesProvider)}', style: const TextStyle(color: AppTokens.accent, fontWeight: FontWeight.bold, fontSize: 16)),
+                          ],
                         ),
-                  ),
-                  if (ref.watch(downloadScheduleProvider).enabled) ...[
-                    const Divider(height: 1),
+                        Slider(
+                          value: ref.watch(downloadConcurrencyImagesProvider).toDouble(),
+                          min: 1,
+                          max: 30,
+                          divisions: 29,
+                          activeColor: AppTokens.accent,
+                          onChanged: (v) => ref.read(downloadConcurrencyImagesProvider.notifier).setConcurrency(v.toInt()),
+                        ),
+                      ],
+                    ),
+                  if (showConcurrentChapters)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(s.concurrentChapters, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                            const SizedBox(width: 8),
+                            Text('${ref.watch(downloadConcurrencyChaptersProvider)}', style: const TextStyle(color: AppTokens.accent, fontWeight: FontWeight.bold, fontSize: 16)),
+                          ],
+                        ),
+                        Slider(
+                          value: ref.watch(downloadConcurrencyChaptersProvider).toDouble(),
+                          min: 1,
+                          max: 5,
+                          divisions: 4,
+                          activeColor: AppTokens.accent,
+                          onChanged: (v) => ref.read(downloadConcurrencyChaptersProvider.notifier).setConcurrency(v.toInt()),
+                        ),
+                      ],
+                    ),
+                  if (showCompression)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.compress_rounded, color: AppTokens.accent),
+                      title: Text(s.compression),
+                      subtitle: Text(
+                        s.compressionSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      ),
+                      trailing: DropdownButton<int>(
+                        value: ref.watch(downloadCompressionProvider),
+                        dropdownColor: AppTokens.surfaceRaised,
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        underline: const SizedBox(),
+                        items: [
+                          DropdownMenuItem(value: 0, child: Text(s.compressionOff)),
+                          DropdownMenuItem(value: 1, child: Text(s.compressionBalanced)),
+                          DropdownMenuItem(value: 2, child: Text(s.compressionStrong)),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            ref.read(downloadCompressionProvider.notifier).setLevel(val);
+                          }
+                        },
+                      ),
+                    ),
+                  if (showSmartOffline)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.offline_pin_outlined, color: AppTokens.accent),
+                      title: Text(s.smartOffline),
+                      subtitle: Text(
+                        s.smartOfflineSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      ),
+                      trailing: DropdownButton<int>(
+                        value: ref.watch(smartAutoDownloadCountProvider),
+                        dropdownColor: AppTokens.surfaceRaised,
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        underline: const SizedBox(),
+                        items: [
+                          DropdownMenuItem(value: 0, child: Text(s.disabled)),
+                          DropdownMenuItem(value: 1, child: Text(s.smartOfflineOneChapter)),
+                          DropdownMenuItem(value: 2, child: Text(s.smartOfflineTwoChapters)),
+                          DropdownMenuItem(value: 3, child: Text(s.smartOfflineThreeChapters)),
+                          DropdownMenuItem(value: 5, child: Text(s.smartOfflineFiveChapters)),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            ref.read(smartAutoDownloadCountProvider.notifier).setCount(val);
+                          }
+                        },
+                      ),
+                    ),
+                  if (showAutoDeleteRead)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.auto_delete_rounded, color: AppTokens.accent),
+                      title: Text(s.autoDeleteRead),
+                      subtitle: Text(
+                        s.autoDeleteReadSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      ),
+                      value: ref.watch(autoDeleteReadChaptersProvider),
+                      onChanged: (val) => ref.read(autoDeleteReadChaptersProvider.notifier).setAutoDelete(val),
+                    ),
+                  if (showWifiOnly)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.wifi_rounded, color: AppTokens.accent),
+                      title: Text(s.wifiOnly),
+                      subtitle: Text(
+                        s.wifiOnlySubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      ),
+                      value: ref.watch(wifiOnlyDownloadsProvider),
+                      onChanged: (val) =>
+                          ref.read(wifiOnlyDownloadsProvider.notifier).setEnabled(val),
+                    ),
+                  if (showStorageLimit)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.sd_storage_rounded, color: AppTokens.accent),
+                      title: Text(s.storageLimit),
+                      subtitle: Text(
+                        s.storageLimitSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      ),
+                      trailing: DropdownButton<int>(
+                        value: _storageLimitValue(ref.watch(downloadsStorageLimitProvider)),
+                        dropdownColor: AppTokens.surfaceRaised,
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        underline: const SizedBox(),
+                        items: [
+                          for (final mb in _storageLimitOptions)
+                            DropdownMenuItem(
+                              value: mb,
+                              child: Text(s.storageLimitOption(mb)),
+                            ),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            ref.read(downloadsStorageLimitProvider.notifier).setLimitMb(val);
+                            // Lowering the cap below the current usage should free
+                            // space immediately instead of waiting for the next
+                            // finished download.
+                            unawaited(DownloadQueueService.instance.enforceStorageLimit());
+                          }
+                        },
+                      ),
+                    ),
+                  if (showDownloadSchedule)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.bedtime_rounded, color: AppTokens.accent),
+                      title: Text(s.downloadSchedule),
+                      subtitle: Text(
+                        s.downloadScheduleSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      ),
+                      value: ref.watch(downloadScheduleProvider).enabled,
+                      onChanged: (val) => ref.read(downloadScheduleProvider.notifier).update(
+                            ref.read(downloadScheduleProvider).copyWith(enabled: val),
+                          ),
+                    ),
+                  if (showDownloadSchedule && ref.watch(downloadScheduleProvider).enabled) ...[
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.nightlight_round, color: AppTokens.accent),
@@ -806,32 +1063,38 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             ),
                       ),
                     ),
-                    const Divider(height: 1),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.wb_sunny_rounded, color: AppTokens.accent),
-                      title: Text(s.scheduleTo),
-                      trailing: _buildHourDropdown(
-                        ref.watch(downloadScheduleProvider).endHour,
-                        (hour) => ref.read(downloadScheduleProvider.notifier).update(
-                              ref.read(downloadScheduleProvider).copyWith(endHour: hour),
-                            ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        s.scheduleHint,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.wb_sunny_rounded, color: AppTokens.accent),
+                          title: Text(s.scheduleTo),
+                          trailing: _buildHourDropdown(
+                            ref.watch(downloadScheduleProvider).endHour,
+                            (hour) => ref.read(downloadScheduleProvider.notifier).update(
+                                  ref.read(downloadScheduleProvider).copyWith(endHour: hour),
+                                ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            s.scheduleHint,
+                            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ],
+                ]),
               ),
             ),
           ),
           const SizedBox(height: 20),
+          ],
 
+          if (showBackups) ...[
           // 5. Backups & Restore
           _buildSectionHeader(s.backupsAndExport, Icons.backup_rounded),
           Card(
@@ -840,112 +1103,114 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               side: const BorderSide(color: AppTokens.border),
             ),
             child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.schedule_send_rounded, color: AppTokens.accent),
-                  title: Text(s.automaticBackups),
-                  subtitle: Text(
-                    _backupIntervalLabel(selectedBackupInterval, isRu),
-                    style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-                  ),
-                  trailing: DropdownButton<int>(
-                    value: selectedBackupInterval,
-                    dropdownColor: AppTokens.surfaceRaised,
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
-                    underline: const SizedBox(),
-                    items: [
-                      for (final days in const [0, 1, 3, 7, 30])
-                        DropdownMenuItem(
-                          value: days,
-                          child: Text(
-                            days == 0
-                                ? s.off
-                                : Plural.days(days, isRu ? 'ru' : 'en'),
+              children: _withDividers([
+                if (showAutomaticBackups)
+                  ListTile(
+                    leading: const Icon(Icons.schedule_send_rounded, color: AppTokens.accent),
+                    title: Text(s.automaticBackups),
+                    subtitle: Text(
+                      _backupIntervalLabel(selectedBackupInterval, isRu),
+                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                    ),
+                    trailing: DropdownButton<int>(
+                      value: selectedBackupInterval,
+                      dropdownColor: AppTokens.surfaceRaised,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      underline: const SizedBox(),
+                      items: [
+                        for (final days in const [0, 1, 3, 7, 30])
+                          DropdownMenuItem(
+                            value: days,
+                            child: Text(
+                              days == 0
+                                  ? s.off
+                                  : Plural.days(days, isRu ? 'ru' : 'en'),
+                            ),
                           ),
-                        ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) {
-                        ref.read(autoBackupIntervalProvider.notifier).setDays(val);
-                      }
-                    },
-                  ),
-                ),
-                const Divider(height: 1, indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.save_alt_rounded, color: AppTokens.accent),
-                  title: Text(s.createBackupNow),
-                  subtitle: Text(
-                    _lastBackupAt == null
-                        ? s.noBackupsYet
-                        : s.lastBackup(_formatBackupMoment(_lastBackupAt!)),
-                    style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-                  ),
-                  trailing: OutlinedButton(
-                    onPressed: _isBackingUp ? null : () => _createBackupNow(isRu),
-                    child: _isBackingUp
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(s.create),
-                  ),
-                ),
-                if (_lastBackupPath != null) ...[
-                  const Divider(height: 1, indent: 56),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(56, 10, 16, 12),
-                    child: Text(
-                      _lastBackupPath!,
-                      style: const TextStyle(fontSize: 11, color: AppTokens.accent, height: 1.3),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          ref.read(autoBackupIntervalProvider.notifier).setDays(val);
+                        }
+                      },
                     ),
                   ),
-                ],
-                const Divider(height: 1, indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.file_download_outlined, color: AppTokens.accent),
-                  title: Text(s.exportBackupJson),
-                  subtitle: Text(s.exportBackupJsonSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _exportBackup(isRu),
-                ),
-                const Divider(height: 1, indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.file_upload_outlined, color: AppTokens.accent),
-                  title: Text(s.importBackupJson),
-                  subtitle: Text(s.importBackupJsonSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _importBackup(isRu),
-                ),
-                const Divider(height: 1, indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.import_export_rounded, color: Color(0xFF2E7D32)),
-                  title: Text(s.exportMal),
-                  subtitle: Text(s.exportMalSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _exportMalXml(isRu),
-                ),
-                const Divider(height: 1, indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.download_for_offline_outlined, color: Color(0xFF2E7D32)),
-                  title: Text(s.importMal),
-                  subtitle: Text(s.importMalSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _importMalXml(isRu),
-                ),
-                const Divider(height: 1, indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.link_rounded, color: Color(0xFF2E7D32)),
-                  title: Text(s.importMalUrl),
-                  subtitle: Text(
-                    s.importMalUrlSubtitle,
-                    style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                if (showCreateBackup) ...[
+                  ListTile(
+                    leading: const Icon(Icons.save_alt_rounded, color: AppTokens.accent),
+                    title: Text(s.createBackupNow),
+                    subtitle: Text(
+                      _lastBackupAt == null
+                          ? s.noBackupsYet
+                          : s.lastBackup(_formatBackupMoment(_lastBackupAt!)),
+                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                    ),
+                    trailing: OutlinedButton(
+                      onPressed: _isBackingUp ? null : () => _createBackupNow(isRu),
+                      child: _isBackingUp
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : Text(s.create),
+                    ),
                   ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _importMalFromUrl(isRu),
-                ),
-              ],
+                  if (_lastBackupPath != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(56, 10, 16, 12),
+                      child: Text(
+                        _lastBackupPath!,
+                        style: const TextStyle(fontSize: 11, color: AppTokens.accent, height: 1.3),
+                      ),
+                    ),
+                ],
+                if (showExportBackup)
+                  ListTile(
+                    leading: const Icon(Icons.file_download_outlined, color: AppTokens.accent),
+                    title: Text(s.exportBackupJson),
+                    subtitle: Text(s.exportBackupJsonSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _exportBackup(isRu),
+                  ),
+                if (showImportBackup)
+                  ListTile(
+                    leading: const Icon(Icons.file_upload_outlined, color: AppTokens.accent),
+                    title: Text(s.importBackupJson),
+                    subtitle: Text(s.importBackupJsonSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _importBackup(isRu),
+                  ),
+                if (showExportMal)
+                  ListTile(
+                    leading: const Icon(Icons.import_export_rounded, color: Color(0xFF2E7D32)),
+                    title: Text(s.exportMal),
+                    subtitle: Text(s.exportMalSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _exportMalXml(isRu),
+                  ),
+                if (showImportMal)
+                  ListTile(
+                    leading: const Icon(Icons.download_for_offline_outlined, color: Color(0xFF2E7D32)),
+                    title: Text(s.importMal),
+                    subtitle: Text(s.importMalSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _importMalXml(isRu),
+                  ),
+                if (showImportMalUrl)
+                  ListTile(
+                    leading: const Icon(Icons.link_rounded, color: Color(0xFF2E7D32)),
+                    title: Text(s.importMalUrl),
+                    subtitle: Text(
+                      s.importMalUrlSubtitle,
+                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _importMalFromUrl(isRu),
+                  ),
+              ], dividerIndent: 56),
             ),
           ),
           const SizedBox(height: 20),
+          ],
 
+          if (showStorage) ...[
           // 6. Cache & Storage
           _buildSectionHeader(s.storageAndCache, Icons.storage_rounded),
           Card(
@@ -954,35 +1219,36 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               side: const BorderSide(color: AppTokens.border),
             ),
             child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.auto_delete_outlined, color: AppTokens.accent),
-                  title: Text(s.autoClearCache),
-                  subtitle: Text(
-                    s.autoClearCacheSubtitle,
-                    style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+              children: _withDividers([
+                if (showAutoClearCache)
+                  ListTile(
+                    leading: const Icon(Icons.auto_delete_outlined, color: AppTokens.accent),
+                    title: Text(s.autoClearCache),
+                    subtitle: Text(
+                      s.autoClearCacheSubtitle,
+                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                    ),
+                    trailing: DropdownButton<int>(
+                      value: ref.watch(autoClearCacheDaysProvider),
+                      dropdownColor: AppTokens.surfaceRaised,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      underline: const SizedBox(),
+                      items: [
+                        DropdownMenuItem(value: 0, child: Text(s.disabled)),
+                        DropdownMenuItem(value: 3, child: Text(s.cacheThreeDays)),
+                        DropdownMenuItem(value: 7, child: Text(s.cacheSevenDaysRecommended)),
+                        DropdownMenuItem(value: 14, child: Text(s.cacheFourteenDays)),
+                        DropdownMenuItem(value: 30, child: Text(s.cacheThirtyDays)),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          ref.read(autoClearCacheDaysProvider.notifier).setDays(val);
+                        }
+                      },
+                    ),
                   ),
-                  trailing: DropdownButton<int>(
-                    value: ref.watch(autoClearCacheDaysProvider),
-                    dropdownColor: AppTokens.surfaceRaised,
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
-                    underline: const SizedBox(),
-                    items: [
-                      DropdownMenuItem(value: 0, child: Text(s.disabled)),
-                      DropdownMenuItem(value: 3, child: Text(s.cacheThreeDays)),
-                      DropdownMenuItem(value: 7, child: Text(s.cacheSevenDaysRecommended)),
-                      DropdownMenuItem(value: 14, child: Text(s.cacheFourteenDays)),
-                      DropdownMenuItem(value: 30, child: Text(s.cacheThirtyDays)),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) {
-                        ref.read(autoClearCacheDaysProvider.notifier).setDays(val);
-                      }
-                    },
-                  ),
-                ),
-                const Divider(height: 1, indent: 56),
-                ListTile(
+                if (showClearCache)
+                  ListTile(
                   leading: const Icon(Icons.cleaning_services_rounded, color: AppTokens.accent),
                   title: Text(s.clearCache),
                   subtitle: Text(
@@ -996,12 +1262,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       : Text(s.clear),
                   ),
                 ),
-              ],
+              ], dividerIndent: 56),
             ),
           ),
           const SizedBox(height: 20),
+          ],
 
           // 7. Updates
+          if (showUpdates) ...[
           _buildSectionHeader(s.updates, Icons.system_update_rounded),
           if (isStoreBuild)
             Card(
@@ -1029,6 +1297,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
               child: Column(
                 children: [
+                  if (showUpdatesStatus)
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Row(
@@ -1143,7 +1412,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  if (showUpdateChannel) ...[
+                  if (showUpdatesStatus) const Divider(height: 1, indent: 16, endIndent: 16),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     child: Row(
@@ -1181,7 +1451,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ],
+                  if (showCheckOnLaunch) ...[
+                  if (showUpdatesStatus || showUpdateChannel)
+                    const Divider(height: 1, indent: 16, endIndent: 16),
                   SwitchListTile(
                     secondary: const Icon(Icons.schedule_rounded, color: AppTokens.accent),
                     title: Text(s.checkOnLaunch),
@@ -1192,12 +1465,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     value: ref.watch(autoCheckUpdatesProvider),
                     onChanged: (val) => ref.read(autoCheckUpdatesProvider.notifier).setAutoCheck(val),
                   ),
+                  ],
                 ],
               ),
             ),
           const SizedBox(height: 20),
+          ],
 
           // 8. About
+          if (showAbout) ...[
           _buildSectionHeader(s.aboutApp, Icons.info_outline_rounded),
           Card(
             shape: RoundedRectangleBorder(
@@ -1226,12 +1502,94 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           const SizedBox(height: 32),
           ],
+          ],
             ),
+              ),
+            ],
           ),
+        ),
       );
   }
 
-  Widget _buildNotificationTimingCard(bool isRu) {
+  Widget _buildSearchField(SettingsStrings s) {
+    return TextField(
+      controller: _searchController,
+      onChanged: _onQueryChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: s.searchHint,
+        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: s.searchClear,
+                icon: const Icon(Icons.close_rounded, size: 18),
+                onPressed: _clearSearch,
+              ),
+        isDense: true,
+      ),
+    );
+  }
+
+  Widget _buildNoResults(SettingsStrings s) {
+    final query = _query.trim();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
+      child: Column(
+        children: [
+          const Icon(Icons.search_off_rounded, size: 48, color: Colors.grey),
+          const SizedBox(height: 16),
+          Text(
+            s.searchNoResultsTitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            s.searchNoResults(query),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: AppTokens.textPrimary, height: 1.35),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            s.searchNoResultsHint,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, height: 1.35),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            s.searchHintExamples,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, height: 1.35),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: _clearSearch,
+            icon: const Icon(Icons.close_rounded, size: 18),
+            label: Text(s.searchClear),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Puts a divider between present entries and drops nulls, so a filtered card
+  /// never starts or ends with a stray separator.
+  List<Widget> _withDividers(List<Widget?> items, {double dividerIndent = 0}) {
+    final present = items.whereType<Widget>().toList();
+    final result = <Widget>[];
+    for (var i = 0; i < present.length; i++) {
+      if (i > 0) result.add(Divider(height: 1, indent: dividerIndent));
+      result.add(present[i]);
+    }
+    return result;
+  }
+
+  Widget _buildNotificationTimingCard(
+    bool isRu, {
+    required bool showQuietHours,
+    required bool showDigest,
+  }) {
     final s = SettingsStrings(isRu);
     final quiet = ref.watch(quietHoursProvider);
     final digestEnabled = ref.watch(chapterDigestProvider);
@@ -1242,52 +1600,52 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         side: const BorderSide(color: AppTokens.border),
       ),
       child: Column(
-        children: [
-          SwitchListTile(
-            secondary: const Icon(Icons.bedtime_rounded, color: AppTokens.accent),
-            title: Text(s.quietHours),
-            subtitle: Text(
-              s.quietHoursSubtitle,
-              style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
-            ),
-            value: quiet.enabled,
-            onChanged: (val) =>
-                ref.read(quietHoursProvider.notifier).update(quiet.copyWith(enabled: val)),
-          ),
-          if (quiet.enabled) ...[
-            const Divider(height: 1, indent: 56),
-            ListTile(
-              leading: const Icon(Icons.nightlight_round, color: AppTokens.accent),
-              title: Text(s.quietHoursStart),
-              trailing: _buildHourDropdown(
-                quiet.startHour,
-                (hour) =>
-                    ref.read(quietHoursProvider.notifier).update(quiet.copyWith(startHour: hour)),
+        children: _withDividers([
+          if (showQuietHours) ...[
+            SwitchListTile(
+              secondary: const Icon(Icons.bedtime_rounded, color: AppTokens.accent),
+              title: Text(s.quietHours),
+              subtitle: Text(
+                s.quietHoursSubtitle,
+                style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
               ),
+              value: quiet.enabled,
+              onChanged: (val) =>
+                  ref.read(quietHoursProvider.notifier).update(quiet.copyWith(enabled: val)),
             ),
-            const Divider(height: 1, indent: 56),
-            ListTile(
-              leading: const Icon(Icons.wb_sunny_rounded, color: AppTokens.accent),
-              title: Text(s.quietHoursEnd),
-              trailing: _buildHourDropdown(
-                quiet.endHour,
-                (hour) =>
-                    ref.read(quietHoursProvider.notifier).update(quiet.copyWith(endHour: hour)),
+            if (quiet.enabled) ...[
+              ListTile(
+                leading: const Icon(Icons.nightlight_round, color: AppTokens.accent),
+                title: Text(s.quietHoursStart),
+                trailing: _buildHourDropdown(
+                  quiet.startHour,
+                  (hour) =>
+                      ref.read(quietHoursProvider.notifier).update(quiet.copyWith(startHour: hour)),
+                ),
               ),
-            ),
+              ListTile(
+                leading: const Icon(Icons.wb_sunny_rounded, color: AppTokens.accent),
+                title: Text(s.quietHoursEnd),
+                trailing: _buildHourDropdown(
+                  quiet.endHour,
+                  (hour) =>
+                      ref.read(quietHoursProvider.notifier).update(quiet.copyWith(endHour: hour)),
+                ),
+              ),
+            ],
           ],
-          const Divider(height: 1, indent: 56),
-          SwitchListTile(
-            secondary: const Icon(Icons.mark_email_unread_rounded, color: AppTokens.accent),
-            title: Text(s.dailyDigest),
-            subtitle: Text(
-              s.dailyDigestSubtitle,
-              style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+          if (showDigest)
+            SwitchListTile(
+              secondary: const Icon(Icons.mark_email_unread_rounded, color: AppTokens.accent),
+              title: Text(s.dailyDigest),
+              subtitle: Text(
+                s.dailyDigestSubtitle,
+                style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+              ),
+              value: digestEnabled,
+              onChanged: (val) => ref.read(chapterDigestProvider.notifier).setEnabled(val),
             ),
-            value: digestEnabled,
-            onChanged: (val) => ref.read(chapterDigestProvider.notifier).setEnabled(val),
-          ),
-        ],
+        ], dividerIndent: 56),
       ),
     );
   }
@@ -1327,9 +1685,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         children: [
           Icon(icon, size: 18, color: AppTokens.accent),
           const SizedBox(width: 8),
-          Text(
-            title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTokens.textPrimary),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTokens.textPrimary),
+            ),
           ),
         ],
       ),
