@@ -32,6 +32,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  RustStreamSink<RecompressProgress>
+      dco_decode_StreamSink_recompress_progress_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -294,6 +298,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecommendedManga dco_decode_recommended_manga(dynamic raw);
 
   @protected
+  RecompressProgress dco_decode_recompress_progress(dynamic raw);
+
+  @protected
   Tag dco_decode_tag(dynamic raw);
 
   @protected
@@ -320,6 +327,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RustStreamSink<DownloadProgress> sse_decode_StreamSink_download_progress_Sse(
       SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<RecompressProgress>
+      sse_decode_StreamSink_recompress_progress_Sse(
+          SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -617,6 +629,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecommendedManga sse_decode_recommended_manga(SseDeserializer deserializer);
 
   @protected
+  RecompressProgress sse_decode_recompress_progress(
+      SseDeserializer deserializer);
+
+  @protected
   Tag sse_decode_tag(SseDeserializer deserializer);
 
   @protected
@@ -647,6 +663,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_download_progress_Sse(
       RustStreamSink<DownloadProgress> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_recompress_progress_Sse(
+      RustStreamSink<RecompressProgress> self, SseSerializer serializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -966,6 +986,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_recommended_manga(
       RecommendedManga self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_recompress_progress(
+      RecompressProgress self, SseSerializer serializer);
 
   @protected
   void sse_encode_tag(Tag self, SseSerializer serializer);

@@ -6,8 +6,8 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `avif_dimensions`, `comic_info_xml`, `escape_xml_text`, `export_from_archive`, `export_from_directory`, `image_dimensions`, `invalidate_archive_cache`, `is_image_entry`, `jpeg_dimensions`, `lock_cache`, `open_archive`, `paths_refer_to_same_file`, `stored_options`, `webp_dimensions`, `with_open_archive`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ArchiveCache`, `CachedArchive`
+// These functions are ignored because they are not marked as `pub`: `avif_dimensions`, `comic_info_xml`, `escape_xml_text`, `export_from_archive`, `export_from_directory`, `image_dimensions`, `invalidate_archive_cache`, `is_image_entry`, `jpeg_dimensions`, `lock_cache`, `open_archive`, `paths_refer_to_same_file`, `recompress_cbz_file`, `stored_options`, `webp_dimensions`, `with_open_archive`, `write_recompressed_archive`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ArchiveCache`, `CachedArchive`, `RecompressOutcome`, `RecompressWrite`
 
 Future<String> exportChapterAsCbz(
         {required String mangaSlug,
@@ -48,6 +48,18 @@ Future<Uint8List> readCbzPage(
     RustLib.instance.api
         .crateApiCbzExportReadCbzPage(cbzPath: cbzPath, pageIndex: pageIndex);
 
+void cancelRecompress() =>
+    RustLib.instance.api.crateApiCbzExportCancelRecompress();
+
+/// Re-encodes every page of the given archives at `level` (1 balanced, 2 strong).
+/// Each archive is written to a sibling `.recompress.tmp` file and swapped in only
+/// when it actually got smaller, so an interrupted or pointless run never damages
+/// the downloaded chapter.
+Stream<RecompressProgress> recompressDownloadedChapters(
+        {required List<String> cbzPaths, required PlatformInt64 level}) =>
+    RustLib.instance.api.crateApiCbzExportRecompressDownloadedChapters(
+        cbzPaths: cbzPaths, level: level);
+
 /// Pixel size of a page image. Zeroes mean the header was not recognised, and
 /// the reader then falls back to a portrait estimate for that page.
 class CbzPageSize {
@@ -69,4 +81,51 @@ class CbzPageSize {
           runtimeType == other.runtimeType &&
           width == other.width &&
           height == other.height;
+}
+
+class RecompressProgress {
+  final PlatformInt64 chapterIndex;
+  final PlatformInt64 totalChapters;
+  final PlatformInt64 currentPage;
+  final PlatformInt64 totalPages;
+  final PlatformInt64 bytesBefore;
+  final PlatformInt64 bytesAfter;
+  final bool done;
+  final bool cancelled;
+
+  const RecompressProgress({
+    required this.chapterIndex,
+    required this.totalChapters,
+    required this.currentPage,
+    required this.totalPages,
+    required this.bytesBefore,
+    required this.bytesAfter,
+    required this.done,
+    required this.cancelled,
+  });
+
+  @override
+  int get hashCode =>
+      chapterIndex.hashCode ^
+      totalChapters.hashCode ^
+      currentPage.hashCode ^
+      totalPages.hashCode ^
+      bytesBefore.hashCode ^
+      bytesAfter.hashCode ^
+      done.hashCode ^
+      cancelled.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecompressProgress &&
+          runtimeType == other.runtimeType &&
+          chapterIndex == other.chapterIndex &&
+          totalChapters == other.totalChapters &&
+          currentPage == other.currentPage &&
+          totalPages == other.totalPages &&
+          bytesBefore == other.bytesBefore &&
+          bytesAfter == other.bytesAfter &&
+          done == other.done &&
+          cancelled == other.cancelled;
 }

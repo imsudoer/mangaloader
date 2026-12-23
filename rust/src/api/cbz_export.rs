@@ -4,14 +4,19 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::SystemTime;
 use zip::write::SimpleFileOptions;
+use crate::api::download_engine::compress_page;
 use crate::api::storage::get_downloaded_chapters;
+use crate::frb_generated::StreamSink;
 
 const MAX_OPEN_ARCHIVES: usize = 3;
 const COMIC_INFO_NAME: &str = "ComicInfo.xml";
 const IMAGE_EXTENSIONS: [&str; 6] = [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif"];
+
+static RECOMPRESS_CANCELLED: AtomicBool = AtomicBool::new(false);
 
 struct CachedArchive {
     archive: zip::ZipArchive<File>,
@@ -491,6 +496,250 @@ fn export_from_directory(
     zip.finish().context("Failed to finalize zip")?;
     Ok(())
 }
+pub struct RecompressProgress {
+    pub chapter_index: i64,
+    pub total_chapters: i64,
+    pub current_page: i64,
+    pub total_pages: i64,
+    pub bytes_before: i64,
+    pub bytes_after: i64,
+    pub done: bool,
+    pub cancelled: bool,
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn cancel_recompress() {
+    RECOMPRESS_CANCELLED.store(true, Ordering::SeqCst);
+}
+
+/// Re-encodes every page of the given archives at `level` (1 balanced, 2 strong).
+/// Each archive is written to a sibling `.recompress.tmp` file and swapped in only
+/// when it actually got smaller, so an interrupted or pointless run never damages
+/// the downloaded chapter.
+pub async fn recompress_downloaded_chapters(
+    cbz_paths: Vec<String>,
+    level: i64,
+    sink: StreamSink<RecompressProgress>,
+) -> Result<()> {
+    RECOMPRESS_CANCELLED.store(false, Ordering::SeqCst);
+    let total_chapters = cbz_paths.len() as i64;
+    let mut bytes_before = 0i64;
+    let mut bytes_after = 0i64;
+    let mut cancelled = false;
+
+    for (index, path) in cbz_paths.iter().enumerate() {
+        if RECOMPRESS_CANCELLED.load(Ordering::SeqCst) {
+            cancelled = true;
+            break;
+        }
+        if !Path::new(path).is_file() {
+            continue;
+        }
+        // The download engine writes `<chapter>.cbz.tmp` before renaming; skip a
+        // chapter that is still being fetched so we never race its rename.
+        let download_tmp = format!("{}.tmp", path);
+        if Path::new(&download_tmp).exists() {
+            continue;
+        }
+
+        let _ = sink.add(RecompressProgress {
+            chapter_index: index as i64,
+            total_chapters,
+            current_page: 0,
+            total_pages: 0,
+            bytes_before,
+            bytes_after,
+            done: false,
+            cancelled: false,
+        });
+
+        let before_so_far = bytes_before;
+        let after_so_far = bytes_after;
+        let outcome = recompress_cbz_file(path, level, &mut |page, total_pages| {
+            let _ = sink.add(RecompressProgress {
+                chapter_index: index as i64,
+                total_chapters,
+                current_page: page,
+                total_pages,
+                bytes_before: before_so_far,
+                bytes_after: after_so_far,
+                done: false,
+                cancelled: false,
+            });
+        })?;
+
+        match outcome {
+            RecompressOutcome::Replaced { before, after } => {
+                bytes_before += before;
+                bytes_after += after;
+            }
+            RecompressOutcome::Unchanged => {}
+            RecompressOutcome::Cancelled => {
+                cancelled = true;
+                break;
+            }
+        }
+
+        let _ = sink.add(RecompressProgress {
+            chapter_index: (index + 1) as i64,
+            total_chapters,
+            current_page: 0,
+            total_pages: 0,
+            bytes_before,
+            bytes_after,
+            done: false,
+            cancelled: false,
+        });
+    }
+
+    let _ = sink.add(RecompressProgress {
+        chapter_index: total_chapters,
+        total_chapters,
+        current_page: 0,
+        total_pages: 0,
+        bytes_before,
+        bytes_after,
+        done: true,
+        cancelled,
+    });
+    Ok(())
+}
+
+enum RecompressOutcome {
+    Replaced { before: i64, after: i64 },
+    Unchanged,
+    Cancelled,
+}
+
+enum RecompressWrite {
+    Written(i64),
+    Cancelled,
+}
+
+fn recompress_cbz_file(
+    cbz_path: &str,
+    level: i64,
+    on_page: &mut dyn FnMut(i64, i64),
+) -> Result<RecompressOutcome> {
+    let before = std::fs::metadata(cbz_path)
+        .with_context(|| format!("Failed to read CBZ metadata: {}", cbz_path))?
+        .len() as i64;
+    if before <= 0 {
+        return Ok(RecompressOutcome::Unchanged);
+    }
+    let tmp_path = format!("{}.recompress.tmp", cbz_path);
+    let _ = std::fs::remove_file(&tmp_path);
+
+    let written = match write_recompressed_archive(cbz_path, &tmp_path, level, on_page) {
+        Ok(written) => written,
+        Err(error) => {
+            let _ = std::fs::remove_file(&tmp_path);
+            return Err(error);
+        }
+    };
+
+    match written {
+        RecompressWrite::Cancelled => {
+            let _ = std::fs::remove_file(&tmp_path);
+            Ok(RecompressOutcome::Cancelled)
+        }
+        RecompressWrite::Written(after) => {
+            if after >= before {
+                let _ = std::fs::remove_file(&tmp_path);
+                return Ok(RecompressOutcome::Unchanged);
+            }
+            invalidate_archive_cache(cbz_path);
+            std::fs::rename(&tmp_path, cbz_path)
+                .with_context(|| format!("Failed to replace CBZ: {}", cbz_path))?;
+            Ok(RecompressOutcome::Replaced { before, after })
+        }
+    }
+}
+
+fn write_recompressed_archive(
+    source_path: &str,
+    tmp_path: &str,
+    level: i64,
+    on_page: &mut dyn FnMut(i64, i64),
+) -> Result<RecompressWrite> {
+    let source_file = File::open(source_path)
+        .with_context(|| format!("Failed to open CBZ: {}", source_path))?;
+    let mut source = zip::ZipArchive::new(source_file)
+        .with_context(|| format!("Failed to read CBZ: {}", source_path))?;
+
+    let mut total_pages = 0i64;
+    for index in 0..source.len() {
+        if let Ok(entry) = source.by_index_raw(index) {
+            if is_image_entry(entry.name()) {
+                total_pages += 1;
+            }
+        }
+    }
+
+    let out_file = File::create(tmp_path).context("Failed to create recompressed CBZ")?;
+    let mut writer = zip::ZipWriter::new(out_file);
+    let options = stored_options();
+    let mut page_index = 0i64;
+
+    for index in 0..source.len() {
+        if RECOMPRESS_CANCELLED.load(Ordering::SeqCst) {
+            return Ok(RecompressWrite::Cancelled);
+        }
+        let mut entry = match source.by_index(index) {
+            Ok(entry) => entry,
+            Err(_) => continue,
+        };
+        if entry.is_dir() {
+            continue;
+        }
+        let name = entry.name().to_string();
+        let mut data = Vec::new();
+        entry
+            .read_to_end(&mut data)
+            .with_context(|| format!("Failed to read {} from CBZ", name))?;
+        drop(entry);
+
+        let is_image = is_image_entry(&name);
+        let (out_name, out_data) = if is_image {
+            let (bytes, ext) = compress_page(data, level);
+            let target = match ext {
+                Some(ext) => {
+                    let stem = match name.rfind('.') {
+                        Some(pos) => &name[..pos],
+                        None => name.as_str(),
+                    };
+                    format!("{}.{}", stem, ext)
+                }
+                None => name.clone(),
+            };
+            (target, bytes)
+        } else {
+            (name.clone(), data)
+        };
+
+        writer
+            .start_file(&out_name, options)
+            .with_context(|| format!("Failed to add {} to recompressed CBZ", out_name))?;
+        writer
+            .write_all(&out_data)
+            .with_context(|| format!("Failed to write {} to recompressed CBZ", out_name))?;
+
+        if is_image {
+            page_index += 1;
+            on_page(page_index, total_pages);
+        }
+    }
+
+    let file = writer
+        .finish()
+        .context("Failed to finalize recompressed CBZ")?;
+    let after = file
+        .metadata()
+        .context("Failed to measure recompressed CBZ")?
+        .len() as i64;
+    Ok(RecompressWrite::Written(after))
+}
+
 #[cfg(test)]
 mod page_size_tests {
     use super::image_dimensions;
@@ -531,5 +780,143 @@ mod page_size_tests {
     #[test]
     fn rejects_unknown_headers() {
         assert_eq!(image_dimensions(b"not an image at all"), None);
+    }
+}
+
+#[cfg(test)]
+mod recompress_tests {
+    use super::{
+        recompress_cbz_file, RecompressOutcome, RECOMPRESS_CANCELLED,
+    };
+    use std::io::{Read, Write};
+    use std::path::PathBuf;
+    use std::sync::atomic::Ordering;
+    use zip::write::SimpleFileOptions;
+
+    fn temp_dir(label: &str) -> PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!(
+            "mangaloader_recompress_{}_{}_{}",
+            label,
+            std::process::id(),
+            nanos
+        ));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        dir
+    }
+
+    fn sample_png(width: u32, height: u32) -> Vec<u8> {
+        let mut image = image::RgbImage::new(width, height);
+        for (x, y, pixel) in image.enumerate_pixels_mut() {
+            *pixel = image::Rgb([
+                ((x * 7 + y) % 251) as u8,
+                ((y * 5 + x) % 241) as u8,
+                ((x * 3 + y * 11) % 239) as u8,
+            ]);
+        }
+        let mut out = Vec::new();
+        image::DynamicImage::ImageRgb8(image)
+            .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
+            .expect("encode sample png");
+        out
+    }
+
+    fn write_archive(path: &std::path::Path, pages: &[(&str, &[u8])]) {
+        let file = std::fs::File::create(path).expect("create archive");
+        let mut zip = zip::ZipWriter::new(file);
+        let options =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        for (name, data) in pages {
+            zip.start_file(*name, options).expect("start entry");
+            zip.write_all(data).expect("write entry");
+        }
+        zip.finish().expect("finish archive");
+    }
+
+    #[test]
+    fn shrinks_large_pages_and_keeps_comic_info() {
+        RECOMPRESS_CANCELLED.store(false, Ordering::SeqCst);
+        let dir = temp_dir("shrink");
+        let path = dir.join("v1_c1.cbz");
+        let png = sample_png(1600, 800);
+        write_archive(
+            &path,
+            &[
+                ("0001.png", &png),
+                ("ComicInfo.xml", b"<ComicInfo><PageCount>1</PageCount></ComicInfo>"),
+            ],
+        );
+        let original_len = std::fs::metadata(&path).expect("stat").len();
+
+        let outcome = recompress_cbz_file(path.to_str().expect("path"), 2, &mut |_, _| {})
+            .expect("recompress");
+        match outcome {
+            RecompressOutcome::Replaced { before, after } => {
+                assert_eq!(before as u64, original_len);
+                assert!(after < before, "expected smaller archive: {after} >= {before}");
+            }
+            _ => panic!("expected the archive to be replaced"),
+        }
+
+        let file = std::fs::File::open(&path).expect("open result");
+        let mut archive = zip::ZipArchive::new(file).expect("read result");
+        let mut names = Vec::new();
+        for index in 0..archive.len() {
+            names.push(archive.by_index_raw(index).expect("entry").name().to_string());
+        }
+        assert!(names.iter().any(|name| name == "ComicInfo.xml"), "names: {names:?}");
+        let page_name = names
+            .iter()
+            .find(|name| name.starts_with("0001."))
+            .expect("page entry")
+            .clone();
+        let mut entry = archive.by_name(&page_name).expect("page");
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes).expect("read page");
+        let decoded = image::load_from_memory(&bytes).expect("decode page");
+        assert_eq!(decoded.width(), 800);
+        assert!(!dir.join("v1_c1.cbz.recompress.tmp").exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn keeps_original_when_archive_does_not_shrink() {
+        RECOMPRESS_CANCELLED.store(false, Ordering::SeqCst);
+        let dir = temp_dir("same");
+        let path = dir.join("v1_c1.cbz");
+        let tiny = sample_png(16, 16);
+        write_archive(&path, &[("0001.png", &tiny)]);
+        let original = std::fs::read(&path).expect("read original");
+
+        let outcome = recompress_cbz_file(path.to_str().expect("path"), 2, &mut |_, _| {})
+            .expect("recompress");
+        assert!(matches!(outcome, RecompressOutcome::Unchanged));
+        assert_eq!(std::fs::read(&path).expect("read after"), original);
+        assert!(!dir.join("v1_c1.cbz.recompress.tmp").exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cancellation_keeps_original_and_drops_temp_file() {
+        let dir = temp_dir("cancel");
+        let path = dir.join("v1_c1.cbz");
+        write_archive(&path, &[("0001.png", &sample_png(1600, 800))]);
+        let original = std::fs::read(&path).expect("read original");
+
+        RECOMPRESS_CANCELLED.store(true, Ordering::SeqCst);
+        let outcome = recompress_cbz_file(path.to_str().expect("path"), 2, &mut |_, _| {})
+            .expect("recompress");
+        RECOMPRESS_CANCELLED.store(false, Ordering::SeqCst);
+
+        assert!(matches!(outcome, RecompressOutcome::Cancelled));
+        assert_eq!(std::fs::read(&path).expect("read after"), original);
+        assert!(!dir.join("v1_c1.cbz.recompress.tmp").exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

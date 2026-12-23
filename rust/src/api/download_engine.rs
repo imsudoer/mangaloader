@@ -110,7 +110,7 @@ fn write_page(
 /// Re-encodes a page when download compression is enabled. The original bytes are
 /// returned when the level is off, the image cannot be decoded, or encoding fails,
 /// so a broken re-encode can never replace a valid page.
-fn compress_page(bytes: Vec<u8>, level: i64) -> (Vec<u8>, Option<&'static str>) {
+pub(crate) fn compress_page(bytes: Vec<u8>, level: i64) -> (Vec<u8>, Option<&'static str>) {
     if level <= 0 {
         return (bytes, None);
     }

@@ -627,6 +627,212 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     await _loadDownloaded(silent: true);
   }
 
+  bool _isChapterActive(
+    DownloadedMangaGroup group,
+    DownloadedChapterInfo chapter,
+  ) {
+    for (final item in DownloadQueueService.instance.items) {
+      if (item.mangaId == chapter.mangaId &&
+          item.volume == chapter.volume &&
+          item.number == chapter.number &&
+          item.status != DownloadQueueStatus.completed &&
+          item.status != DownloadQueueStatus.failed) {
+        return true;
+      }
+    }
+    final slug = _chapterSlug(group, chapter);
+    for (final progress in ref.read(downloadProvider)) {
+      if (progress.mangaSlug == slug &&
+          progress.chapterVolume == chapter.volume &&
+          progress.chapterNumber == chapter.number &&
+          progress.state != DownloadState.completed &&
+          progress.state != DownloadState.failed) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Future<int?> _pickRecompressLevel(bool isRu) async {
+    final s = DownloadsStrings(isRu);
+    return showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTokens.surfaceRaised,
+        title: Text(
+          s.recompressTitle,
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.recompressMessage,
+              style: const TextStyle(color: AppTokens.textPrimary, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.compress_rounded, size: 20),
+              title: Text(s.recompressBalanced, style: const TextStyle(fontSize: 13)),
+              onTap: () => Navigator.pop(ctx, 1),
+            ),
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.compress_rounded, size: 20),
+              title: Text(s.recompressStrong, style: const TextStyle(fontSize: 13)),
+              onTap: () => Navigator.pop(ctx, 2),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(s.cancel),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _recompressChapters(List<_ChapterEntry> entries, bool isRu) async {
+    if (entries.isEmpty) return;
+    final s = DownloadsStrings(isRu);
+    final targets = <_ChapterEntry>[];
+    for (final entry in entries) {
+      if (!_isChapterActive(entry.group, entry.chapter)) {
+        targets.add(entry);
+      }
+    }
+    final skipped = entries.length - targets.length;
+    if (targets.isEmpty) {
+      _showSnack(s.recompressNothingActive);
+      return;
+    }
+    final level = await _pickRecompressLevel(isRu);
+    if (level == null || !mounted) return;
+
+    final paths = [for (final entry in targets) entry.chapter.downloadPath];
+    final progress = ValueNotifier<rust_cbz.RecompressProgress?>(null);
+    final cancelRequested = ValueNotifier<bool>(false);
+    final navigator = Navigator.of(context, rootNavigator: true);
+
+    unawaited(showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: false,
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          backgroundColor: AppTokens.surfaceRaised,
+          title: Text(
+            s.recompressProgressTitle,
+            style: const TextStyle(color: Colors.white),
+          ),
+          content: ValueListenableBuilder<rust_cbz.RecompressProgress?>(
+            valueListenable: progress,
+            builder: (_, value, __) {
+              final totalChapters = value?.totalChapters ?? targets.length;
+              final finished = value?.chapterIndex ?? 0;
+              final current = (finished + 1).clamp(1, totalChapters);
+              final fraction = totalChapters > 0
+                  ? (finished / totalChapters).clamp(0.0, 1.0)
+                  : null;
+              final pages = value?.done == true ? 0 : (value?.totalPages ?? 0);
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.recompressProgressText(
+                      current,
+                      totalChapters,
+                      value?.currentPage.toInt() ?? 0,
+                      pages.toInt(),
+                    ),
+                    style: const TextStyle(
+                      color: AppTokens.textPrimary,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(
+                    value: fraction,
+                    minHeight: 6,
+                    backgroundColor: AppTokens.border,
+                    color: AppTokens.accent,
+                  ),
+                ],
+              );
+            },
+          ),
+          actions: [
+            ValueListenableBuilder<bool>(
+              valueListenable: cancelRequested,
+              builder: (_, cancelling, __) => TextButton(
+                onPressed: cancelling
+                    ? null
+                    : () {
+                        cancelRequested.value = true;
+                        rust_cbz.cancelRecompress();
+                      },
+                child: Text(s.cancel),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ));
+
+    try {
+      final done = Completer<rust_cbz.RecompressProgress?>();
+      final subscription = rust_cbz
+          .recompressDownloadedChapters(cbzPaths: paths, level: level)
+          .listen(
+            (event) {
+              progress.value = event;
+              if (event.done && !done.isCompleted) done.complete(event);
+            },
+            onError: (Object error, StackTrace stackTrace) {
+              if (!done.isCompleted) done.completeError(error, stackTrace);
+            },
+            onDone: () {
+              if (!done.isCompleted) done.complete(progress.value);
+            },
+          );
+      final result = await done.future;
+      await subscription.cancel();
+
+      if (result != null) {
+        final freed = result.bytesBefore - result.bytesAfter;
+        final freedText = _formatBytes(freed.toInt());
+        String message;
+        if (result.cancelled) {
+          message = s.recompressCancelled(freedText);
+        } else if (freed <= 0) {
+          message = s.recompressNoGain;
+        } else {
+          message = s.recompressDone(freedText);
+        }
+        if (skipped > 0) {
+          message = '$message · ${s.recompressSkippedCount(skipped)}';
+        }
+        await _loadDownloaded(silent: true);
+        _showSnack(message);
+      }
+    } catch (error) {
+      debugPrint('Unable to recompress chapters: $error');
+      _showSnack(s.recompressFailed);
+    } finally {
+      if (navigator.mounted) navigator.pop();
+      progress.dispose();
+      cancelRequested.dispose();
+    }
+  }
+
   Future<void> _cancelQueue() async {
     ref.read(downloadProvider.notifier).cancelAll();
     final pending = [
@@ -1077,6 +1283,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                     onPressed: _selectedChapterKeys.isEmpty
                         ? null
                         : () => _shareChaptersAsCbz(_selectedChapterEntries(), isRu),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.compress_rounded),
+                    tooltip: s.recompressAction,
+                    onPressed: _selectedChapterKeys.isEmpty
+                        ? null
+                        : () => _recompressChapters(_selectedChapterEntries(), isRu),
                   ),
                   IconButton(
                     icon: const Icon(
@@ -1958,6 +2171,12 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             icon: Icons.save_alt_rounded,
             label: s.saveCbz,
           ),
+        if (chapters.isNotEmpty)
+          desktopMenuItem(
+            value: 'recompress',
+            icon: Icons.compress_rounded,
+            label: s.recompressAction,
+          ),
         const PopupMenuDivider(),
         desktopMenuItem(
           value: 'delete',
@@ -1976,6 +2195,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       await _shareChaptersAsCbz(_groupEntries(group), isRu);
     } else if (action == 'save' && chapters.isNotEmpty) {
       await _saveChaptersAsCbz(_groupEntries(group), isRu);
+    } else if (action == 'recompress' && chapters.isNotEmpty) {
+      await _recompressChapters(_groupEntries(group), isRu);
     } else if (action == 'delete') {
       await _deleteManga(group, isRu);
     }
@@ -2020,6 +2241,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           label: s.saveCbz,
         ),
         desktopMenuItem(
+          value: 'recompress',
+          icon: Icons.compress_rounded,
+          label: s.recompressAction,
+        ),
+        desktopMenuItem(
           value: 'delete',
           icon: Icons.delete_outline_rounded,
           label: s.deleteChapter,
@@ -2039,6 +2265,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       await _shareChaptersAsCbz(entries, isRu);
     } else if (action == 'save') {
       await _saveChaptersAsCbz(entries, isRu);
+    } else if (action == 'recompress') {
+      await _recompressChapters(entries, isRu);
     } else if (action == 'delete') {
       await _deleteChapter(group, chapter, isRu);
     }
@@ -2101,6 +2329,12 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             title: Text(s.saveCbz),
             onTap: () => Navigator.pop(ctx, 'save'),
           ),
+        if (chapters.isNotEmpty)
+          ListTile(
+            leading: const Icon(Icons.compress_rounded),
+            title: Text(s.recompressAction),
+            onTap: () => Navigator.pop(ctx, 'recompress'),
+          ),
         if (group.slugUrl.isNotEmpty)
           ListTile(
             leading: const Icon(Icons.info_outline_rounded),
@@ -2122,6 +2356,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       await _shareChaptersAsCbz(_groupEntries(group), isRu);
     } else if (action == 'save') {
       await _saveChaptersAsCbz(_groupEntries(group), isRu);
+    } else if (action == 'recompress') {
+      await _recompressChapters(_groupEntries(group), isRu);
     } else if (action == 'details') {
       await context.push('/manga/${group.slugUrl}');
     } else if (action == 'delete') {
@@ -2160,6 +2396,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           onTap: () => Navigator.pop(ctx, 'save'),
         ),
         ListTile(
+          leading: const Icon(Icons.compress_rounded),
+          title: Text(s.recompressAction),
+          onTap: () => Navigator.pop(ctx, 'recompress'),
+        ),
+        ListTile(
           leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
           title: Text(
             s.deleteChapter,
@@ -2176,6 +2417,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       await _shareChaptersAsCbz(entries, isRu);
     } else if (action == 'save') {
       await _saveChaptersAsCbz(entries, isRu);
+    } else if (action == 'recompress') {
+      await _recompressChapters(entries, isRu);
     } else if (action == 'delete') {
       await _deleteChapter(group, chapter, isRu);
     }

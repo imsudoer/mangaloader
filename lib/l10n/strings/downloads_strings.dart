@@ -159,4 +159,48 @@ class DownloadsStrings extends AppStrings {
       isRu ? 'Глава добавлена в очередь загрузок' : 'Chapter added to the queue';
   String get redownloadFailed =>
       isRu ? 'Не удалось поставить главу в очередь' : 'Could not queue the chapter';
+
+  String get recompressAction => isRu ? 'Освободить место' : 'Free up space';
+  String get recompressTitle => isRu ? 'Пережать главы?' : 'Recompress chapters?';
+  String get recompressMessage => isRu
+      ? 'Страницы будут перекодированы с потерей качества. Файлы, которые не станут меньше, останутся как были.'
+      : 'Pages will be re-encoded with quality loss. Files that do not get smaller stay untouched.';
+  String get recompressBalanced =>
+      isRu ? 'Среднее (до 1280 px)' : 'Balanced (up to 1280 px)';
+  String get recompressStrong =>
+      isRu ? 'Сильное (до 800 px)' : 'Strong (up to 800 px)';
+  String get recompressProgressTitle =>
+      isRu ? 'Сжатие глав' : 'Recompressing chapters';
+  String recompressProgressText(
+    int chapter,
+    int totalChapters,
+    int page,
+    int totalPages,
+  ) {
+    if (totalPages <= 0) {
+      return isRu
+          ? 'Глава $chapter из $totalChapters'
+          : 'Chapter $chapter of $totalChapters';
+    }
+    return isRu
+        ? 'Глава $chapter из $totalChapters · страница $page из $totalPages'
+        : 'Chapter $chapter of $totalChapters · page $page of $totalPages';
+  }
+
+  String recompressDone(String freed) =>
+      isRu ? 'Освобождено: $freed' : 'Freed: $freed';
+  String recompressCancelled(String freed) => isRu
+      ? 'Отменено · освобождено: $freed'
+      : 'Cancelled · freed: $freed';
+  String get recompressNoGain => isRu
+      ? 'Файлы уже сжаты, экономии нет'
+      : 'Files are already compressed, nothing saved';
+  String recompressSkippedCount(int count) => isRu
+      ? 'пропущено активных: $count'
+      : 'skipped active: $count';
+  String get recompressNothingActive => isRu
+      ? 'Все выбранные главы ещё загружаются'
+      : 'All selected chapters are still downloading';
+  String get recompressFailed =>
+      isRu ? 'Не удалось пережать главы' : 'Failed to recompress chapters';
 }
