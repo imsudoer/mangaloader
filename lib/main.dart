@@ -456,22 +456,23 @@ class _AppShellState extends State<AppShell> {
     }
 
     final s = ShellStrings.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: _buildTabStack(selectedIndex),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF171717), AppTokens.surfaceDeep],
+            colors: [context.tokens.surfaceChrome, context.tokens.surfaceDeep],
           ),
           border: Border(
-            top: BorderSide(color: Colors.white.withValues(alpha: 0.05), width: 0.8),
+            top: BorderSide(color: context.tokens.hover, width: 0.8),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
+              color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.12),
               blurRadius: 24,
               offset: const Offset(0, -8),
             ),
@@ -500,14 +501,14 @@ class _AppShellState extends State<AppShell> {
                       child: IgnorePointer(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: AppTokens.accent.withValues(alpha: 0.13),
+                            color: context.tokens.accent.withValues(alpha: 0.13),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: AppTokens.accent.withValues(alpha: 0.42),
+                              color: context.tokens.accent.withValues(alpha: 0.42),
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppTokens.accent.withValues(alpha: 0.18),
+                                color: context.tokens.accent.withValues(alpha: 0.18),
                                 blurRadius: 18,
                                 spreadRadius: 1,
                               ),
@@ -615,7 +616,7 @@ class _AppShellState extends State<AppShell> {
     required VoidCallback onTap,
   }) {
     final isSelected = index == selectedIndex;
-    final color = isSelected ? Colors.white : const Color(0xFF8E8E8E);
+    final color = isSelected ? context.tokens.textStrong : context.tokens.textMuted;
 
     return Expanded(
       child: Semantics(

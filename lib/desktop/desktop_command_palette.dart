@@ -468,14 +468,14 @@ class _DesktopCommandPaletteState extends ConsumerState<DesktopCommandPalette> {
     final s = CommandPaletteStrings.of(context);
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final surface = dark ? AppTokens.surfaceCard : theme.colorScheme.surface;
+    final surface = dark ? context.tokens.surfaceCard : theme.colorScheme.surface;
     final border = dark
-        ? AppTokens.borderStrong
+        ? context.tokens.borderStrong
         : const Color(0xFFD6D8CF);
     final primaryText =
-        dark ? AppTokens.textPrimary : theme.colorScheme.onSurface;
+        dark ? context.tokens.textPrimary : theme.colorScheme.onSurface;
     final secondaryText =
-        dark ? AppTokens.textSecondary : theme.colorScheme.onSurfaceVariant;
+        dark ? context.tokens.textSecondary : theme.colorScheme.onSurfaceVariant;
 
     final groups = _buildGroups(context, s);
     final entries = <_PaletteEntry>[];
@@ -575,7 +575,7 @@ class _DesktopCommandPaletteState extends ConsumerState<DesktopCommandPalette> {
                 fontWeight: FontWeight.w500,
                 color: primaryText,
               ),
-              cursorColor: AppTokens.accent,
+              cursorColor: context.tokens.accent,
               decoration: InputDecoration(
                 isDense: true,
                 filled: false,
@@ -618,10 +618,10 @@ class _DesktopCommandPaletteState extends ConsumerState<DesktopCommandPalette> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: dark ? AppTokens.surfaceDeep : const Color(0xFFEDEFE4),
+        color: dark ? context.tokens.surfaceDeep : const Color(0xFFEDEFE4),
         borderRadius: BorderRadius.circular(5),
         border: Border.all(
-          color: dark ? AppTokens.borderStrong : const Color(0xFFD6D8CF),
+          color: dark ? context.tokens.borderStrong : const Color(0xFFD6D8CF),
         ),
       ),
       child: Text(
@@ -745,12 +745,12 @@ class _DesktopCommandPaletteState extends ConsumerState<DesktopCommandPalette> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
             color: selected
-                ? AppTokens.accent.withValues(alpha: dark ? 0.24 : 0.16)
+                ? context.tokens.accent.withValues(alpha: dark ? 0.24 : 0.16)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected
-                  ? AppTokens.accent.withValues(alpha: 0.55)
+                  ? context.tokens.accent.withValues(alpha: 0.55)
                   : Colors.transparent,
             ),
           ),

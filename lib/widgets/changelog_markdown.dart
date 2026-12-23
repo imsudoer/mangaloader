@@ -7,28 +7,31 @@ import 'package:mangaloader/theme/app_tokens.dart';
 ///
 /// Release notes are written as `CHANGELOG.md` sections, so headings, bullet lists,
 /// bold text, inline code and links are enough. A dedicated widget keeps the styling
-/// consistent with the dark sheet instead of pulling a full markdown package.
+/// consistent with the sheet instead of pulling a full markdown package.
 class ChangelogMarkdown extends StatelessWidget {
   final String data;
   final double fontSize;
-  final Color textColor;
-  final Color accentColor;
+  final Color? textColor;
+  final Color? accentColor;
 
   const ChangelogMarkdown(
     this.data, {
     super.key,
     this.fontSize = 12.5,
-    this.textColor = AppTokens.textPrimary,
-    this.accentColor = AppTokens.accent,
+    this.textColor,
+    this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final blocks = _parse(data);
+    final palette = context.tokens;
+    final resolvedText = textColor ?? palette.textPrimary;
+    final resolvedAccent = accentColor ?? palette.accent;
+    final blocks = _parse(data, palette, resolvedText, resolvedAccent);
     if (blocks.isEmpty) {
       return Text(
         data,
-        style: TextStyle(fontSize: fontSize, color: textColor, height: 1.5),
+        style: TextStyle(fontSize: fontSize, color: resolvedText, height: 1.5),
       );
     }
 
@@ -39,10 +42,20 @@ class ChangelogMarkdown extends StatelessWidget {
     );
   }
 
-  List<Widget> _parse(String raw) {
+  List<Widget> _parse(
+    String raw,
+    AppPalette palette,
+    Color textColor,
+    Color accentColor,
+  ) {
     final widgets = <Widget>[];
     final lines = raw.replaceAll('\r\n', '\n').split('\n');
     final paragraph = <String>[];
+    final baseStyle = TextStyle(
+      fontSize: fontSize,
+      color: textColor,
+      height: 1.5,
+    );
 
     void flushParagraph() {
       if (paragraph.isEmpty) return;
@@ -51,7 +64,7 @@ class ChangelogMarkdown extends StatelessWidget {
       if (text.isEmpty) return;
       widgets.add(Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: _inlineText(text, _baseStyle),
+        child: _inlineText(text, baseStyle, palette, accentColor),
       ));
     }
 
@@ -70,7 +83,7 @@ class ChangelogMarkdown extends StatelessWidget {
         widgets.add(Container(
           height: 1,
           margin: const EdgeInsets.symmetric(vertical: 10),
-          color: Colors.white12,
+          color: palette.border,
         ));
         continue;
       }
@@ -87,9 +100,11 @@ class ChangelogMarkdown extends StatelessWidget {
             TextStyle(
               fontSize: level <= 2 ? fontSize + 2.5 : fontSize + 1,
               fontWeight: FontWeight.bold,
-              color: level <= 2 ? Colors.white : accentColor,
+              color: level <= 2 ? palette.textStrong : accentColor,
               height: 1.35,
             ),
+            palette,
+            accentColor,
           ),
         ));
         continue;
@@ -116,7 +131,9 @@ class ChangelogMarkdown extends StatelessWidget {
                   ),
                 ),
               ),
-              Expanded(child: _inlineText(text, _baseStyle)),
+              Expanded(
+                child: _inlineText(text, baseStyle, palette, accentColor),
+              ),
             ],
           ),
         ));
@@ -135,13 +152,20 @@ class ChangelogMarkdown extends StatelessWidget {
                 width: 22,
                 child: Text(
                   '${numbered.group(1)}.',
-                  style: _baseStyle.copyWith(
+                  style: baseStyle.copyWith(
                     color: accentColor,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
-              Expanded(child: _inlineText(numbered.group(2)!.trim(), _baseStyle)),
+              Expanded(
+                child: _inlineText(
+                  numbered.group(2)!.trim(),
+                  baseStyle,
+                  palette,
+                  accentColor,
+                ),
+              ),
             ],
           ),
         ));
@@ -157,7 +181,12 @@ class ChangelogMarkdown extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(left: BorderSide(color: accentColor, width: 2)),
           ),
-          child: _inlineText(quote.group(1)!.trim(), _baseStyle),
+          child: _inlineText(
+            quote.group(1)!.trim(),
+            baseStyle,
+            palette,
+            accentColor,
+          ),
         ));
         continue;
       }
@@ -168,12 +197,6 @@ class ChangelogMarkdown extends StatelessWidget {
     flushParagraph();
     return widgets;
   }
-
-  TextStyle get _baseStyle => TextStyle(
-        fontSize: fontSize,
-        color: textColor,
-        height: 1.5,
-      );
 
   /// GitHub bodies sometimes embed raw HTML; the release notes never rely on it.
   String _stripHtml(String value) {
@@ -186,13 +209,23 @@ class ChangelogMarkdown extends StatelessWidget {
         .replaceAll('&quot;', '"');
   }
 
-  Widget _inlineText(String text, TextStyle style) {
+  Widget _inlineText(
+    String text,
+    TextStyle style,
+    AppPalette palette,
+    Color accentColor,
+  ) {
     return Text.rich(
-      TextSpan(children: _inlineSpans(text, style)),
+      TextSpan(children: _inlineSpans(text, style, palette, accentColor)),
     );
   }
 
-  List<InlineSpan> _inlineSpans(String text, TextStyle base) {
+  List<InlineSpan> _inlineSpans(
+    String text,
+    TextStyle base,
+    AppPalette palette,
+    Color accentColor,
+  ) {
     final spans = <InlineSpan>[];
     final pattern = RegExp(
       r'(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\n]+\*|_[^_\n]+_|\[[^\]]+\]\([^)]+\))',
@@ -208,15 +241,18 @@ class ChangelogMarkdown extends StatelessWidget {
       if (token.startsWith('**') || token.startsWith('__')) {
         spans.add(TextSpan(
           text: token.substring(2, token.length - 2),
-          style: base.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
+          style: base.copyWith(
+            fontWeight: FontWeight.bold,
+            color: palette.textStrong,
+          ),
         ));
       } else if (token.startsWith('`')) {
         spans.add(TextSpan(
           text: token.substring(1, token.length - 1),
           style: base.copyWith(
             fontFamily: 'monospace',
-            backgroundColor: Colors.white10,
-            color: const Color(0xFFE6E1CF),
+            backgroundColor: palette.surfaceRaised,
+            color: palette.textStrong,
           ),
         ));
       } else if (token.startsWith('[')) {

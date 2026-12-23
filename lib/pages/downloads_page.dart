@@ -156,7 +156,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       children: [
         Row(
           children: [
-            const Icon(Icons.folder_open_rounded, size: 18, color: AppTokens.accent),
+            Icon(Icons.folder_open_rounded, size: 18, color: context.tokens.accent),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -177,7 +177,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             margin: const EdgeInsets.only(bottom: 8),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+              side: BorderSide(color: context.tokens.borderStrong, width: 1),
             ),
             child: ListTile(
               onTap: () => _openLocalFile(file.path),
@@ -185,10 +185,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppTokens.accent.withValues(alpha: 0.15),
+                  color: context.tokens.accent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.auto_stories_rounded, color: AppTokens.accent, size: 20),
+                child: Icon(Icons.auto_stories_rounded, color: context.tokens.accent, size: 20),
               ),
               title: Text(
                 file.title,
@@ -202,11 +202,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                       details.join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppTokens.textSecondary, fontSize: 12),
+                      style: TextStyle(color: context.tokens.textSecondary, fontSize: 12),
                     ),
               trailing: PopupMenuButton<String>(
                 tooltip: s.actions,
-                color: AppTokens.surfaceRaised,
+                color: context.tokens.surfaceRaised,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 onSelected: (value) {
                   if (value == 'remove') LocalFileShelf.remove(file.path);
@@ -291,7 +291,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       builder: (ctx) => PopScope(
         canPop: false,
         child: AlertDialog(
-          backgroundColor: AppTokens.surfaceRaised,
+          backgroundColor: context.tokens.surfaceRaised,
           content: Row(
             children: [
               const SizedBox(
@@ -303,7 +303,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
               Expanded(
                 child: Text(
                   message,
-                  style: const TextStyle(color: AppTokens.textPrimary),
+                  style: TextStyle(color: context.tokens.textPrimary),
                 ),
               ),
             ],
@@ -431,11 +431,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceRaised,
-        title: Text(s.deleteChapterTitle, style: const TextStyle(color: Colors.white)),
+        backgroundColor: context.tokens.surfaceRaised,
+        title: Text(s.deleteChapterTitle, style: TextStyle(color: context.tokens.textStrong)),
         content: Text(
           s.deleteChapterMessage(ch.volume, ch.number),
-          style: const TextStyle(color: AppTokens.textPrimary),
+          style: TextStyle(color: context.tokens.textPrimary),
         ),
         actions: [
           TextButton(
@@ -467,11 +467,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceRaised,
-        title: Text(s.deleteMangaTitle, style: const TextStyle(color: Colors.white)),
+        backgroundColor: context.tokens.surfaceRaised,
+        title: Text(s.deleteMangaTitle, style: TextStyle(color: context.tokens.textStrong)),
         content: Text(
           s.deleteMangaMessage('${group.chapters.length}', title, _formatBytes(group.totalSizeBytes.toInt())),
-          style: const TextStyle(color: AppTokens.textPrimary),
+          style: TextStyle(color: context.tokens.textPrimary),
         ),
         actions: [
           TextButton(
@@ -582,11 +582,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceRaised,
-        title: Text(s.deleteSelectedTitle, style: const TextStyle(color: Colors.white)),
+        backgroundColor: context.tokens.surfaceRaised,
+        title: Text(s.deleteSelectedTitle, style: TextStyle(color: context.tokens.textStrong)),
         content: Text(
           s.deleteSelectedMessage(selected.length),
-          style: const TextStyle(color: AppTokens.textPrimary),
+          style: TextStyle(color: context.tokens.textPrimary),
         ),
         actions: [
           TextButton(
@@ -628,14 +628,14 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceRaised,
+        backgroundColor: context.tokens.surfaceRaised,
         title: Text(
           s.freeUpSpaceTitle,
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: context.tokens.textStrong),
         ),
         content: Text(
           s.freeUpSpaceMessage,
-          style: const TextStyle(color: AppTokens.textPrimary),
+          style: TextStyle(color: context.tokens.textPrimary),
         ),
         actions: [
           TextButton(
@@ -643,7 +643,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             child: Text(s.cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+            style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(s.cleanUp),
           ),
@@ -777,10 +777,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     return showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceRaised,
+        backgroundColor: context.tokens.surfaceRaised,
         title: Text(
           s.recompressTitle,
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: context.tokens.textStrong),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -788,7 +788,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           children: [
             Text(
               s.recompressMessage,
-              style: const TextStyle(color: AppTokens.textPrimary, fontSize: 13),
+              style: TextStyle(color: context.tokens.textPrimary, fontSize: 13),
             ),
             const SizedBox(height: 8),
             ListTile(
@@ -846,10 +846,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       builder: (ctx) => PopScope(
         canPop: false,
         child: AlertDialog(
-          backgroundColor: AppTokens.surfaceRaised,
+          backgroundColor: context.tokens.surfaceRaised,
           title: Text(
             s.recompressProgressTitle,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: context.tokens.textStrong),
           ),
           content: ValueListenableBuilder<rust_cbz.RecompressProgress?>(
             valueListenable: progress,
@@ -872,8 +872,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                       value?.currentPage.toInt() ?? 0,
                       pages.toInt(),
                     ),
-                    style: const TextStyle(
-                      color: AppTokens.textPrimary,
+                    style: TextStyle(
+                      color: context.tokens.textPrimary,
                       fontSize: 13,
                     ),
                   ),
@@ -881,8 +881,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   LinearProgressIndicator(
                     value: fraction,
                     minHeight: 6,
-                    backgroundColor: AppTokens.border,
-                    color: AppTokens.accent,
+                    backgroundColor: context.tokens.border,
+                    color: context.tokens.accent,
                   ),
                 ],
               );
@@ -1016,7 +1016,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       margin: const EdgeInsets.only(bottom: 16),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+        side: BorderSide(color: context.tokens.borderStrong, width: 1),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
@@ -1025,11 +1025,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           children: [
             Row(
               children: [
-                const Icon(Icons.sd_storage_rounded, size: 18, color: AppTokens.textPrimary),
+                Icon(Icons.sd_storage_rounded, size: 18, color: context.tokens.textPrimary),
                 const SizedBox(width: 8),
                 Text(
                   s.storage,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.tokens.textStrong),
                 ),
                 const Spacer(),
                 Text(
@@ -1039,7 +1039,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: nearLimit ? Colors.amberAccent : AppTokens.textSecondary,
+                    color: nearLimit ? context.tokens.caution : context.tokens.textSecondary,
                   ),
                 ),
               ],
@@ -1051,8 +1051,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 child: LinearProgressIndicator(
                   value: usage,
                   minHeight: 6,
-                  backgroundColor: AppTokens.border,
-                  color: nearLimit ? Colors.amberAccent : AppTokens.accent,
+                  backgroundColor: context.tokens.border,
+                  color: nearLimit ? context.tokens.caution : context.tokens.accent,
                 ),
               ),
             ],
@@ -1144,7 +1144,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           icon: Icons.pause_circle_outline_rounded,
           title: s.queuePaused,
           subtitle: s.queuePausedHint,
-          color: AppTokens.textSecondary,
+          color: context.tokens.textSecondary,
         )
       else if (resumeAt != null)
         _buildQueueNotice(
@@ -1152,7 +1152,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           title: s.queueScheduledHint,
           subtitle:
               '${resumeAt.hour.toString().padLeft(2, '0')}:${resumeAt.minute.toString().padLeft(2, '0')}',
-          color: Colors.amberAccent,
+          color: context.tokens.caution,
         ),
       if (_queuePaused || resumeAt != null) const SizedBox(height: 8),
       for (final item in _queueItems) _buildQueueTile(item, isRu, downloads),
@@ -1193,9 +1193,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppTokens.textSecondary,
+                    color: context.tokens.textSecondary,
                   ),
                 ),
               ],
@@ -1226,19 +1226,19 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     switch (item.status) {
       case DownloadQueueStatus.queued:
         icon = Icons.schedule_rounded;
-        color = AppTokens.textSecondary;
+        color = context.tokens.textSecondary;
       case DownloadQueueStatus.downloading:
         icon = Icons.downloading_rounded;
-        color = AppTokens.accent;
+        color = context.tokens.accent;
       case DownloadQueueStatus.waitingForWifi:
         icon = Icons.wifi_off_rounded;
-        color = Colors.amberAccent;
+        color = context.tokens.caution;
       case DownloadQueueStatus.failed:
         icon = Icons.error_outline_rounded;
-        color = Colors.redAccent;
+        color = context.tokens.error;
       case DownloadQueueStatus.completed:
         icon = Icons.check_circle_outline_rounded;
-        color = AppTokens.accent;
+        color = context.tokens.accent;
     }
 
     final isFailed = item.status == DownloadQueueStatus.failed;
@@ -1249,7 +1249,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: isFailed ? Colors.redAccent.withValues(alpha: 0.5) : AppTokens.border,
+          color: isFailed ? context.tokens.error.withValues(alpha: 0.5) : context.tokens.border,
           width: 1,
         ),
       ),
@@ -1269,7 +1269,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   const SizedBox(height: 4),
                   Text(
                     '${(fraction * 100).toInt()}% · ${active!.currentPage} / ${active.totalPages} ${s.pageShort}',
-                    style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+                    style: TextStyle(fontSize: 11, color: context.tokens.textSecondary),
                   ),
                   const SizedBox(height: 4),
                   ClipRRect(
@@ -1277,8 +1277,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                     child: LinearProgressIndicator(
                       value: fraction,
                       minHeight: 4,
-                      backgroundColor: AppTokens.border,
-                      color: AppTokens.accent,
+                      backgroundColor: context.tokens.border,
+                      color: context.tokens.accent,
                     ),
                   ),
                 ],
@@ -1289,7 +1289,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 11,
-                  color: isFailed ? Colors.redAccent.shade100 : AppTokens.textSecondary,
+                  color: isFailed ? context.tokens.error : context.tokens.textSecondary,
                 ),
               ),
         trailing: Row(
@@ -1411,9 +1411,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                         : () => _recompressChapters(_selectedChapterEntries(), isRu),
                   ),
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.delete_outline_rounded,
-                      color: Colors.redAccent,
+                      color: context.tokens.error,
                     ),
                     tooltip: s.delete,
                     onPressed: _selectedChapterKeys.isEmpty
@@ -1545,7 +1545,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                         filled: true,
-                        fillColor: AppTokens.surfaceRaised,
+                        fillColor: context.tokens.surfaceRaised,
                       ),
                       onChanged: (val) => setState(() => _searchQuery = val),
                     ),
@@ -1555,7 +1555,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                     initialValue: _sortBy,
                     tooltip: s.sort,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    color: AppTokens.surfaceRaised,
+                    color: context.tokens.surfaceRaised,
                     onSelected: (val) => setState(() => _sortBy = val),
                     itemBuilder: (ctx) => sortOptions.map((opt) {
                       final isSel = _sortBy == opt.id;
@@ -1566,13 +1566,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                             Icon(
                               isSel ? Icons.check_circle_rounded : Icons.circle_outlined,
                               size: 16,
-                              color: isSel ? AppTokens.accent : AppTokens.textSecondary,
+                              color: isSel ? context.tokens.accent : context.tokens.textSecondary,
                             ),
                             const SizedBox(width: 8),
                             Text(
                               opt.label,
                               style: TextStyle(
-                                color: isSel ? Colors.white : AppTokens.textPrimary,
+                                color: isSel ? context.tokens.textStrong : context.tokens.textPrimary,
                                 fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
                               ),
                             ),
@@ -1583,11 +1583,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppTokens.surfaceRaised,
+                        color: context.tokens.surfaceRaised,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppTokens.borderStrong),
+                        border: Border.all(color: context.tokens.borderStrong),
                       ),
-                      child: const Icon(Icons.sort_rounded, size: 20, color: AppTokens.textPrimary),
+                      child: Icon(Icons.sort_rounded, size: 20, color: context.tokens.textPrimary),
                     ),
                   ),
                 ],
@@ -1603,7 +1603,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   padding: const EdgeInsets.all(32),
                   child: Column(
                     children: [
-                      const Icon(Icons.offline_pin_outlined, size: 52, color: AppTokens.accent),
+                      Icon(Icons.offline_pin_outlined, size: 52, color: context.tokens.accent),
                       const SizedBox(height: 12),
                       Text(
                         s.noDownloads,
@@ -1612,7 +1612,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                       const SizedBox(height: 6),
                       Text(
                         s.noDownloadsSubtitle,
-                        style: const TextStyle(color: AppTokens.textSecondary, fontSize: 13),
+                        style: TextStyle(color: context.tokens.textSecondary, fontSize: 13),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -1625,7 +1625,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   padding: const EdgeInsets.all(24),
                   child: Text(
                     s.noMatches(_searchQuery),
-                    style: const TextStyle(color: AppTokens.textSecondary),
+                    style: TextStyle(color: context.tokens.textSecondary),
                   ),
                 ),
               )
@@ -1657,7 +1657,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   margin: const EdgeInsets.only(bottom: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+                    side: BorderSide(color: context.tokens.borderStrong, width: 1),
                   ),
                   child: Theme(
                     data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -1675,12 +1675,12 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                                 imageUrl: group.coverUrl,
                                 httpHeaders: const {'Referer': 'https://mangalib.org/'},
                                 fit: BoxFit.cover,
-                                placeholder: (_, __) => Container(color: AppTokens.border),
+                                placeholder: (_, __) => Container(color: context.tokens.border),
                                 errorWidget: (_, __, ___) => const Icon(Icons.broken_image, size: 20),
                               )
                             : Container(
-                                color: AppTokens.border,
-                                child: const Icon(Icons.menu_book_rounded, color: AppTokens.accent),
+                                color: context.tokens.border,
+                                child: Icon(Icons.menu_book_rounded, color: context.tokens.accent),
                               ),
                         ),
                       ),
@@ -1697,16 +1697,16 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: AppTokens.accent.withValues(alpha: 0.2),
+                                color: context.tokens.accent.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 '${group.chapters.length} ${s.chapterCountShort}',
-                                style: const TextStyle(color: AppTokens.textPrimary, fontSize: 11, fontWeight: FontWeight.bold),
+                                style: TextStyle(color: context.tokens.textPrimary, fontSize: 11, fontWeight: FontWeight.bold),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(sizeStr, style: const TextStyle(color: AppTokens.textSecondary, fontSize: 12)),
+                            Text(sizeStr, style: TextStyle(color: context.tokens.textSecondary, fontSize: 12)),
                           ],
                         ),
                       ),
@@ -1723,7 +1723,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                             children: [
                               Text(
                                 s.chaptersInOrder,
-                                style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, fontWeight: FontWeight.w600),
+                                style: TextStyle(fontSize: 12, color: context.tokens.textSecondary, fontWeight: FontWeight.w600),
                               ),
                               const Spacer(),
                               if (_selectionMode)
@@ -1759,7 +1759,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                           return ListTile(
                             dense: true,
                             selected: isSelected,
-                            selectedTileColor: AppTokens.accent.withValues(alpha: 0.12),
+                            selectedTileColor: context.tokens.accent.withValues(alpha: 0.12),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                             onLongPress: () => _enterSelectionMode(ch),
                             onTap: _selectionMode
@@ -1768,20 +1768,20 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                             leading: _selectionMode
                                 ? Checkbox(
                                     value: isSelected,
-                                    activeColor: AppTokens.accent,
+                                    activeColor: context.tokens.accent,
                                     onChanged: (_) => _toggleChapterSelection(ch),
                                   )
                                 : Container(
                                     padding: const EdgeInsets.all(6),
                                     decoration: BoxDecoration(
                                       color: isBroken
-                                          ? Colors.redAccent.withValues(alpha: 0.15)
-                                          : AppTokens.accent.withValues(alpha: 0.15),
+                                          ? context.tokens.error.withValues(alpha: 0.15)
+                                          : context.tokens.accent.withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Icon(
                                       isBroken ? Icons.error_outline_rounded : Icons.archive_outlined,
-                                      color: isBroken ? Colors.redAccent : AppTokens.textPrimary,
+                                      color: isBroken ? context.tokens.error : context.tokens.textPrimary,
                                       size: 18,
                                     ),
                                   ),
@@ -1792,7 +1792,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                                   : s.chapterMeta('${ch.pageCount}', ch.downloadedAt.split("T").first),
                               style: TextStyle(
                                 fontSize: 11,
-                                color: isBroken ? Colors.redAccent.shade100 : AppTokens.textSecondary,
+                                color: isBroken ? context.tokens.error : context.tokens.textSecondary,
                               ),
                             ),
                             trailing: _selectionMode
@@ -1810,8 +1810,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                                         icon: const Icon(Icons.play_arrow_rounded, size: 18),
                                         tooltip: s.read,
                                         style: IconButton.styleFrom(
-                                          backgroundColor: AppTokens.accent.withValues(alpha: 0.25),
-                                          foregroundColor: AppTokens.textPrimary,
+                                          backgroundColor: context.tokens.accent.withValues(alpha: 0.25),
+                                          foregroundColor: context.tokens.textPrimary,
                                           minimumSize: const Size(32, 32),
                                           padding: EdgeInsets.zero,
                                         ),
@@ -1868,7 +1868,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+        side: BorderSide(color: context.tokens.borderStrong, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1885,7 +1885,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             ],
           ),
           for (var index = 0; index < groups.length; index++) ...[
-            if (index > 0) const Divider(height: 1, color: AppTokens.border),
+            if (index > 0) Divider(height: 1, color: context.tokens.border),
             _buildDesktopGroupRow(groups[index], isRu),
           ],
         ],
@@ -1914,7 +1914,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             return AnimatedContainer(
               duration: AppTokens.fast,
               color: hovered
-                  ? Colors.white.withValues(alpha: 0.035)
+                  ? context.tokens.hoverSubtle
                   : Colors.transparent,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
@@ -1926,7 +1926,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                           ? Icons.keyboard_arrow_down_rounded
                           : Icons.keyboard_arrow_right_rounded,
                       size: 19,
-                      color: AppTokens.textSecondary,
+                      color: context.tokens.textSecondary,
                     ),
                   ),
                   ClipRRect(
@@ -1942,22 +1942,22 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                               },
                               fit: BoxFit.cover,
                               placeholder: (_, __) =>
-                                  Container(color: AppTokens.border),
+                                  Container(color: context.tokens.border),
                               errorWidget: (_, __, ___) => Container(
-                                color: AppTokens.border,
-                                child: const Icon(
+                                color: context.tokens.border,
+                                child: Icon(
                                   Icons.menu_book_rounded,
                                   size: 16,
-                                  color: AppTokens.accent,
+                                  color: context.tokens.accent,
                                 ),
                               ),
                             )
                           : Container(
-                              color: AppTokens.border,
-                              child: const Icon(
+                              color: context.tokens.border,
+                              child: Icon(
                                 Icons.menu_book_rounded,
                                 size: 16,
-                                color: AppTokens.accent,
+                                color: context.tokens.accent,
                               ),
                             ),
                     ),
@@ -1973,10 +1973,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
-                            color: AppTokens.textPrimary,
+                            color: context.tokens.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -1984,9 +1984,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                           group.slugUrl,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
-                            color: AppTokens.textSecondary,
+                            color: context.tokens.textSecondary,
                           ),
                         ),
                       ],
@@ -1996,9 +1996,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                     flex: 2,
                     child: Text(
                       '${group.chapters.length} ${s.chapterCountShort}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTokens.textPrimary,
+                        color: context.tokens.textPrimary,
                       ),
                     ),
                   ),
@@ -2006,9 +2006,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                     flex: 2,
                     child: Text(
                       _formatBytes(group.totalSizeBytes.toInt()),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTokens.textSecondary,
+                        color: context.tokens.textSecondary,
                       ),
                     ),
                   ),
@@ -2031,10 +2031,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                         IconButton(
                           tooltip: s.deleteAllChapters,
                           visualDensity: VisualDensity.compact,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline_rounded,
                             size: 18,
-                            color: Colors.redAccent,
+                            color: context.tokens.error,
                           ),
                           onPressed: () => _deleteManga(group, isRu),
                         ),
@@ -2059,7 +2059,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final s = DownloadsStrings(isRu);
     final ascending = _groupAscending[group.mangaId] ?? true;
     return Container(
-      color: AppTokens.surfaceDeep.withValues(alpha: 0.5),
+      color: context.tokens.surfaceDeep.withValues(alpha: 0.5),
       padding: const EdgeInsets.fromLTRB(58, 2, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2068,10 +2068,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             children: [
               Text(
                 s.chaptersInOrder,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppTokens.textSecondary,
+                  color: context.tokens.textSecondary,
                 ),
               ),
               const Spacer(),
@@ -2137,9 +2137,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             color: isSelected
-                ? AppTokens.accent.withValues(alpha: 0.12)
+                ? context.tokens.accent.withValues(alpha: 0.12)
                 : (hovered
-                    ? Colors.white.withValues(alpha: 0.04)
+                    ? context.tokens.hoverSubtle
                     : Colors.transparent),
             borderRadius: BorderRadius.circular(6),
           ),
@@ -2150,14 +2150,14 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 child: _selectionMode
                     ? Checkbox(
                         value: isSelected,
-                        activeColor: AppTokens.accent,
+                        activeColor: context.tokens.accent,
                         visualDensity: VisualDensity.compact,
                         onChanged: (_) => _toggleChapterSelection(chapter),
                       )
                     : Icon(
                         isBroken ? Icons.error_outline_rounded : Icons.archive_outlined,
                         size: 15,
-                        color: isBroken ? Colors.redAccent : AppTokens.textSecondary,
+                        color: isBroken ? context.tokens.error : context.tokens.textSecondary,
                       ),
               ),
               Expanded(
@@ -2165,10 +2165,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   s.chapterLabel(chapter.volume, chapter.number),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
-                    color: AppTokens.textPrimary,
+                    color: context.tokens.textPrimary,
                   ),
                 ),
               ),
@@ -2176,9 +2176,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 width: 96,
                 child: Text(
                   '${chapter.pageCount} ${s.pageShort}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: AppTokens.textSecondary,
+                    color: context.tokens.textSecondary,
                   ),
                 ),
               ),
@@ -2186,9 +2186,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 width: 110,
                 child: Text(
                   date,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: AppTokens.textSecondary,
+                    color: context.tokens.textSecondary,
                   ),
                 ),
               ),
@@ -2197,10 +2197,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   IconButton(
                     tooltip: s.redownloadChapter,
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.refresh_rounded,
                       size: 17,
-                      color: Colors.amberAccent,
+                      color: context.tokens.caution,
                     ),
                     onPressed: () => _redownloadBroken(group, chapter, isRu),
                   ),
@@ -2213,10 +2213,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 IconButton(
                   tooltip: s.deleteChapter,
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
                     size: 17,
-                    color: Colors.redAccent,
+                    color: context.tokens.error,
                   ),
                   onPressed: () => _deleteChapter(group, chapter, isRu),
                 ),
@@ -2377,7 +2377,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   }) {
     return showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppTokens.surfaceRaised,
+      backgroundColor: context.tokens.surfaceRaised,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -2441,10 +2441,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             onTap: () => Navigator.pop(ctx, 'details'),
           ),
         ListTile(
-          leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+          leading: Icon(Icons.delete_outline_rounded, color: context.tokens.error),
           title: Text(
             s.deleteAllChapters,
-            style: const TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: context.tokens.error),
           ),
           onTap: () => Navigator.pop(ctx, 'delete'),
         ),
@@ -2477,10 +2477,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       children: (ctx) => [
         if (isBroken)
           ListTile(
-            leading: const Icon(Icons.refresh_rounded, color: Colors.amberAccent),
+            leading: Icon(Icons.refresh_rounded, color: context.tokens.caution),
             title: Text(
               s.redownloadChapter,
-              style: const TextStyle(color: Colors.amberAccent),
+              style: TextStyle(color: context.tokens.caution),
             ),
             onTap: () => Navigator.pop(ctx, 'redownload'),
           ),
@@ -2500,10 +2500,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           onTap: () => Navigator.pop(ctx, 'recompress'),
         ),
         ListTile(
-          leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+          leading: Icon(Icons.delete_outline_rounded, color: context.tokens.error),
           title: Text(
             s.deleteChapter,
-            style: const TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: context.tokens.error),
           ),
           onTap: () => Navigator.pop(ctx, 'delete'),
         ),

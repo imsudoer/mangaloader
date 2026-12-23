@@ -74,7 +74,7 @@ class StreakDetailsModal extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceCard,
+        backgroundColor: context.tokens.surfaceCard,
         title: Text(s.syncStreakTitle),
         content: TextField(
           controller: controller,
@@ -91,7 +91,7 @@ class StreakDetailsModal extends ConsumerWidget {
             child: Text(s.cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+            style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
             onPressed: () {
               final val = int.tryParse(controller.text.trim());
               if (val != null && val >= 0) {
@@ -129,7 +129,7 @@ class StreakDetailsModal extends ConsumerWidget {
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
       decoration: BoxDecoration(
-        color: AppTokens.surfaceBase,
+        color: context.tokens.surfaceBase,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border.all(color: flameColor.withValues(alpha: 0.3), width: 1.5),
         boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 20, offset: Offset(0, -4))],
@@ -147,7 +147,7 @@ class StreakDetailsModal extends ConsumerWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppTokens.borderStrong,
+                    color: context.tokens.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -186,10 +186,10 @@ class StreakDetailsModal extends ConsumerWidget {
               // Streak Count & Rank
               Text(
                 Plural.days(currentStreak, isRu ? 'ru' : 'en'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: context.tokens.textStrong,
                 ),
               ),
               const SizedBox(height: 4),
@@ -217,19 +217,19 @@ class StreakDetailsModal extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: streak.isActiveToday
                       ? Colors.green.shade900.withValues(alpha: 0.2)
-                      : AppTokens.surfaceRaised,
+                      : context.tokens.surfaceRaised,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: streak.isActiveToday
                         ? Colors.green.shade700.withValues(alpha: 0.4)
-                        : AppTokens.borderStrong,
+                        : context.tokens.borderStrong,
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       streak.isActiveToday ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                      color: streak.isActiveToday ? Colors.greenAccent : AppTokens.accent,
+                      color: streak.isActiveToday ? context.tokens.positive : context.tokens.accent,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -240,7 +240,7 @@ class StreakDetailsModal extends ConsumerWidget {
                             : s.goalPending,
                         style: TextStyle(
                           fontSize: 12.5,
-                          color: streak.isActiveToday ? Colors.white : AppTokens.textPrimary,
+                          color: streak.isActiveToday ? context.tokens.textStrong : context.tokens.textPrimary,
                         ),
                       ),
                     ),
@@ -254,7 +254,7 @@ class StreakDetailsModal extends ConsumerWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   s.weekActivity,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.textSecondary),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.tokens.textSecondary),
                 ),
               ),
               const SizedBox(height: 8),
@@ -276,11 +276,11 @@ class StreakDetailsModal extends ConsumerWidget {
                           shape: BoxShape.circle,
                           color: isDone
                               ? flameColor.withValues(alpha: 0.25)
-                              : AppTokens.surfaceRaised,
+                              : context.tokens.surfaceRaised,
                           border: Border.all(
                             color: isToday
                                 ? flameColor
-                                : (isDone ? flameColor.withValues(alpha: 0.6) : AppTokens.borderStrong),
+                                : (isDone ? flameColor.withValues(alpha: 0.6) : context.tokens.borderStrong),
                             width: isToday ? 2.0 : 1.0,
                           ),
                         ),
@@ -289,7 +289,7 @@ class StreakDetailsModal extends ConsumerWidget {
                               ? Icon(Icons.check_rounded, size: 18, color: flameColor)
                               : Text(
                                   '${d.day}',
-                                  style: const TextStyle(fontSize: 11, color: AppTokens.accent),
+                                  style: TextStyle(fontSize: 11, color: context.tokens.accent),
                                 ),
                         ),
                       ),
@@ -298,7 +298,7 @@ class StreakDetailsModal extends ConsumerWidget {
                         label,
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: isToday ? Colors.white : AppTokens.accent,
+                          color: isToday ? context.tokens.textStrong : context.tokens.accent,
                           fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
                         ),
                       ),
@@ -315,21 +315,21 @@ class StreakDetailsModal extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                       decoration: BoxDecoration(
-                        color: AppTokens.surfaceRaised,
+                        color: context.tokens.surfaceRaised,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppTokens.borderStrong),
+                        border: Border.all(color: context.tokens.borderStrong),
                       ),
                       child: Column(
                         children: [
-                          const Icon(Icons.emoji_events_outlined, size: 18, color: AppTokens.accent),
+                          Icon(Icons.emoji_events_outlined, size: 18, color: context.tokens.accent),
                           const SizedBox(height: 4),
                           Text(
                             s.bestStreakDays('$maxStreak'),
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                           ),
                           Text(
                             s.bestStreak,
-                            style: const TextStyle(fontSize: 10.5, color: AppTokens.textSecondary),
+                            style: TextStyle(fontSize: 10.5, color: context.tokens.textSecondary),
                           ),
                         ],
                       ),
@@ -340,21 +340,21 @@ class StreakDetailsModal extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                       decoration: BoxDecoration(
-                        color: AppTokens.surfaceRaised,
+                        color: context.tokens.surfaceRaised,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppTokens.borderStrong),
+                        border: Border.all(color: context.tokens.borderStrong),
                       ),
                       child: Column(
                         children: [
-                          const Icon(Icons.menu_book_rounded, size: 18, color: AppTokens.accent),
+                          Icon(Icons.menu_book_rounded, size: 18, color: context.tokens.accent),
                           const SizedBox(height: 4),
                           Text(
                             '${streak.totalChaptersRead}',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                           ),
                           Text(
                             s.chaptersRead,
-                            style: const TextStyle(fontSize: 10.5, color: AppTokens.textSecondary),
+                            style: TextStyle(fontSize: 10.5, color: context.tokens.textSecondary),
                           ),
                         ],
                       ),
@@ -365,21 +365,21 @@ class StreakDetailsModal extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                       decoration: BoxDecoration(
-                        color: AppTokens.surfaceRaised,
+                        color: context.tokens.surfaceRaised,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppTokens.borderStrong),
+                        border: Border.all(color: context.tokens.borderStrong),
                       ),
                       child: Column(
                         children: [
-                          const Icon(Icons.calendar_today_rounded, size: 18, color: AppTokens.accent),
+                          Icon(Icons.calendar_today_rounded, size: 18, color: context.tokens.accent),
                           const SizedBox(height: 4),
                           Text(
                             '${streak.totalDaysRead}',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                           ),
                           Text(
                             s.activeDays,
-                            style: const TextStyle(fontSize: 10.5, color: AppTokens.textSecondary),
+                            style: TextStyle(fontSize: 10.5, color: context.tokens.textSecondary),
                           ),
                         ],
                       ),
@@ -395,7 +395,7 @@ class StreakDetailsModal extends ConsumerWidget {
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: flameColor,
-                    foregroundColor: Colors.white,
+                    foregroundColor: context.tokens.onAccent,
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -414,8 +414,8 @@ class StreakDetailsModal extends ConsumerWidget {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTokens.textPrimary,
-                    side: const BorderSide(color: AppTokens.borderStrong),
+                    foregroundColor: context.tokens.textPrimary,
+                    side: BorderSide(color: context.tokens.borderStrong),
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),

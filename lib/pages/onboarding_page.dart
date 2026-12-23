@@ -124,10 +124,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       Expanded(
                         child: Text(
                           s.stepLabel(_page + 1, _pageCount),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppTokens.textSecondary,
+                            color: context.tokens.textSecondary,
                           ),
                         ),
                       ),
@@ -164,8 +164,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       const Spacer(),
                       FilledButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppTokens.accent,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.tokens.accent,
+                          foregroundColor: context.tokens.onAccent,
                           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -197,19 +197,19 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: context.tokens.textStrong,
               height: 1.2,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             subtitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: AppTokens.textSecondary,
+              color: context.tokens.textSecondary,
               height: 1.4,
             ),
           ),
@@ -223,7 +223,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   Widget _label(String text) {
     return Text(
       text,
-      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
     );
   }
 
@@ -241,9 +241,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           scrollDirection: Axis.horizontal,
           child: SegmentedButton<String>(
             style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: AppTokens.accent,
-              selectedForegroundColor: Colors.white,
-              foregroundColor: AppTokens.textPrimary,
+              selectedBackgroundColor: context.tokens.accent,
+              selectedForegroundColor: context.tokens.onAccent,
+              foregroundColor: context.tokens.textPrimary,
             ),
             segments: [
               ButtonSegment(value: 'system', label: Text(s.languageAuto)),
@@ -266,9 +266,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           scrollDirection: Axis.horizontal,
           child: SegmentedButton<ThemeMode>(
             style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: AppTokens.accent,
-              selectedForegroundColor: Colors.white,
-              foregroundColor: AppTokens.textPrimary,
+              selectedBackgroundColor: context.tokens.accent,
+              selectedForegroundColor: context.tokens.onAccent,
+              foregroundColor: context.tokens.textPrimary,
             ),
             segments: [
               ButtonSegment(value: ThemeMode.system, label: Text(s.themeSystem)),
@@ -329,10 +329,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: selected ? AppTokens.accent.withValues(alpha: 0.14) : AppTokens.surfaceRaised,
+            color: selected ? context.tokens.accent.withValues(alpha: 0.14) : context.tokens.surfaceRaised,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? AppTokens.accent : AppTokens.border,
+              color: selected ? context.tokens.accent : context.tokens.border,
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -341,10 +341,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppTokens.surfaceBase,
+                  color: context.tokens.surfaceBase,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: selected ? AppTokens.accent : AppTokens.textPrimary, size: 22),
+                child: Icon(icon, color: selected ? context.tokens.accent : context.tokens.textPrimary, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -353,19 +353,19 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.tokens.textStrong),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       description,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, height: 1.3),
+                      style: TextStyle(fontSize: 12, color: context.tokens.textSecondary, height: 1.3),
                     ),
                   ],
                 ),
               ),
               if (selected) ...[
                 const SizedBox(width: 8),
-                const Icon(Icons.check_circle_rounded, color: AppTokens.accent, size: 22),
+                Icon(Icons.check_circle_rounded, color: context.tokens.accent, size: 22),
               ],
             ],
           ),
@@ -385,18 +385,18 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppTokens.surfaceRaised,
+              color: context.tokens.surfaceRaised,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppTokens.accent.withValues(alpha: 0.5)),
+              border: Border.all(color: context.tokens.accent.withValues(alpha: 0.5)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.check_circle_rounded, color: AppTokens.accent),
+                Icon(Icons.check_circle_rounded, color: context.tokens.accent),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     s.accountSignedIn(profile.username),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.tokens.textStrong),
                   ),
                 ),
               ],
@@ -405,8 +405,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         else
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppTokens.textPrimary,
-              side: const BorderSide(color: AppTokens.accent),
+              foregroundColor: context.tokens.textPrimary,
+              side: BorderSide(color: context.tokens.accent),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
@@ -425,17 +425,17 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       children: [
         FilledButton.tonalIcon(
           style: FilledButton.styleFrom(
-            backgroundColor: AppTokens.surfaceRaised,
-            foregroundColor: Colors.white,
+            backgroundColor: context.tokens.surfaceRaised,
+            foregroundColor: context.tokens.onAccent,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           onPressed: _restoring ? null : _restoreBackup,
           icon: _restoring
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.onAccent),
                 )
               : const Icon(Icons.restore_rounded, size: 18),
           label: Text(s.restoreBackup),
@@ -444,12 +444,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           const SizedBox(height: 14),
           Row(
             children: [
-              const Icon(Icons.check_circle_rounded, color: Color(0xFF81C784), size: 20),
+              Icon(Icons.check_circle_rounded, color: context.tokens.positive, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   s.backupRestored,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF81C784)),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.tokens.positive),
                 ),
               ),
             ],
@@ -460,12 +460,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.error_outline_rounded, color: Color(0xFFFF6B6B), size: 20),
+              Icon(Icons.error_outline_rounded, color: context.tokens.error, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   s.backupFailed,
-                  style: const TextStyle(fontSize: 13, color: Color(0xFFFF6B6B), height: 1.3),
+                  style: TextStyle(fontSize: 13, color: context.tokens.error, height: 1.3),
                 ),
               ),
             ],

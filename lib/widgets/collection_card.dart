@@ -27,11 +27,11 @@ class CollectionCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      color: AppTokens.surfaceCard,
+      color: context.tokens.surfaceCard,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppTokens.border),
+        side: BorderSide(color: context.tokens.border),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -52,14 +52,14 @@ class CollectionCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 12,
-                    backgroundColor: const Color(0xFF383838),
+                    backgroundColor: context.tokens.borderStrong,
                     backgroundImage: collection.userAvatar.isNotEmpty
                       ? CachedNetworkImageProvider(collection.userAvatar)
                       : null,
                     child: collection.userAvatar.isEmpty
                       ? Text(
                           collection.username.isNotEmpty ? collection.username[0].toUpperCase() : '?',
-                          style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
+                          style: TextStyle(fontSize: 10, color: context.tokens.textPrimary, fontWeight: FontWeight.bold),
                         )
                       : null,
                   ),
@@ -69,14 +69,14 @@ class CollectionCard extends StatelessWidget {
                       collection.username.isNotEmpty ? collection.username : (s.user),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, color: AppTokens.textPrimary, fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: 11, color: context.tokens.textPrimary, fontWeight: FontWeight.w500),
                     ),
                   ),
-                  const Icon(Icons.menu_book_rounded, size: 12, color: Color(0xFF888888)),
+                  Icon(Icons.menu_book_rounded, size: 12, color: context.tokens.textSecondary),
                   const SizedBox(width: 4),
                   Text(
                     '${collection.itemsCount}',
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF888888)),
+                    style: TextStyle(fontSize: 11, color: context.tokens.textSecondary),
                   ),
                 ],
               ),
@@ -87,10 +87,10 @@ class CollectionCard extends StatelessWidget {
                 collection.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: context.tokens.textStrong,
                   height: 1.25,
                 ),
               ),
@@ -101,9 +101,9 @@ class CollectionCard extends StatelessWidget {
                   collection.description,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: Color(0xFFAAAAAA),
+                    color: context.tokens.textSecondary,
                     height: 1.3,
                   ),
                 ),
@@ -114,29 +114,29 @@ class CollectionCard extends StatelessWidget {
               // Bottom Stats Row
               Row(
                 children: [
-                  const Icon(Icons.visibility_rounded, size: 12, color: Color(0xFF888888)),
+                  Icon(Icons.visibility_rounded, size: 12, color: context.tokens.textSecondary),
                   const SizedBox(width: 4),
                   Text(
                     '${collection.views}',
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF888888)),
+                    style: TextStyle(fontSize: 11, color: context.tokens.textSecondary),
                   ),
                   const SizedBox(width: 12),
-                  const Icon(Icons.thumb_up_alt_rounded, size: 12, color: Color(0xFF888888)),
+                  Icon(Icons.thumb_up_alt_rounded, size: 12, color: context.tokens.textSecondary),
                   const SizedBox(width: 4),
                   Text(
                     '${collection.votesUp}',
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF888888)),
+                    style: TextStyle(fontSize: 11, color: context.tokens.textSecondary),
                   ),
                   const Spacer(),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppTokens.accent.withValues(alpha: 0.2),
+                      color: context.tokens.accent.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       s.view,
-                      style: const TextStyle(fontSize: 10, color: AppTokens.textPrimary, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 10, color: context.tokens.textPrimary, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],

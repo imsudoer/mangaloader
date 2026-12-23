@@ -52,10 +52,10 @@ class AppUpdateBottomSheet extends ConsumerWidget {
         maxHeight: MediaQuery.of(context).size.height * 0.85,
       ),
       decoration: BoxDecoration(
-        color: isAmoled ? const Color(0xFF0A0A0A) : AppTokens.surfaceBase,
+        color: isAmoled ? const Color(0xFF0A0A0A) : context.tokens.surfaceBase,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border.all(
-          color: AppTokens.accent.withValues(alpha: 0.35),
+          color: context.tokens.accent.withValues(alpha: 0.35),
           width: 1.2,
         ),
         boxShadow: const [
@@ -79,7 +79,7 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                 width: 42,
                 height: 4.5,
                 decoration: BoxDecoration(
-                  color: AppTokens.accent.withValues(alpha: 0.5),
+                  color: context.tokens.accent.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -95,21 +95,21 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          AppTokens.accent.withValues(alpha: 0.3),
-                          AppTokens.accent.withValues(alpha: 0.1),
+                          context.tokens.accent.withValues(alpha: 0.3),
+                          context.tokens.accent.withValues(alpha: 0.1),
                         ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: AppTokens.accent.withValues(alpha: 0.5),
+                        color: context.tokens.accent.withValues(alpha: 0.5),
                         width: 1.2,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.system_update_rounded,
-                      color: AppTokens.textPrimary,
+                      color: context.tokens.textPrimary,
                       size: 26,
                     ),
                   ),
@@ -120,10 +120,10 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                       children: [
                         Text(
                           s.updateAvailable,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: context.tokens.textStrong,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -133,28 +133,28 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(
-                                color: AppTokens.surfaceRaised,
+                                color: context.tokens.surfaceRaised,
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: AppTokens.borderStrong),
+                                border: Border.all(color: context.tokens.borderStrong),
                               ),
                               child: Text(
                                 'v$currentVerStr',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11.5,
-                                  color: AppTokens.textSecondary,
+                                  color: context.tokens.textSecondary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.symmetric(horizontal: 6),
-                              child: Icon(Icons.arrow_forward_rounded, size: 13, color: AppTokens.accent),
+                              child: Icon(Icons.arrow_forward_rounded, size: 13, color: context.tokens.accent),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [AppTokens.accent, Color(0xFF6B6A5E)],
+                                gradient: LinearGradient(
+                                  colors: [context.tokens.accent, Color(0xFF6B6A5E)],
                                 ),
                                 borderRadius: BorderRadius.circular(6),
                                 boxShadow: const [
@@ -163,10 +163,10 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                               ),
                               child: Text(
                                 tagLabel,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: context.tokens.onAccent,
                                 ),
                               ),
                             ),
@@ -176,7 +176,7 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppTokens.textSecondary),
+                    icon: Icon(Icons.close_rounded, color: context.tokens.textSecondary),
                     tooltip: s.close,
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -200,15 +200,15 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                       Icon(
                         Platform.isAndroid ? Icons.android_rounded : Icons.desktop_windows_rounded,
                         size: 16,
-                        color: AppTokens.accent,
+                        color: context.tokens.accent,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '$targetLabel • ${bestAsset.name}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppTokens.textPrimary,
+                            color: context.tokens.textPrimary,
                             fontWeight: FontWeight.w500,
                           ),
                           maxLines: 1,
@@ -225,7 +225,7 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                           ),
                           child: Text(
                             bestAsset.formattedSize,
-                            style: const TextStyle(fontSize: 11, color: AppTokens.textPrimary, fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: 11, color: context.tokens.textPrimary, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -240,14 +240,14 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
                 child: Row(
                   children: [
-                    const Icon(Icons.receipt_long_rounded, size: 16, color: AppTokens.accent),
+                    Icon(Icons.receipt_long_rounded, size: 16, color: context.tokens.accent),
                     const SizedBox(width: 6),
                     Text(
                       s.whatsNew,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: AppTokens.textPrimary,
+                        color: context.tokens.textPrimary,
                       ),
                     ),
                   ],
@@ -258,9 +258,9 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                   margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isAmoled ? const Color(0xFF111111) : AppTokens.surfaceCard,
+                    color: isAmoled ? const Color(0xFF111111) : context.tokens.surfaceCard,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppTokens.border),
+                    border: Border.all(color: context.tokens.border),
                   ),
                   child: SingleChildScrollView(
                     child: ChangelogMarkdown(update.changelog.trim()),
@@ -299,17 +299,17 @@ class AppUpdateBottomSheet extends ConsumerWidget {
             children: [
               Text(
                 s.downloading,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppTokens.accent.withValues(alpha: 0.25),
+                  color: context.tokens.accent.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '$percentStr%',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.textPrimary),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.tokens.textPrimary),
                 ),
               ),
             ],
@@ -319,8 +319,8 @@ class AppUpdateBottomSheet extends ConsumerWidget {
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: downloadState.progress > 0 ? downloadState.progress : null,
-              backgroundColor: AppTokens.border,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
+              backgroundColor: context.tokens.border,
+              valueColor: AlwaysStoppedAnimation<Color>(context.tokens.accent),
               minHeight: 8,
             ),
           ),
@@ -330,7 +330,7 @@ class AppUpdateBottomSheet extends ConsumerWidget {
             children: [
               Text(
                 '$receivedMb MB / $totalMb MB',
-                style: const TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+                style: TextStyle(fontSize: 11.5, color: context.tokens.textSecondary),
               ),
               TextButton(
                 onPressed: () {
@@ -339,7 +339,7 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                 },
                 child: Text(
                   s.cancel,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: context.tokens.error, fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -375,8 +375,8 @@ class AppUpdateBottomSheet extends ConsumerWidget {
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: AppTokens.accent,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tokens.accent,
+              foregroundColor: context.tokens.onAccent,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               minimumSize: const Size.fromHeight(48),
@@ -409,16 +409,16 @@ class AppUpdateBottomSheet extends ConsumerWidget {
             decoration: BoxDecoration(
               color: Colors.red.shade900.withValues(alpha: 0.25),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
+              border: Border.all(color: context.tokens.error.withValues(alpha: 0.4)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 18),
+                Icon(Icons.error_outline_rounded, color: context.tokens.error, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     s.downloadFailed(downloadState.error ?? ''),
-                    style: const TextStyle(fontSize: 12, color: Colors.redAccent),
+                    style: TextStyle(fontSize: 12, color: context.tokens.error),
                   ),
                 ),
               ],
@@ -426,8 +426,8 @@ class AppUpdateBottomSheet extends ConsumerWidget {
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: AppTokens.accent,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tokens.accent,
+              foregroundColor: context.tokens.onAccent,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               minimumSize: const Size.fromHeight(48),
@@ -457,8 +457,8 @@ class AppUpdateBottomSheet extends ConsumerWidget {
       children: [
         FilledButton.icon(
           style: FilledButton.styleFrom(
-            backgroundColor: AppTokens.accent,
-            foregroundColor: Colors.white,
+            backgroundColor: context.tokens.accent,
+            foregroundColor: context.tokens.onAccent,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             minimumSize: const Size.fromHeight(48),
@@ -488,8 +488,8 @@ class AppUpdateBottomSheet extends ConsumerWidget {
             Expanded(
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTokens.textPrimary,
-                  side: const BorderSide(color: AppTokens.borderStrong),
+                  foregroundColor: context.tokens.textPrimary,
+                  side: BorderSide(color: context.tokens.borderStrong),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   padding: const EdgeInsets.symmetric(vertical: 10),
                 ),
@@ -508,7 +508,7 @@ class AppUpdateBottomSheet extends ConsumerWidget {
               onPressed: () => Navigator.pop(context),
               child: Text(
                 s.later,
-                style: const TextStyle(color: AppTokens.textSecondary, fontSize: 12),
+                style: TextStyle(color: context.tokens.textSecondary, fontSize: 12),
               ),
             ),
           ],

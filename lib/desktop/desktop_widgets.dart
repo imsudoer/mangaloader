@@ -79,11 +79,11 @@ Future<T?> showDesktopMenu<T>({
       Rect.fromLTWH(globalPosition.dx, globalPosition.dy, 0, 0),
       Offset.zero & overlay.size,
     ),
-    color: AppTokens.surfaceRaised,
+    color: context.tokens.surfaceRaised,
     elevation: 8,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-      side: const BorderSide(color: AppTokens.borderStrong),
+      side: BorderSide(color: context.tokens.borderStrong),
     ),
     items: items,
   );
@@ -95,27 +95,32 @@ PopupMenuItem<T> desktopMenuItem<T>({
   required String label,
   bool destructive = false,
 }) {
-  final color = destructive ? Colors.redAccent : AppTokens.textPrimary;
   return PopupMenuItem<T>(
     value: value,
     height: 40,
-    child: Row(
-      children: [
-        Icon(icon, size: 17, color: color),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              color: color,
-              fontWeight: FontWeight.w500,
+    child: Builder(
+      builder: (context) {
+        final color =
+            destructive ? context.tokens.error : context.tokens.textPrimary;
+        return Row(
+          children: [
+            Icon(icon, size: 17, color: color),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: color,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     ),
   );
 }
@@ -131,9 +136,9 @@ class DesktopTableHeader extends StatelessWidget {
     return Container(
       height: 34,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: const BoxDecoration(
-        color: AppTokens.surfaceDeep,
-        border: Border(bottom: BorderSide(color: AppTokens.border, width: 1)),
+      decoration: BoxDecoration(
+        color: context.tokens.surfaceDeep,
+        border: Border(bottom: BorderSide(color: context.tokens.border, width: 1)),
       ),
       child: Row(children: children),
     );
@@ -158,11 +163,11 @@ class DesktopTableHeaderCell extends StatelessWidget {
         label.toUpperCase(),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.6,
-          color: AppTokens.textSecondary,
+          color: context.tokens.textSecondary,
         ),
       ),
     );
@@ -180,16 +185,16 @@ class DesktopKeyHint extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: AppTokens.surfaceCard,
+        color: context.tokens.surfaceCard,
         borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: AppTokens.borderStrong, width: 1),
+        border: Border.all(color: context.tokens.borderStrong, width: 1),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w600,
-          color: AppTokens.textSecondary,
+          color: context.tokens.textSecondary,
           height: 1.1,
         ),
       ),

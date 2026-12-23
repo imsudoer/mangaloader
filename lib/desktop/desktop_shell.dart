@@ -293,9 +293,9 @@ class _DesktopRail extends StatelessWidget {
       duration: AppTokens.normal,
       curve: Curves.easeOutCubic,
       width: width,
-      decoration: const BoxDecoration(
-        color: AppTokens.surfaceDeep,
-        border: Border(right: BorderSide(color: AppTokens.border, width: 1)),
+      decoration: BoxDecoration(
+        color: context.tokens.surfaceDeep,
+        border: Border(right: BorderSide(color: context.tokens.border, width: 1)),
       ),
       child: SafeArea(
         right: false,
@@ -315,7 +315,7 @@ class _DesktopRail extends StatelessWidget {
                 onTap: onSearch,
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: context.tokens.border),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -435,7 +435,7 @@ class _DesktopRail extends StatelessWidget {
                 ),
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: context.tokens.border),
             _buildFooter(context, s),
           ],
         ),
@@ -459,12 +459,12 @@ class _DesktopRail extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: AppTokens.accent,
+                  color: context.tokens.accent,
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.menu_book_rounded,
-                  color: Colors.white,
+                  color: context.tokens.onAccent,
                   size: 19,
                 ),
               ),
@@ -476,10 +476,10 @@ class _DesktopRail extends StatelessWidget {
             IconButton(
               tooltip: s.collapseRail,
               visualDensity: VisualDensity.compact,
-              icon: const Icon(
+              icon: Icon(
                 Icons.keyboard_double_arrow_left_rounded,
                 size: 19,
-                color: AppTokens.textSecondary,
+                color: context.tokens.textSecondary,
               ),
               onPressed: onToggle,
             )
@@ -500,19 +500,19 @@ class _DesktopRail extends StatelessWidget {
             if (showToggle)
               IconButton(
                 tooltip: s.expandRail,
-                icon: const Icon(
+                icon: Icon(
                   Icons.keyboard_double_arrow_right_rounded,
                   size: 19,
-                  color: AppTokens.textSecondary,
+                  color: context.tokens.textSecondary,
                 ),
                 onPressed: onToggle,
               ),
             IconButton(
               tooltip: '${s.refresh} (F5)',
-              icon: const Icon(
+              icon: Icon(
                 Icons.refresh_rounded,
                 size: 19,
-                color: AppTokens.textSecondary,
+                color: context.tokens.textSecondary,
               ),
               onPressed: onRefresh,
             ),
@@ -529,10 +529,10 @@ class _DesktopRail extends StatelessWidget {
         children: [
           Text(
             s.keyboardHint,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
-              color: AppTokens.textSecondary,
+              color: context.tokens.textSecondary,
               letterSpacing: 0.2,
             ),
           ),
@@ -596,12 +596,12 @@ class _DesktopSearchButtonState extends State<_DesktopSearchButton> {
       height: 36,
       padding: EdgeInsets.symmetric(horizontal: expanded ? 10 : 0),
       decoration: BoxDecoration(
-        color: _hovered ? AppTokens.surfaceCard : AppTokens.surfaceRaised,
+        color: _hovered ? context.tokens.surfaceCard : context.tokens.surfaceRaised,
         borderRadius: BorderRadius.circular(9),
         border: Border.all(
           color: _focused
               ? Theme.of(context).colorScheme.primary
-              : AppTokens.borderStrong,
+              : context.tokens.borderStrong,
           width: _focused ? 1.4 : 1,
         ),
       ),
@@ -609,10 +609,10 @@ class _DesktopSearchButtonState extends State<_DesktopSearchButton> {
         mainAxisAlignment:
             expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.search_rounded,
             size: 17,
-            color: AppTokens.textSecondary,
+            color: context.tokens.textSecondary,
           ),
           if (expanded) ...[
             const SizedBox(width: 8),
@@ -621,9 +621,9 @@ class _DesktopSearchButtonState extends State<_DesktopSearchButton> {
                 s.searchPlaceholder,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppTokens.textSecondary,
+                  color: context.tokens.textSecondary,
                 ),
               ),
             ),
@@ -692,18 +692,18 @@ class _NavSection extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
             child: Text(
               title.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 9.5,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.9,
-                color: AppTokens.textSecondary,
+                color: context.tokens.textSecondary,
               ),
             ),
           )
         else
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            child: Divider(height: 1, color: AppTokens.border),
+            child: Divider(height: 1, color: context.tokens.border),
           ),
         ...children,
       ],
@@ -751,11 +751,11 @@ class _DesktopNavItemState extends State<_DesktopNavItem> {
   @override
   Widget build(BuildContext context) {
     final selected = widget.selected;
-    final foreground = selected ? Colors.white : AppTokens.textSecondary;
+    final foreground = selected ? context.tokens.textStrong : context.tokens.textSecondary;
     final background = selected
-        ? AppTokens.accent.withValues(alpha: 0.16)
+        ? context.tokens.accent.withValues(alpha: 0.16)
         : (_hovered
-            ? Colors.white.withValues(alpha: 0.055)
+            ? context.tokens.hover
             : Colors.transparent);
 
     final content = AnimatedContainer(
@@ -770,7 +770,7 @@ class _DesktopNavItemState extends State<_DesktopNavItem> {
           color: _focused
               ? Theme.of(context).colorScheme.primary
               : (selected
-                  ? AppTokens.accent.withValues(alpha: 0.45)
+                  ? context.tokens.accent.withValues(alpha: 0.45)
                   : Colors.transparent),
           width: 1.2,
         ),
@@ -786,7 +786,7 @@ class _DesktopNavItemState extends State<_DesktopNavItem> {
               child: Container(
                 width: 2.5,
                 decoration: BoxDecoration(
-                  color: AppTokens.accent,
+                  color: context.tokens.accent,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -883,7 +883,7 @@ class _ShortcutRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style:
-                const TextStyle(fontSize: 10.5, color: AppTokens.textSecondary),
+                TextStyle(fontSize: 10.5, color: context.tokens.textSecondary),
           ),
         ),
       ],

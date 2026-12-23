@@ -349,7 +349,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceCard,
+        backgroundColor: context.tokens.surfaceCard,
         title: Text(s.newList),
         content: TextField(
           controller: controller,
@@ -365,7 +365,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
             child: Text(s.cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+            style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
             onPressed: () async {
               final name = controller.text.trim();
               if (name.isNotEmpty) {
@@ -435,9 +435,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
               decoration: InputDecoration(
                 hintText: s.searchHint,
                 border: InputBorder.none,
-                hintStyle: const TextStyle(color: AppTokens.textSecondary),
+                hintStyle: TextStyle(color: context.tokens.textSecondary),
               ),
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(color: context.tokens.textStrong),
               onChanged: (_) => setState(() {}),
             )
           : Text(s.title),
@@ -446,14 +446,14 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           : [
           IconButton(
             icon: _isCheckingUpdates
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.accent))
               : const Icon(Icons.refresh_rounded),
             tooltip: s.checkUpdates,
             onPressed: _isCheckingUpdates ? null : () => _checkUpdates(isRu),
           ),
           IconButton(
             icon: _isSyncingWithMangaLib
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.accent))
               : const Icon(Icons.sync_rounded),
             tooltip: s.syncWithMangalib,
             onPressed: _isSyncingWithMangaLib ? null : () => _syncWithMangaLib(context, isRu),
@@ -476,7 +476,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           PopupMenuButton<LibrarySortMode>(
             icon: const Icon(Icons.sort_rounded),
             tooltip: s.sort,
-            color: AppTokens.surfaceRaised,
+            color: context.tokens.surfaceRaised,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             onSelected: (mode) => setState(() => _sortMode = mode),
             itemBuilder: (ctx) => [
@@ -487,7 +487,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     Icon(
                       _sortMode == LibrarySortMode.recent ? Icons.check_rounded : Icons.access_time_rounded,
                       size: 18,
-                      color: _sortMode == LibrarySortMode.recent ? AppTokens.accent : Colors.white70,
+                      color: _sortMode == LibrarySortMode.recent ? context.tokens.accent : context.tokens.textSecondary,
                     ),
                     const SizedBox(width: 8),
                     Text(s.sortDateAdded),
@@ -501,7 +501,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     Icon(
                       _sortMode == LibrarySortMode.title ? Icons.check_rounded : Icons.sort_by_alpha_rounded,
                       size: 18,
-                      color: _sortMode == LibrarySortMode.title ? AppTokens.accent : Colors.white70,
+                      color: _sortMode == LibrarySortMode.title ? context.tokens.accent : context.tokens.textSecondary,
                     ),
                     const SizedBox(width: 8),
                     Text(s.sortTitle),
@@ -515,7 +515,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     Icon(
                       _sortMode == LibrarySortMode.rating ? Icons.check_rounded : Icons.star_rounded,
                       size: 18,
-                      color: _sortMode == LibrarySortMode.rating ? AppTokens.accent : Colors.white70,
+                      color: _sortMode == LibrarySortMode.rating ? context.tokens.accent : context.tokens.textSecondary,
                     ),
                     const SizedBox(width: 8),
                     Text(s.sortRating),
@@ -529,7 +529,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     Icon(
                       _sortMode == LibrarySortMode.progress ? Icons.check_rounded : Icons.percent_rounded,
                       size: 18,
-                      color: _sortMode == LibrarySortMode.progress ? AppTokens.accent : Colors.white70,
+                      color: _sortMode == LibrarySortMode.progress ? context.tokens.accent : context.tokens.textSecondary,
                     ),
                     const SizedBox(width: 8),
                     Text(s.sortProgress),
@@ -543,7 +543,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     Icon(
                       _sortMode == LibrarySortMode.chapters ? Icons.check_rounded : Icons.numbers_rounded,
                       size: 18,
-                      color: _sortMode == LibrarySortMode.chapters ? AppTokens.accent : Colors.white70,
+                      color: _sortMode == LibrarySortMode.chapters ? context.tokens.accent : context.tokens.textSecondary,
                     ),
                     const SizedBox(width: 8),
                     Text(s.sortChapters),
@@ -560,7 +560,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
             tooltip: s.actions,
-            color: AppTokens.surfaceRaised,
+            color: context.tokens.surfaceRaised,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             onSelected: (action) {
               if (action == 'new_list') _showCreateListDialog(isRu);
@@ -574,7 +574,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                 value: 'new_list',
                 child: Row(
                   children: [
-                    const Icon(Icons.add_circle_outline_rounded, size: 18, color: AppTokens.accent),
+                    Icon(Icons.add_circle_outline_rounded, size: 18, color: context.tokens.accent),
                     const SizedBox(width: 8),
                     Text(s.newList),
                   ],
@@ -585,7 +585,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                 value: 'export',
                 child: Row(
                   children: [
-                    const Icon(Icons.backup_rounded, size: 18, color: AppTokens.accent),
+                    Icon(Icons.backup_rounded, size: 18, color: context.tokens.accent),
                     const SizedBox(width: 8),
                     Text(s.exportBackup),
                   ],
@@ -595,7 +595,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                 value: 'import',
                 child: Row(
                   children: [
-                    const Icon(Icons.restore_rounded, size: 18, color: AppTokens.accent),
+                    Icon(Icons.restore_rounded, size: 18, color: context.tokens.accent),
                     const SizedBox(width: 8),
                     Text(s.importBackup),
                   ],
@@ -654,13 +654,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           tabAlignment: TabAlignment.start,
           indicatorSize: TabBarIndicatorSize.tab,
           indicator: BoxDecoration(
-            color: AppTokens.accent.withValues(alpha: 0.3),
+            color: context.tokens.accent.withValues(alpha: 0.3),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppTokens.accent, width: 1),
+            border: Border.all(color: context.tokens.accent, width: 1),
           ),
           dividerColor: Colors.transparent,
-          labelColor: Colors.white,
-          unselectedLabelColor: AppTokens.textSecondary,
+          labelColor: context.tokens.textStrong,
+          unselectedLabelColor: context.tokens.textSecondary,
           labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -695,21 +695,21 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.bookmarks_outlined, size: 64, color: AppTokens.accent),
+                    Icon(Icons.bookmarks_outlined, size: 64, color: context.tokens.accent),
                     const SizedBox(height: 16),
                     Text(
                       s.emptyTitle,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: context.tokens.textStrong),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       s.emptySubtitle,
-                      style: const TextStyle(color: AppTokens.textSecondary, fontSize: 13),
+                      style: TextStyle(color: context.tokens.textSecondary, fontSize: 13),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
                     FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+                      style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
                       onPressed: () => context.go('/search'),
                       icon: const Icon(Icons.search_rounded),
                       label: Text(s.browseCatalog),
@@ -744,7 +744,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                           : (_onlyWithNew
                               ? s.emptyNewChapters
                               : s.emptyCategory),
-                      style: const TextStyle(color: AppTokens.textSecondary),
+                      style: TextStyle(color: context.tokens.textSecondary),
                     ),
                   ),
                 );
@@ -788,7 +788,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         label,
         style: TextStyle(
           fontSize: 12,
-          color: selected ? Colors.white : AppTokens.textPrimary,
+          color: selected ? context.tokens.onAccent : context.tokens.textPrimary,
           fontWeight: selected ? FontWeight.bold : FontWeight.normal,
         ),
       ),
@@ -799,12 +799,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           : Icon(
               icon,
               size: 15,
-              color: selected ? Colors.white : AppTokens.textSecondary,
+              color: selected ? context.tokens.onAccent : context.tokens.textSecondary,
             ),
-      selectedColor: AppTokens.accent.withValues(alpha: 0.8),
-      backgroundColor: AppTokens.surfaceRaised,
+      selectedColor: context.tokens.accent.withValues(alpha: 0.8),
+      backgroundColor: context.tokens.surfaceRaised,
       side: BorderSide(
-        color: selected ? AppTokens.accent : AppTokens.borderStrong,
+        color: selected ? context.tokens.accent : context.tokens.borderStrong,
       ),
       visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -820,8 +820,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
   ) {
     return Container(
       height: 46,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppTokens.border)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.tokens.border)),
       ),
       child: Row(
         children: [
@@ -880,6 +880,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     List<String> tags, {
     double fontSize = 9.5,
     int maxTags = 2,
+    Color? color,
   }) {
     final visible = tags.take(maxTags).toList();
     final extra = tags.length - visible.length;
@@ -892,7 +893,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: AppTokens.textSecondary,
+        color: color ?? context.tokens.textSecondary,
         fontSize: fontSize,
         fontWeight: FontWeight.w600,
       ),
@@ -955,7 +956,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(compactGrid ? 12 : 16),
                 side: BorderSide(
-                  color: isSelected ? AppTokens.accent : const Color(0xFF333333),
+                  color: isSelected ? context.tokens.accent : context.tokens.border,
                   width: isSelected ? 1.8 : 1,
                 ),
               ),
@@ -976,7 +977,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                       memCacheHeight: 460,
                       httpHeaders: const {'Referer': 'https://mangalib.org/'},
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(color: AppTokens.surfaceCard),
+                      placeholder: (_, __) => Container(color: context.tokens.surfaceCard),
                       errorWidget: (_, __, ___) => const Icon(Icons.broken_image_rounded, color: Colors.white38),
                     ),
                     // Gradient
@@ -1031,7 +1032,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                                 value: _calculateProgress(entry),
                                 minHeight: compactGrid ? 2.5 : 3.5,
                                 backgroundColor: const Color(0xFF333333),
-                                valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
+                                valueColor: AlwaysStoppedAnimation<Color>(context.tokens.accent),
                               ),
                             ),
                             SizedBox(height: compactGrid ? 2 : 3),
@@ -1042,7 +1043,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                                   child: Text(
                                     'Т.${entry.lastReadVolume ?? "1"} Гл.${entry.lastReadChapter}',
                                     style: TextStyle(
-                                      color: AppTokens.textPrimary,
+                                      color: context.tokens.onCover,
                                       fontSize: compactGrid ? 9 : 10,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -1054,7 +1055,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                                   Text(
                                     '${(_calculateProgress(entry) * 100).toInt()}%',
                                     style: TextStyle(
-                                      color: AppTokens.accent,
+                                      color: context.tokens.onCover,
                                       fontSize: compactGrid ? 8.5 : 9.5,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -1069,7 +1070,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: const Color(0xFFFFB74D),
+                                color: context.tokens.caution,
                                 fontSize: compactGrid ? 8.5 : 9.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1081,6 +1082,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                               tags,
                               fontSize: compactGrid ? 8.5 : 9.5,
                               maxTags: compactGrid ? 1 : 2,
+                              color: context.tokens.onCover,
                             ),
                           ],
                         ],
@@ -1101,8 +1103,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                         child: IconButton.filled(
                           onPressed: () => _startReadingEntry(entry),
                           style: IconButton.styleFrom(
-                            backgroundColor: AppTokens.accent,
-                            foregroundColor: Colors.white,
+                            backgroundColor: context.tokens.accent,
+                            foregroundColor: context.tokens.onAccent,
                             minimumSize: Size.square(compactGrid ? 26 : 34),
                             padding: EdgeInsets.zero,
                           ),
@@ -1202,7 +1204,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
             placeholder: (_, __) => Container(
               width: coverWidth,
               height: coverHeight,
-              color: AppTokens.surfaceRaised,
+              color: context.tokens.surfaceRaised,
             ),
           ),
         );
@@ -1211,7 +1213,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(
-              color: isSelected ? AppTokens.accent : AppTokens.border,
+              color: isSelected ? context.tokens.accent : context.tokens.border,
               width: isSelected ? 1.8 : 1,
             ),
           ),
@@ -1260,8 +1262,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     child: LinearProgressIndicator(
                       value: progressVal,
                       minHeight: compact ? 2 : 3,
-                      backgroundColor: AppTokens.border,
-                      valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
+                      backgroundColor: context.tokens.border,
+                      valueColor: AlwaysStoppedAnimation<Color>(context.tokens.accent),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1274,7 +1276,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: detailFontSize,
-                            color: AppTokens.textPrimary,
+                            color: context.tokens.textPrimary,
                           ),
                         ),
                       ),
@@ -1284,7 +1286,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                           '${entry.readChapters}/${entry.totalChapters}',
                           style: TextStyle(
                             fontSize: detailFontSize,
-                            color: AppTokens.textSecondary,
+                            color: context.tokens.textSecondary,
                           ),
                         ),
                       ],
@@ -1294,7 +1296,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                           '$progressPercent%',
                           style: TextStyle(
                             fontSize: detailFontSize,
-                            color: AppTokens.accent,
+                            color: context.tokens.accent,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -1310,7 +1312,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: detailFontSize,
-                      color: const Color(0xFFFFB74D),
+                      color: context.tokens.caution,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1338,8 +1340,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                   children: [
                     IconButton.filledTonal(
                       style: IconButton.styleFrom(
-                        backgroundColor: AppTokens.accent.withValues(alpha: 0.2),
-                        foregroundColor: AppTokens.textPrimary,
+                        backgroundColor: context.tokens.accent.withValues(alpha: 0.2),
+                        foregroundColor: context.tokens.textPrimary,
                       ),
                       icon: Icon(
                         Icons.play_arrow_rounded,
@@ -1491,13 +1493,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           vertical: compact ? 1 : 2,
         ),
         decoration: BoxDecoration(
-          color: AppTokens.accent,
+          color: context.tokens.accent,
           borderRadius: BorderRadius.circular(compact ? 6 : 8),
         ),
         child: Text(
           s.newChaptersShort('$count'),
           style: TextStyle(
-            color: Colors.white,
+            color: context.tokens.onAccent,
             fontSize: compact ? 8.5 : 9.5,
             fontWeight: FontWeight.bold,
           ),
@@ -1512,7 +1514,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
       height: 22,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: selected ? AppTokens.accent : Colors.black.withValues(alpha: 0.55),
+        color: selected ? context.tokens.accent : Colors.black.withValues(alpha: 0.55),
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: 1.4),
       ),
@@ -1584,10 +1586,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
       return showDialog<String>(
         context: context,
         builder: (ctx) => SimpleDialog(
-          backgroundColor: AppTokens.surfaceCard,
+          backgroundColor: context.tokens.surfaceCard,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-            side: const BorderSide(color: AppTokens.borderStrong),
+            side: BorderSide(color: context.tokens.borderStrong),
           ),
           title: Text(s.moveToList),
           children: _listTypeOptions
@@ -1604,9 +1606,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                       const SizedBox(width: AppTokens.spaceMd),
                       Text(
                         _listTypeLabel(option.key, s),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
-                          color: AppTokens.textPrimary,
+                          color: context.tokens.textPrimary,
                         ),
                       ),
                     ],
@@ -1619,7 +1621,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     }
     return showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF222222),
+      backgroundColor: context.tokens.surfaceRaised,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -1661,7 +1663,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceCard,
+        backgroundColor: context.tokens.surfaceCard,
         title: Text(title),
         content: Text(message),
         actions: [
@@ -1876,10 +1878,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     return PopupMenuButton<String>(
       tooltip: s.actions,
       icon: icon,
-      color: AppTokens.surfaceRaised,
+      color: context.tokens.surfaceRaised,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        side: const BorderSide(color: AppTokens.borderStrong),
+        side: BorderSide(color: context.tokens.borderStrong),
       ),
       onSelected: (action) => _handleDesktopEntryAction(entry, action, isRu),
       itemBuilder: (context) => [
@@ -1953,7 +1955,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF222222),
+      backgroundColor: context.tokens.surfaceRaised,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -1974,7 +1976,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
 
               // Open Details
               ListTile(
-                leading: const Icon(Icons.info_outline_rounded, color: AppTokens.textPrimary),
+                leading: Icon(Icons.info_outline_rounded, color: context.tokens.textPrimary),
                 title: Text(s.viewDetails),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -1984,7 +1986,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
 
               // Change Category Submenu
               ListTile(
-                leading: const Icon(Icons.swap_horiz_rounded, color: AppTokens.accent),
+                leading: Icon(Icons.swap_horiz_rounded, color: context.tokens.accent),
                 title: Text(s.changeCategory),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -2018,7 +2020,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     showDialog(
       context: context,
       builder: (ctx) => SimpleDialog(
-        backgroundColor: AppTokens.surfaceRaised,
+        backgroundColor: context.tokens.surfaceRaised,
         title: Text(s.selectCategory),
         children: [
           _buildCategoryOption(ctx, entry, 'reading', s.tabReading, Icons.auto_stories_rounded, const Color(0xFF64B5F6)),

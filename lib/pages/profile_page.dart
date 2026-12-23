@@ -125,7 +125,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF222222),
+          backgroundColor: context.tokens.surfaceRaised,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text(s.editProfile),
           content: SingleChildScrollView(
@@ -139,17 +139,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     labelText: s.usernameLabel,
                     prefixIcon: const Icon(Icons.person_outline_rounded),
                     filled: true,
-                    fillColor: AppTokens.surfaceRaised,
+                    fillColor: context.tokens.surfaceRaised,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(s.gender, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                Text(s.gender, style: TextStyle(fontSize: 12, color: context.tokens.textPrimary)),
                 const SizedBox(height: 6),
                 SegmentedButton<int>(
                   style: SegmentedButton.styleFrom(
-                    selectedBackgroundColor: AppTokens.accent,
-                    selectedForegroundColor: Colors.white,
+                    selectedBackgroundColor: context.tokens.accent,
+                    selectedForegroundColor: context.tokens.onAccent,
                   ),
                   segments: [
                     ButtonSegment(value: 0, label: Text(s.genderNone)),
@@ -167,7 +167,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     labelText: s.bioLabel,
                     alignLabelWithHint: true,
                     filled: true,
-                    fillColor: AppTokens.surfaceRaised,
+                    fillColor: context.tokens.surfaceRaised,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                 ),
@@ -180,7 +180,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               child: Text(s.cancel),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+              style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
               onPressed: () async {
                 final nav = Navigator.of(ctx);
                 final messenger = ScaffoldMessenger.of(context);
@@ -242,7 +242,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF222222),
+          backgroundColor: context.tokens.surfaceRaised,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text(s.privacySettings),
           content: Column(
@@ -253,10 +253,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               const SizedBox(height: 8),
               DropdownButtonFormField<int>(
                 initialValue: profileVis,
-                dropdownColor: AppTokens.surfaceRaised,
+                dropdownColor: context.tokens.surfaceRaised,
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: AppTokens.surfaceRaised,
+                  fillColor: context.tokens.surfaceRaised,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 items: [
@@ -273,10 +273,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               const SizedBox(height: 8),
               DropdownButtonFormField<int>(
                 initialValue: statsVis,
-                dropdownColor: AppTokens.surfaceRaised,
+                dropdownColor: context.tokens.surfaceRaised,
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: AppTokens.surfaceRaised,
+                  fillColor: context.tokens.surfaceRaised,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 items: [
@@ -296,7 +296,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               child: Text(s.cancel),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+              style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
               onPressed: () async {
                 final nav = Navigator.of(ctx);
                 final messenger = ScaffoldMessenger.of(context);
@@ -382,11 +382,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   top: 8,
                   child: Container(
                     padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: context.tokens.error, shape: BoxShape.circle),
                     constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                     child: Text(
                       '$_unreadNotifications',
-                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: context.tokens.onAccent, fontSize: 10, fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -426,14 +426,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppTokens.border),
+                side: BorderSide(color: context.tokens.border),
               ),
               child: ListTile(
-                leading: const Icon(Icons.bookmarks_rounded, color: AppTokens.accent),
+                leading: Icon(Icons.bookmarks_rounded, color: context.tokens.accent),
                 title: Text(s.bookmarks),
                 subtitle: Text(
                   s.bookmarksSubtitle,
-                  style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                  style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => context.push('/bookmarks'),
@@ -445,14 +445,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppTokens.border),
+                side: BorderSide(color: context.tokens.border),
               ),
               child: ListTile(
-                leading: const Icon(Icons.view_agenda_outlined, color: AppTokens.accent),
+                leading: Icon(Icons.view_agenda_outlined, color: context.tokens.accent),
                 title: Text(s.homeSections),
                 subtitle: Text(
                   s.homeSectionsSubtitle,
-                  style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                  style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => showHomeSectionsEditor(context),
@@ -465,14 +465,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppTokens.border),
+                side: BorderSide(color: context.tokens.border),
               ),
               child: ListTile(
                 leading: const Icon(Icons.link_rounded, color: Color(0xFF2E7D32)),
                 title: Text(s.importFromUrl),
                 subtitle: Text(
                   s.importFromUrlSubtitle,
-                  style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                  style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => _importMalFromUrl(isRu),
@@ -486,27 +486,27 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               Card(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: AppTokens.border),
+                  side: BorderSide(color: context.tokens.border),
                 ),
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.edit_outlined, color: AppTokens.accent),
+                      leading: Icon(Icons.edit_outlined, color: context.tokens.accent),
                       title: Text(s.editProfile),
                       subtitle: Text(
                         s.editProfileSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _showEditProfileDialog(context, isRu),
                     ),
                     const Divider(height: 1, indent: 56),
                     ListTile(
-                      leading: const Icon(Icons.privacy_tip_outlined, color: AppTokens.accent),
+                      leading: Icon(Icons.privacy_tip_outlined, color: context.tokens.accent),
                       title: Text(s.privacyTitle),
                       subtitle: Text(
                         s.privacySubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _showPrivacyDialog(context, isRu),
@@ -514,12 +514,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     const Divider(height: 1, indent: 56),
                     ListTile(
                       leading: _isSyncing
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppTokens.accent))
-                          : const Icon(Icons.sync_rounded, color: AppTokens.accent),
+                          ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.accent))
+                          : Icon(Icons.sync_rounded, color: context.tokens.accent),
                       title: Text(s.syncBookmarks),
                       subtitle: Text(
                         s.syncBookmarksSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: _isSyncing ? null : () => _syncMangaLibBookmarks(isRu),
@@ -542,7 +542,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       return Card(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppTokens.border),
+          side: BorderSide(color: context.tokens.border),
         ),
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -551,10 +551,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             children: [
               Row(
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 30,
-                    backgroundColor: Color(0xFF383838),
-                    child: Icon(Icons.person_outline_rounded, size: 36, color: AppTokens.accent),
+                    backgroundColor: context.tokens.borderStrong,
+                    child: Icon(Icons.person_outline_rounded, size: 36, color: context.tokens.accent),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -563,12 +563,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       children: [
                         Text(
                           s.guestMode,
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           s.guestSubtitle,
-                          style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                          style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                         ),
                       ],
                     ),
@@ -578,7 +578,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               const SizedBox(height: 16),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppTokens.accent,
+                  backgroundColor: context.tokens.accent,
                   minimumSize: const Size.fromHeight(44),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -602,7 +602,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppTokens.border),
+        side: BorderSide(color: context.tokens.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -614,8 +614,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  AppTokens.accent.withValues(alpha: 0.22),
-                  const Color(0xFF222222),
+                  context.tokens.accent.withValues(alpha: 0.22),
+                  context.tokens.surfaceBase,
                 ],
               ),
             ),
@@ -623,10 +623,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               children: [
                 CircleAvatar(
                   radius: 34,
-                  backgroundColor: const Color(0xFF383838),
+                  backgroundColor: context.tokens.borderStrong,
                   backgroundImage: avatarUrl.isNotEmpty ? CachedNetworkImageProvider(avatarUrl) : null,
                   child: avatarUrl.isEmpty
-                      ? const Icon(Icons.person, size: 38, color: AppTokens.accent)
+                      ? Icon(Icons.person, size: 38, color: context.tokens.accent)
                       : null,
                 ),
                 const SizedBox(width: 16),
@@ -636,12 +636,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     children: [
                       Text(
                         username,
-                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'ID: ${basicProfile.id}',
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       const SizedBox(height: 6),
                       Wrap(
@@ -683,10 +683,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           ...roles.map((r) => Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppTokens.accent.withValues(alpha: 0.3),
+                              color: context.tokens.accent.withValues(alpha: 0.3),
                               borderRadius: BorderRadius.circular(5),
                             ),
-                            child: Text(r, style: const TextStyle(fontSize: 10, color: Colors.white)),
+                            child: Text(r, style: TextStyle(fontSize: 10, color: context.tokens.textStrong)),
                           )),
                         ],
                       ),
@@ -701,7 +701,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Text(
                 bio,
-                style: const TextStyle(fontSize: 13, color: AppTokens.textPrimary, height: 1.3),
+                style: TextStyle(fontSize: 13, color: context.tokens.textPrimary, height: 1.3),
               ),
             ),
           const Divider(height: 1),
@@ -716,7 +716,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   label: Text(s.edit),
                 ),
                 TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                  style: TextButton.styleFrom(foregroundColor: context.tokens.error),
                   onPressed: () {
                     ref.read(cookiesProvider.notifier).setCookies('');
                     ref.read(currentUserProfileProvider.notifier).setProfile(null);
@@ -738,15 +738,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF2E2D24),
-            AppTokens.surfaceBase,
+            context.tokens.surfaceRaised,
+            context.tokens.surfaceBase,
           ],
         ),
-        border: Border.all(color: AppTokens.accent.withValues(alpha: 0.4), width: 1),
+        border: Border.all(color: context.tokens.accent.withValues(alpha: 0.4), width: 1),
       ),
       padding: const EdgeInsets.all(18),
       child: Row(
@@ -754,10 +754,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTokens.accent.withValues(alpha: 0.2),
+              color: context.tokens.accent.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.auto_awesome_rounded, color: AppTokens.accent, size: 28),
+            child: Icon(Icons.auto_awesome_rounded, color: context.tokens.accent, size: 28),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -766,12 +766,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               children: [
                 Text(
                   s.recapTitle,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: context.tokens.textStrong),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   s.recapSubtitle,
-                  style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                  style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                 ),
               ],
             ),
@@ -779,7 +779,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           const SizedBox(width: 8),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: AppTokens.accent,
+              backgroundColor: context.tokens.accent,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
@@ -799,7 +799,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           child: Card(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: AppTokens.border),
+              side: BorderSide(color: context.tokens.border),
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -817,7 +817,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     const SizedBox(height: 2),
                     Text(
                       s.historySubtitle,
-                      style: const TextStyle(fontSize: 10, color: AppTokens.textPrimary),
+                      style: TextStyle(fontSize: 10, color: context.tokens.textPrimary),
                     ),
                   ],
                 ),
@@ -830,7 +830,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           child: Card(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: AppTokens.border),
+              side: BorderSide(color: context.tokens.border),
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -848,7 +848,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     const SizedBox(height: 2),
                     Text(
                       s.awardsSubtitle,
-                      style: const TextStyle(fontSize: 10, color: AppTokens.textPrimary),
+                      style: TextStyle(fontSize: 10, color: context.tokens.textPrimary),
                     ),
                   ],
                 ),
@@ -861,7 +861,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           child: Card(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: AppTokens.border),
+              side: BorderSide(color: context.tokens.border),
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -879,7 +879,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     const SizedBox(height: 2),
                     Text(
                       s.statisticsSubtitle,
-                      style: const TextStyle(fontSize: 10, color: AppTokens.textPrimary),
+                      style: TextStyle(fontSize: 10, color: context.tokens.textPrimary),
                     ),
                   ],
                 ),
@@ -896,7 +896,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       padding: const EdgeInsets.only(bottom: 8, left: 4),
       child: Text(
         title,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTokens.accent),
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.tokens.accent),
       ),
     );
   }
@@ -962,7 +962,7 @@ Future<bool> showMalUrlImportDialog(BuildContext context, {required bool isRu}) 
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setDialogState) => AlertDialog(
-        backgroundColor: const Color(0xFF222222),
+        backgroundColor: context.tokens.surfaceRaised,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(s.importFromUrl),
         content: Column(
@@ -971,7 +971,7 @@ Future<bool> showMalUrlImportDialog(BuildContext context, {required bool isRu}) 
           children: [
             Text(
               s.importDialogDescription,
-              style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+              style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -987,17 +987,17 @@ Future<bool> showMalUrlImportDialog(BuildContext context, {required bool isRu}) 
                 errorMaxLines: 3,
                 prefixIcon: const Icon(Icons.link_rounded),
                 filled: true,
-                fillColor: AppTokens.surfaceRaised,
+                fillColor: context.tokens.surfaceRaised,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
             if (busy) ...[
               const SizedBox(height: 14),
-              const LinearProgressIndicator(minHeight: 3, color: AppTokens.accent),
+              LinearProgressIndicator(minHeight: 3, color: context.tokens.accent),
               const SizedBox(height: 6),
               Text(
                 s.importInProgress,
-                style: const TextStyle(fontSize: 11, color: AppTokens.accent),
+                style: TextStyle(fontSize: 11, color: context.tokens.accent),
               ),
             ],
           ],
@@ -1008,13 +1008,13 @@ Future<bool> showMalUrlImportDialog(BuildContext context, {required bool isRu}) 
             child: Text(s.cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+            style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
             onPressed: busy ? null : () => submit(setDialogState, dialogContext),
             child: busy
-                ? const SizedBox(
+                ? SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.onAccent),
                   )
                 : Text(s.importAction),
           ),

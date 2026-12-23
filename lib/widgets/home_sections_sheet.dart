@@ -13,10 +13,10 @@ Future<void> showHomeSectionsEditor(BuildContext context) {
     return showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: AppTokens.surfaceBase,
+        backgroundColor: context.tokens.surfaceBase,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusXl),
-          side: const BorderSide(color: AppTokens.border),
+          side: BorderSide(color: context.tokens.border),
         ),
         child: const SizedBox(
           width: 480,
@@ -29,7 +29,7 @@ Future<void> showHomeSectionsEditor(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppTokens.surfaceBase,
+    backgroundColor: context.tokens.surfaceBase,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.radiusXl)),
     ),
@@ -109,10 +109,10 @@ class _HomeSectionsEditor extends ConsumerWidget {
               Expanded(
                 child: Text(
                   home.sectionsTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: context.tokens.textStrong,
                   ),
                 ),
               ),
@@ -122,7 +122,7 @@ class _HomeSectionsEditor extends ConsumerWidget {
               ),
               IconButton(
                 tooltip: home.sectionsDone,
-                icon: const Icon(Icons.close_rounded, color: AppTokens.textPrimary),
+                icon: Icon(Icons.close_rounded, color: context.tokens.textPrimary),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -134,9 +134,9 @@ class _HomeSectionsEditor extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               home.sectionsHint,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppTokens.textSecondary,
+                color: context.tokens.textSecondary,
                 height: 1.35,
               ),
             ),
@@ -159,26 +159,26 @@ class _HomeSectionsEditor extends ConsumerWidget {
                 child: Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   decoration: BoxDecoration(
-                    color: AppTokens.surfaceRaised,
+                    color: context.tokens.surfaceRaised,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTokens.border),
+                    border: Border.all(color: context.tokens.border),
                   ),
                   child: Row(
                     children: [
                       ReorderableDragStartListener(
                         index: index,
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.fromLTRB(8, 14, 4, 14),
                           child: Icon(
                             Icons.drag_handle_rounded,
-                            color: AppTokens.textSecondary,
+                            color: context.tokens.textSecondary,
                           ),
                         ),
                       ),
                       Icon(
                         _iconFor(pref.section),
                         size: 18,
-                        color: pref.visible ? AppTokens.accent : AppTokens.textSecondary,
+                        color: pref.visible ? context.tokens.accent : context.tokens.textSecondary,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -190,7 +190,7 @@ class _HomeSectionsEditor extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: pref.visible ? Colors.white : AppTokens.textSecondary,
+                                color: pref.visible ? context.tokens.textStrong : context.tokens.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -198,9 +198,9 @@ class _HomeSectionsEditor extends ConsumerWidget {
                               subtitle,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
-                                color: AppTokens.textSecondary,
+                                color: context.tokens.textSecondary,
                               ),
                             ),
                           ],

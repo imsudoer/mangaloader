@@ -43,10 +43,10 @@ class ContinueReadingSection extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppTokens.accent.withValues(alpha: 0.2),
+                      color: context.tokens.accent.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.auto_stories_rounded, color: AppTokens.accent, size: 18),
+                    child: Icon(Icons.auto_stories_rounded, color: context.tokens.accent, size: 18),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -55,18 +55,18 @@ class ContinueReadingSection extends ConsumerWidget {
                       children: [
                         Text(
                           s.title,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: context.tokens.textStrong),
                         ),
                         Text(
                           s.subtitle,
-                          style: const TextStyle(color: AppTokens.textSecondary, fontSize: 11),
+                          style: TextStyle(color: context.tokens.textSecondary, fontSize: 11),
                         ),
                       ],
                     ),
                   ),
                   TextButton(
                     onPressed: () => context.go('/library'),
-                    child: Text(s.library, style: const TextStyle(fontSize: 12, color: AppTokens.accent)),
+                    child: Text(s.library, style: TextStyle(fontSize: 12, color: context.tokens.accent)),
                   ),
                 ],
               ),
@@ -91,7 +91,7 @@ class ContinueReadingSection extends ConsumerWidget {
                       clipBehavior: Clip.antiAlias,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
-                        side: const BorderSide(color: AppTokens.border, width: 1),
+                        side: BorderSide(color: context.tokens.border, width: 1),
                       ),
                       child: InkWell(
                         onTap: () async {
@@ -106,8 +106,8 @@ class ContinueReadingSection extends ConsumerWidget {
                               imageUrl: item.coverUrl,
                               httpHeaders: const {'Referer': 'https://mangalib.org/'},
                               fit: BoxFit.cover,
-                              placeholder: (_, __) => Container(color: AppTokens.surfaceCard),
-                              errorWidget: (_, __, ___) => const Icon(Icons.broken_image_rounded, color: Colors.white38),
+                              placeholder: (_, __) => Container(color: context.tokens.surfaceCard),
+                              errorWidget: (_, __, ___) => Icon(Icons.broken_image_rounded, color: context.tokens.textSecondary),
                             ),
                             // Gradient
                             Positioned.fill(
@@ -133,19 +133,19 @@ class ContinueReadingSection extends ConsumerWidget {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: AppTokens.surfaceBase.withValues(alpha: 0.85),
+                                    color: context.tokens.surfaceBase.withValues(alpha: 0.85),
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: AppTokens.accent.withValues(alpha: 0.5)),
+                                    border: Border.all(color: context.tokens.accent.withValues(alpha: 0.5)),
                                     boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.menu_book_rounded, size: 12, color: AppTokens.textPrimary),
+                                      Icon(Icons.menu_book_rounded, size: 12, color: context.tokens.textPrimary),
                                       const SizedBox(width: 3),
                                       Text(
                                         s.unread('${item.unreadCount}'),
-                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppTokens.textPrimary),
+                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: context.tokens.textPrimary),
                                       ),
                                     ],
                                   ),
@@ -161,8 +161,8 @@ class ContinueReadingSection extends ConsumerWidget {
                                   ref.invalidate(continueReadingProvider);
                                 },
                                 style: IconButton.styleFrom(
-                                  backgroundColor: AppTokens.accent,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: context.tokens.accent,
+                                  foregroundColor: context.tokens.onAccent,
                                   minimumSize: const Size(34, 34),
                                   padding: EdgeInsets.zero,
                                   elevation: 2,
@@ -199,7 +199,7 @@ class ContinueReadingSection extends ConsumerWidget {
                                       value: progress > 0 ? progress : 0.05,
                                       minHeight: 3.5,
                                       backgroundColor: const Color(0xFF333333),
-                                      valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
+                                      valueColor: AlwaysStoppedAnimation<Color>(context.tokens.accent),
                                     ),
                                   ),
                                   const SizedBox(height: 3),
@@ -211,7 +211,7 @@ class ContinueReadingSection extends ConsumerWidget {
                                           isRu
                                             ? 'Т.${item.lastReadVolume} Гл.${item.lastReadChapter}'
                                             : 'Vol.${item.lastReadVolume} Ch.${item.lastReadChapter}',
-                                          style: const TextStyle(color: AppTokens.textPrimary, fontSize: 10, fontWeight: FontWeight.bold),
+                                          style: TextStyle(color: context.tokens.textPrimary, fontSize: 10, fontWeight: FontWeight.bold),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -219,7 +219,7 @@ class ContinueReadingSection extends ConsumerWidget {
                                       if (progress > 0)
                                         Text(
                                           '${(progress * 100).toInt()}%',
-                                          style: const TextStyle(color: AppTokens.accent, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                          style: TextStyle(color: context.tokens.accent, fontSize: 9.5, fontWeight: FontWeight.bold),
                                         ),
                                     ],
                                   ),

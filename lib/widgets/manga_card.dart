@@ -181,7 +181,7 @@ class MangaCard extends ConsumerWidget {
         break;
       case ListType.dropped:
         icon = Icons.delete_outline_rounded;
-        color = Colors.redAccent;
+        color = context.tokens.error;
         tooltip = s.dropped;
         break;
       case ListType.onHold:
@@ -217,7 +217,7 @@ class MangaCard extends ConsumerWidget {
 
   /// Marks the tokens that matched the query; everything else keeps the normal
   /// title style, so a card without a query renders exactly as before.
-  TextSpan _titleSpan(String title) {
+  TextSpan _titleSpan(BuildContext context, String title) {
     final query = highlightQuery;
     final ranges = query == null ? const <(int, int)>[] : highlightRanges(title, query);
     if (ranges.isEmpty) return TextSpan(text: title, style: _titleStyle);
@@ -230,7 +230,7 @@ class MangaCard extends ConsumerWidget {
       }
       children.add(TextSpan(
         text: title.substring(start, end),
-        style: const TextStyle(color: AppTokens.warning),
+        style: TextStyle(color: context.tokens.warning),
       ));
       cursor = end;
     }
@@ -266,7 +266,7 @@ class MangaCard extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFF333333), width: 1),
+          side: BorderSide(color: context.tokens.border, width: 1),
         ),
         child: InkWell(
           onTap: onTap,
@@ -316,7 +316,7 @@ class MangaCard extends ConsumerWidget {
                     if (ratingNum > 0) ...[
                       Row(
                         children: [
-                          const Icon(Icons.star_rounded, size: 13, color: Colors.amberAccent),
+                          Icon(Icons.star_rounded, size: 13, color: context.tokens.caution),
                           const SizedBox(width: 3),
                           Text(
                             manga.ratingAverage,
@@ -331,7 +331,7 @@ class MangaCard extends ConsumerWidget {
                       const SizedBox(height: 3),
                     ],
                     Text.rich(
-                      _titleSpan(title),
+                      _titleSpan(context, title),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -355,11 +355,11 @@ class MangaCard extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.75),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppTokens.accent.withValues(alpha: 0.6), width: 0.8),
+                      border: Border.all(color: context.tokens.accent.withValues(alpha: 0.6), width: 0.8),
                     ),
                     child: Text(
                       manga.mangaType,
-                      style: const TextStyle(color: AppTokens.textPrimary, fontSize: 10.5, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: context.tokens.textPrimary, fontSize: 10.5, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),

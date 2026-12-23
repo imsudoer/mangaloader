@@ -33,7 +33,7 @@ class MangaCommentsModal extends ConsumerStatefulWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTokens.surfaceBase,
+      backgroundColor: context.tokens.surfaceBase,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -260,7 +260,7 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFF444444),
+                color: context.tokens.borderStrong,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -277,13 +277,13 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                     children: [
                       Text(
                         s.title,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                       ),
                       Text(
                         widget.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textSecondary),
                       ),
                     ],
                   ),
@@ -292,8 +292,8 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                 SegmentedButton<String>(
                   style: SegmentedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    selectedBackgroundColor: AppTokens.accent,
-                    selectedForegroundColor: Colors.white,
+                    selectedBackgroundColor: context.tokens.accent,
+                    selectedForegroundColor: context.tokens.onAccent,
                     textStyle: const TextStyle(fontSize: 12),
                   ),
                   segments: [
@@ -309,7 +309,7 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFF333333)),
+          Divider(height: 1, color: context.tokens.border),
 
           // Comments List
           Expanded(
@@ -331,16 +331,16 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.chat_bubble_outline_rounded, size: 48, color: Color(0xFF555555)),
+                          Icon(Icons.chat_bubble_outline_rounded, size: 48, color: context.tokens.textMuted),
                           const SizedBox(height: 12),
                           Text(
                             s.emptyTitle,
-                            style: const TextStyle(color: Color(0xFF888888), fontSize: 14),
+                            style: TextStyle(color: context.tokens.textSecondary, fontSize: 14),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             s.emptySubtitle,
-                            style: const TextStyle(color: Color(0xFF666666), fontSize: 12),
+                            style: TextStyle(color: context.tokens.textSecondary, fontSize: 12),
                           ),
                         ],
                       ),
@@ -385,15 +385,15 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
           if (_replyingTo != null)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              color: const Color(0xFF282828),
+              color: context.tokens.surfaceRaised,
               child: Row(
                 children: [
-                  const Icon(Icons.reply_rounded, size: 16, color: AppTokens.textPrimary),
+                  Icon(Icons.reply_rounded, size: 16, color: context.tokens.textPrimary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       s.replyingTo(_replyingTo!.username),
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                     ),
                   ),
                   IconButton(
@@ -408,9 +408,9 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
           // Input Bar
           Container(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            decoration: const BoxDecoration(
-              color: AppTokens.surfaceCard,
-              border: Border(top: BorderSide(color: Color(0xFF333333))),
+            decoration: BoxDecoration(
+              color: context.tokens.surfaceCard,
+              border: Border(top: BorderSide(color: context.tokens.border)),
             ),
             child: Row(
               children: [
@@ -425,7 +425,7 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                         ? s.replyHint(_replyingTo!.username)
                         : s.writeComment,
                       filled: true,
-                      fillColor: AppTokens.surfaceBase,
+                      fillColor: context.tokens.surfaceBase,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
@@ -437,12 +437,12 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   style: IconButton.styleFrom(
-                    backgroundColor: AppTokens.accent,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tokens.accent,
+                    foregroundColor: context.tokens.onAccent,
                   ),
                   onPressed: _isPosting ? null : () => _postComment(isRu),
                   icon: _isPosting
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.onAccent))
                     : const Icon(Icons.send_rounded, size: 18),
                 ),
               ],
@@ -469,12 +469,12 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
               // Avatar
               CircleAvatar(
                 radius: 18,
-                backgroundColor: AppTokens.borderStrong,
+                backgroundColor: context.tokens.borderStrong,
                 backgroundImage: comment.userAvatar.isNotEmpty ? CachedNetworkImageProvider(comment.userAvatar) : null,
                 child: comment.userAvatar.isEmpty
                   ? Text(
                       comment.username.isNotEmpty ? comment.username[0].toUpperCase() : '?',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: context.tokens.textPrimary, fontWeight: FontWeight.bold),
                     )
                   : null,
               ),
@@ -488,7 +488,7 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                       children: [
                         Text(
                           comment.username,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.tokens.textStrong),
                         ),
                         if (comment.postPage != null) ...[
                           const SizedBox(width: 6),
@@ -500,7 +500,7 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                             ),
                             child: Text(
                               s.page('${comment.postPage}'),
-                              style: const TextStyle(fontSize: 10, color: AppTokens.textSecondary),
+                              style: TextStyle(fontSize: 10, color: context.tokens.textSecondary),
                             ),
                           ),
                         ],
@@ -560,7 +560,7 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                                 Icon(
                                   isDisliked ? Icons.thumb_down_alt_rounded : Icons.thumb_down_alt_outlined,
                                   size: 15,
-                                  color: isDisliked ? Colors.redAccent : const Color(0xFFAAAAAA),
+                                  color: isDisliked ? context.tokens.error : const Color(0xFFAAAAAA),
                                 ),
                                 if (comment.votesDown > 0) ...[
                                   const SizedBox(width: 4),
@@ -568,7 +568,7 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                                     '${comment.votesDown}',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: isDisliked ? Colors.redAccent : const Color(0xFFAAAAAA),
+                                      color: isDisliked ? context.tokens.error : const Color(0xFFAAAAAA),
                                       fontWeight: isDisliked ? FontWeight.bold : FontWeight.normal,
                                     ),
                                   ),
@@ -625,7 +625,7 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF282828),
+        color: context.tokens.surfaceRaised,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -633,12 +633,12 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
         children: [
           CircleAvatar(
             radius: 14,
-            backgroundColor: AppTokens.borderStrong,
+            backgroundColor: context.tokens.borderStrong,
             backgroundImage: reply.userAvatar.isNotEmpty ? CachedNetworkImageProvider(reply.userAvatar) : null,
             child: reply.userAvatar.isEmpty
               ? Text(
                   reply.username.isNotEmpty ? reply.username[0].toUpperCase() : '?',
-                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: context.tokens.textPrimary, fontSize: 10, fontWeight: FontWeight.bold),
                 )
               : null,
           ),
@@ -652,7 +652,7 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                   children: [
                     Text(
                       reply.username,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.white),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: context.tokens.textStrong),
                     ),
                     Text(
                       _formatDate(reply.createdAt, isRu),
@@ -686,7 +686,7 @@ class _MangaCommentsModalState extends ConsumerState<MangaCommentsModal> {
                       child: Icon(
                         isDisliked ? Icons.thumb_down_alt_rounded : Icons.thumb_down_alt_outlined,
                         size: 14,
-                        color: isDisliked ? Colors.redAccent : const Color(0xFFAAAAAA),
+                        color: isDisliked ? context.tokens.error : const Color(0xFFAAAAAA),
                       ),
                     ),
                     if (reply.votesDown > 0) ...[

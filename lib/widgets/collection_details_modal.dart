@@ -22,7 +22,7 @@ class CollectionDetailsModal extends StatefulWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTokens.surfaceBase,
+      backgroundColor: context.tokens.surfaceBase,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -99,7 +99,7 @@ class _CollectionDetailsModalState extends State<CollectionDetailsModal> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFF444444),
+                color: context.tokens.borderStrong,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -113,9 +113,9 @@ class _CollectionDetailsModalState extends State<CollectionDetailsModal> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.error_outline_rounded, size: 40, color: Colors.redAccent),
+                    Icon(Icons.error_outline_rounded, size: 40, color: context.tokens.error),
                     const SizedBox(height: 12),
-                    Text(_errorMessage!, style: const TextStyle(color: AppTokens.textPrimary)),
+                    Text(_errorMessage!, style: TextStyle(color: context.tokens.textPrimary)),
                     const SizedBox(height: 12),
                     FilledButton.tonal(
                       onPressed: () {
@@ -142,7 +142,7 @@ class _CollectionDetailsModalState extends State<CollectionDetailsModal> {
                     children: [
                       Text(
                         _details?.name ?? widget.fallbackTitle,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                       ),
                       const SizedBox(height: 4),
                       Row(
@@ -160,22 +160,22 @@ class _CollectionDetailsModalState extends State<CollectionDetailsModal> {
                             const SizedBox(width: 6),
                             Text(
                               _details!.username,
-                              style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                              style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                             ),
                             const SizedBox(width: 12),
                           ],
-                          const Icon(Icons.menu_book_rounded, size: 14, color: Color(0xFF888888)),
+                          Icon(Icons.menu_book_rounded, size: 14, color: context.tokens.textSecondary),
                           const SizedBox(width: 4),
                           Text(
                             s.titles('${_details?.items.length ?? 0}'),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF888888)),
+                            style: TextStyle(fontSize: 12, color: context.tokens.textSecondary),
                           ),
                           const SizedBox(width: 12),
-                          const Icon(Icons.visibility_rounded, size: 14, color: Color(0xFF888888)),
+                          Icon(Icons.visibility_rounded, size: 14, color: context.tokens.textSecondary),
                           const SizedBox(width: 4),
                           Text(
                             '${_details?.views ?? 0}',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF888888)),
+                            style: TextStyle(fontSize: 12, color: context.tokens.textSecondary),
                           ),
                         ],
                       ),
@@ -190,18 +190,18 @@ class _CollectionDetailsModalState extends State<CollectionDetailsModal> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF282828),
+                  color: context.tokens.surfaceRaised,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   _details!.description,
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFFCCCCCC), height: 1.35),
+                  style: TextStyle(fontSize: 12.5, color: context.tokens.textPrimary, height: 1.35),
                 ),
               ),
             ],
 
             const SizedBox(height: 12),
-            const Divider(height: 1, color: Color(0xFF333333)),
+            Divider(height: 1, color: context.tokens.border),
             const SizedBox(height: 12),
 
             // Titles Grid
@@ -210,7 +210,7 @@ class _CollectionDetailsModalState extends State<CollectionDetailsModal> {
                 ? Center(
                     child: Text(
                       s.empty,
-                      style: const TextStyle(color: Color(0xFF888888)),
+                      style: TextStyle(color: context.tokens.textSecondary),
                     ),
                   )
                 : GridView.builder(

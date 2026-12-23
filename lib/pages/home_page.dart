@@ -131,10 +131,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                     child: Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: AppTokens.accent,
+                        color: context.tokens.accent,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.menu_book_rounded, color: Colors.white, size: 20),
+                      child: Icon(Icons.menu_book_rounded, color: context.tokens.onAccent, size: 20),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -295,7 +295,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           widgets.add(
             _buildMangaRailSection(
               icon: Icons.auto_awesome_rounded,
-              iconColor: Colors.amberAccent,
+              iconColor: context.tokens.caution,
               title: s.newReleases,
               subtitle: s.newReleasesSubtitle,
               items: data.newest,
@@ -344,19 +344,19 @@ class _HomePageState extends ConsumerState<HomePage> {
           Text(
             s.allSectionsHiddenTitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: context.tokens.textStrong),
           ),
           const SizedBox(height: 8),
           Text(
             s.allSectionsHiddenSubtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppTokens.textSecondary, fontSize: 13, height: 1.35),
+            style: TextStyle(color: context.tokens.textSecondary, fontSize: 13, height: 1.35),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: AppTokens.accent,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tokens.accent,
+              foregroundColor: context.tokens.onAccent,
             ),
             onPressed: () => showHomeSectionsEditor(context),
             icon: const Icon(Icons.tune_rounded, size: 18),
@@ -385,10 +385,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: Colors.greenAccent.withValues(alpha: 0.15),
+                        color: context.tokens.positive.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.trending_up_rounded, size: 20, color: Colors.greenAccent),
+                      child: Icon(Icons.trending_up_rounded, size: 20, color: context.tokens.positive),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -397,11 +397,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                         children: [
                           Text(
                             s.topViews,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                           ),
                           Text(
                             s.topViewsSubtitle,
-                            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+                            style: TextStyle(fontSize: 12, color: context.tokens.textSecondary),
                           ),
                         ],
                       ),
@@ -413,9 +413,9 @@ class _HomePageState extends ConsumerState<HomePage> {
               // Period Switcher Chips
               Container(
                 decoration: BoxDecoration(
-                  color: AppTokens.surfaceRaised,
+                  color: context.tokens.surfaceRaised,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppTokens.borderStrong),
+                  border: Border.all(color: context.tokens.borderStrong),
                 ),
                 padding: const EdgeInsets.all(2),
                 child: Row(
@@ -454,7 +454,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: isActive ? AppTokens.accent : Colors.transparent,
+          color: isActive ? context.tokens.accent : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
@@ -462,7 +462,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-            color: isActive ? Colors.white : AppTokens.textSecondary,
+            color: isActive ? context.tokens.onAccent : context.tokens.textSecondary,
           ),
         ),
       ),
@@ -501,11 +501,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                       ),
                       Text(
                         subtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textSecondary),
                       ),
                     ],
                   ),
@@ -516,7 +516,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           if (onSeeAll != null)
             TextButton(
               onPressed: onSeeAll,
-              child: Text(s.seeAll, style: const TextStyle(color: AppTokens.textPrimary)),
+              child: Text(s.seeAll, style: TextStyle(color: context.tokens.textPrimary)),
             ),
         ],
       ),
@@ -587,7 +587,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceRaised,
+        backgroundColor: context.tokens.surfaceRaised,
         title: Text(s.pasteLink),
         content: TextField(
           decoration: const InputDecoration(hintText: 'https://mangalib.me/...'),
@@ -620,13 +620,13 @@ class _HomePageState extends ConsumerState<HomePage> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppTokens.accent.withValues(alpha: 0.22),
-              AppTokens.surfaceRaised,
+              context.tokens.accent.withValues(alpha: 0.22),
+              context.tokens.surfaceRaised,
             ],
           ),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppTokens.accent.withValues(alpha: 0.45),
+            color: context.tokens.accent.withValues(alpha: 0.45),
             width: 1.2,
           ),
           boxShadow: const [
@@ -638,14 +638,14 @@ class _HomePageState extends ConsumerState<HomePage> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppTokens.accent.withValues(alpha: 0.25),
+                color: context.tokens.accent.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: AppTokens.accent.withValues(alpha: 0.5),
+                  color: context.tokens.accent.withValues(alpha: 0.5),
                   width: 1,
                 ),
               ),
-              child: const Icon(Icons.system_update_rounded, color: AppTokens.textPrimary, size: 22),
+              child: Icon(Icons.system_update_rounded, color: context.tokens.textPrimary, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -659,17 +659,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                     children: [
                       Text(
                         s.newUpdate,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.tokens.textStrong),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                         decoration: BoxDecoration(
-                          color: AppTokens.accent,
+                          color: context.tokens.accent,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           update.tagName.startsWith('v') ? update.tagName : 'v${update.tagName}',
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: context.tokens.onAccent),
                         ),
                       ),
                     ],
@@ -677,15 +677,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                   const SizedBox(height: 2),
                   Text(
                     s.newUpdateSubtitle,
-                    style: const TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+                    style: TextStyle(fontSize: 11.5, color: context.tokens.textSecondary),
                   ),
                 ],
               ),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTokens.accent,
-                foregroundColor: Colors.white,
+                backgroundColor: context.tokens.accent,
+                foregroundColor: context.tokens.onAccent,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 minimumSize: Size.zero,
@@ -696,7 +696,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
             const SizedBox(width: 4),
             IconButton(
-              icon: const Icon(Icons.close_rounded, size: 18, color: Colors.white54),
+              icon: Icon(Icons.close_rounded, size: 18, color: context.tokens.textSecondary),
               tooltip: s.dismiss,
               onPressed: () => setState(() => _dismissedUpdate = true),
             ),

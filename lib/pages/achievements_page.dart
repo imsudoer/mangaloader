@@ -122,11 +122,11 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.filter_alt_off_rounded, size: 40, color: AppTokens.textSecondary),
+                          Icon(Icons.filter_alt_off_rounded, size: 40, color: context.tokens.textSecondary),
                           const SizedBox(height: 10),
                           Text(
                             isRu ? 'Здесь пока пусто' : 'Nothing here yet',
-                            style: const TextStyle(color: AppTokens.textSecondary, fontSize: 14),
+                            style: TextStyle(color: context.tokens.textSecondary, fontSize: 14),
                           ),
                         ],
                       ),
@@ -165,12 +165,12 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.emoji_events_outlined, size: 44, color: AppTokens.textSecondary),
+                Icon(Icons.emoji_events_outlined, size: 44, color: context.tokens.textSecondary),
                 const SizedBox(height: 12),
                 Text(
                   isRu ? 'Не удалось загрузить достижения' : 'Could not load achievements',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppTokens.textSecondary),
+                  style: TextStyle(color: context.tokens.textSecondary),
                 ),
                 const SizedBox(height: 12),
                 FilledButton.tonal(
@@ -194,13 +194,13 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF232320), Color(0xFF171717)],
+        gradient: LinearGradient(
+          colors: [context.tokens.surfaceCard, context.tokens.surfaceDeep],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTokens.borderStrong),
+        border: Border.all(color: context.tokens.borderStrong),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,8 +219,8 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                       child: CircularProgressIndicator(
                         value: overview.levelProgress,
                         strokeWidth: 5,
-                        backgroundColor: AppTokens.border,
-                        valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
+                        backgroundColor: context.tokens.border,
+                        valueColor: AlwaysStoppedAnimation<Color>(context.tokens.accent),
                       ),
                     ),
                     Column(
@@ -228,12 +228,12 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                       children: [
                         Text(
                           '${overview.level}',
-                          style: const TextStyle(fontSize: 26, height: 1, fontWeight: FontWeight.w900, color: Colors.white),
+                          style: TextStyle(fontSize: 26, height: 1, fontWeight: FontWeight.w900, color: context.tokens.textStrong),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           s.levelLabel.toUpperCase(),
-                          style: const TextStyle(fontSize: 7.5, letterSpacing: 1, color: AppTokens.textSecondary),
+                          style: TextStyle(fontSize: 7.5, letterSpacing: 1, color: context.tokens.textSecondary),
                         ),
                       ],
                     ),
@@ -249,13 +249,13 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                       Localizations.localeOf(context).languageCode == 'ru'
                           ? overview.levelTitleRu
                           : overview.levelTitleEn,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                     ),
                     const SizedBox(height: 3),
                     Text(
                     '${overview.totalXp} XP · ${overview.nextLevelXp - overview.totalXp} '
                     '${Localizations.localeOf(context).languageCode == 'ru' ? 'XP до ${overview.level + 1} ур.' : 'XP to lvl ${overview.level + 1}'}',
-                    style: const TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+                    style: TextStyle(fontSize: 11.5, color: context.tokens.textSecondary),
                   ),
                     const SizedBox(height: 10),
                     ClipRRect(
@@ -263,8 +263,8 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                       child: LinearProgressIndicator(
                         value: overview.levelProgress,
                         minHeight: 6,
-                        backgroundColor: AppTokens.border,
-                        valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
+                        backgroundColor: context.tokens.border,
+                        valueColor: AlwaysStoppedAnimation<Color>(context.tokens.accent),
                       ),
                     ),
                   ],
@@ -309,26 +309,26 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
+        color: context.tokens.hoverSubtle,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTokens.border),
+        border: Border.all(color: context.tokens.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 14, color: AppTokens.accent),
+          Icon(icon, size: 14, color: context.tokens.accent),
           const SizedBox(height: 5),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w900),
+            style: TextStyle(color: context.tokens.textStrong, fontSize: 13.5, fontWeight: FontWeight.w900),
           ),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppTokens.textSecondary, fontSize: 8.5),
+            style: TextStyle(color: context.tokens.textSecondary, fontSize: 8.5),
           ),
         ],
       ),
@@ -343,9 +343,9 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
       child: Container(
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: AppTokens.surfaceCard,
+          color: context.tokens.surfaceCard,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTokens.accent.withValues(alpha: 0.35)),
+          border: Border.all(color: context.tokens.accent.withValues(alpha: 0.35)),
         ),
         child: Row(
           children: [
@@ -353,10 +353,10 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: AppTokens.accent.withValues(alpha: 0.14),
+                color: context.tokens.accent.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(nearest.icon, size: 20, color: AppTokens.accent),
+              child: Icon(nearest.icon, size: 20, color: context.tokens.accent),
             ),
             const SizedBox(width: 11),
             Expanded(
@@ -365,7 +365,7 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                 children: [
                   Text(
                     s.nearestTitle.toUpperCase(),
-                    style: const TextStyle(fontSize: 8.5, letterSpacing: 1, color: AppTokens.textSecondary, fontWeight: FontWeight.w800),
+                    style: TextStyle(fontSize: 8.5, letterSpacing: 1, color: context.tokens.textSecondary, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -374,7 +374,7 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                         : (isRu ? nearest.titleRu : nearest.titleEn),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: context.tokens.textStrong, fontSize: 13.5, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 5),
                   ClipRRect(
@@ -382,8 +382,8 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                     child: LinearProgressIndicator(
                       value: nearest.progressRatio,
                       minHeight: 4,
-                      backgroundColor: AppTokens.border,
-                      valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
+                      backgroundColor: context.tokens.border,
+                      valueColor: AlwaysStoppedAnimation<Color>(context.tokens.accent),
                     ),
                   ),
                 ],
@@ -392,7 +392,7 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
             const SizedBox(width: 10),
             Text(
               s.remaining('$remaining'),
-              style: const TextStyle(fontSize: 10.5, color: AppTokens.textSecondary),
+              style: TextStyle(fontSize: 10.5, color: context.tokens.textSecondary),
             ),
           ],
         ),
@@ -439,21 +439,21 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
               duration: const Duration(milliseconds: 170),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: selected ? AppTokens.accent.withValues(alpha: 0.18) : AppTokens.surfaceRaised,
+                color: selected ? context.tokens.accent.withValues(alpha: 0.18) : context.tokens.surfaceRaised,
                 borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: selected ? AppTokens.accent : AppTokens.borderStrong),
+                border: Border.all(color: selected ? context.tokens.accent : context.tokens.borderStrong),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icons[key], size: 13, color: selected ? AppTokens.accent : AppTokens.textSecondary),
+                  Icon(icons[key], size: 13, color: selected ? context.tokens.accent : context.tokens.textSecondary),
                   const SizedBox(width: 5),
                   Text(
                     labels[key] ?? key,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                      color: selected ? Colors.white : AppTokens.textPrimary,
+                      color: selected ? context.tokens.onAccent : context.tokens.textPrimary,
                     ),
                   ),
                   const SizedBox(width: 5),
@@ -461,7 +461,7 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                     '${counts[key] ?? 0}',
                     style: TextStyle(
                       fontSize: 9.5,
-                      color: selected ? AppTokens.accent : AppTokens.textSecondary,
+                      color: selected ? context.tokens.accent : context.tokens.textSecondary,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -493,10 +493,10 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                 padding: const EdgeInsets.symmetric(vertical: 7),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _filter == _filters[i] ? Colors.white.withValues(alpha: 0.08) : Colors.transparent,
+                  color: _filter == _filters[i] ? context.tokens.hover : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: _filter == _filters[i] ? AppTokens.borderStrong : AppTokens.border,
+                    color: _filter == _filters[i] ? context.tokens.borderStrong : context.tokens.border,
                   ),
                 ),
                 child: Text(
@@ -506,7 +506,7 @@ class _AchievementsPageState extends ConsumerState<AchievementsPage> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: _filter == _filters[i] ? FontWeight.bold : FontWeight.w500,
-                    color: _filter == _filters[i] ? Colors.white : AppTokens.textSecondary,
+                    color: _filter == _filters[i] ? context.tokens.textStrong : context.tokens.textSecondary,
                   ),
                 ),
               ),

@@ -226,7 +226,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           IconButton(
             icon: Icon(
               _localOnly ? Icons.offline_pin_rounded : Icons.offline_pin_outlined,
-              color: _localOnly ? AppTokens.accent : null,
+              color: _localOnly ? context.tokens.accent : null,
             ),
             tooltip: _localOnly ? s.searchOnlineCatalog : s.searchSavedOnly,
             onPressed: () => _toggleLocalOnly(!_localOnly),
@@ -245,8 +245,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             child: SegmentedButton<int>(
               style: SegmentedButton.styleFrom(
-                selectedBackgroundColor: AppTokens.accent,
-                selectedForegroundColor: Colors.white,
+                selectedBackgroundColor: context.tokens.accent,
+                selectedForegroundColor: context.tokens.onAccent,
                 visualDensity: VisualDensity.compact,
                 textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
               ),
@@ -301,7 +301,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           : null,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         filled: true,
-                        fillColor: AppTokens.surfaceRaised,
+                        fillColor: context.tokens.surfaceRaised,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       ),
                       onSubmitted: (val) {
@@ -324,18 +324,18 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 Badge(
                   isLabelVisible: activeCount > 0,
                   label: Text('$activeCount', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                  backgroundColor: AppTokens.accent,
-                  textColor: Colors.white,
+                  backgroundColor: context.tokens.accent,
+                  textColor: context.tokens.onAccent,
                   child: IconButton.filledTonal(
                     style: IconButton.styleFrom(
                       backgroundColor: activeCount > 0
-                        ? AppTokens.accent.withValues(alpha: 0.3)
-                        : AppTokens.surfaceRaised,
-                      foregroundColor: activeCount > 0 ? Colors.white : AppTokens.textPrimary,
+                        ? context.tokens.accent.withValues(alpha: 0.3)
+                        : context.tokens.surfaceRaised,
+                      foregroundColor: activeCount > 0 ? context.tokens.textStrong : context.tokens.textPrimary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                         side: BorderSide(
-                          color: activeCount > 0 ? AppTokens.accent : AppTokens.borderStrong,
+                          color: activeCount > 0 ? context.tokens.accent : context.tokens.borderStrong,
                         ),
                       ),
                       padding: const EdgeInsets.all(12),
@@ -363,16 +363,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(right: 6),
-                      child: Icon(Icons.history_rounded, size: 16, color: AppTokens.accent),
+                      child: Icon(Icons.history_rounded, size: 16, color: context.tokens.accent),
                     ),
                     ...history.map((h) => Container(
                       margin: const EdgeInsets.only(right: 6),
                       child: InputChip(
-                        label: Text(h, style: const TextStyle(fontSize: 11, color: AppTokens.textPrimary)),
-                        backgroundColor: AppTokens.surfaceRaised,
-                        side: const BorderSide(color: Color(0xFF383838)),
+                        label: Text(h, style: TextStyle(fontSize: 11, color: context.tokens.textPrimary)),
+                        backgroundColor: context.tokens.surfaceRaised,
+                        side: BorderSide(color: context.tokens.borderStrong),
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
@@ -382,11 +382,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           setState(() {});
                         },
                         onDeleted: () => ref.read(searchHistoryProvider.notifier).removeQuery(h),
-                        deleteIconColor: AppTokens.textSecondary,
+                        deleteIconColor: context.tokens.textSecondary,
                       ),
                     )),
                     IconButton(
-                      icon: const Icon(Icons.delete_sweep_rounded, size: 16, color: AppTokens.textSecondary),
+                      icon: Icon(Icons.delete_sweep_rounded, size: 16, color: context.tokens.textSecondary),
                       tooltip: s.clearHistory,
                       onPressed: () => ref.read(searchHistoryProvider.notifier).clearAll(),
                     ),
@@ -412,20 +412,20 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       avatar: Icon(
                         Icons.offline_pin_rounded,
                         size: 15,
-                        color: _localOnly ? Colors.white : AppTokens.accent,
+                        color: _localOnly ? context.tokens.onAccent : context.tokens.accent,
                       ),
                       label: Text(
                         s.offlineSearch,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: _localOnly ? FontWeight.bold : FontWeight.normal,
-                          color: _localOnly ? Colors.white : AppTokens.textPrimary,
+                          color: _localOnly ? context.tokens.onAccent : context.tokens.textPrimary,
                         ),
                       ),
-                      selectedColor: AppTokens.accent,
-                      backgroundColor: AppTokens.surfaceRaised,
+                      selectedColor: context.tokens.accent,
+                      backgroundColor: context.tokens.surfaceRaised,
                       side: BorderSide(
-                        color: _localOnly ? AppTokens.accent : AppTokens.borderStrong,
+                        color: _localOnly ? context.tokens.accent : context.tokens.borderStrong,
                       ),
                       visualDensity: VisualDensity.compact,
                       onSelected: _toggleLocalOnly,
@@ -436,7 +436,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     initialValue: filter.sortBy,
                     tooltip: s.sort,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    color: AppTokens.surfaceRaised,
+                    color: context.tokens.surfaceRaised,
                     onSelected: (val) {
                       ref.read(searchProvider.notifier).updateFilter(filter.copyWith(sortBy: val));
                     },
@@ -449,13 +449,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                             Icon(
                               isSel ? Icons.check_circle_rounded : Icons.circle_outlined,
                               size: 16,
-                              color: isSel ? AppTokens.accent : AppTokens.textSecondary,
+                              color: isSel ? context.tokens.accent : context.tokens.textSecondary,
                             ),
                             const SizedBox(width: 8),
                             Text(
                               _sortLabel(id, s),
                               style: TextStyle(
-                                color: isSel ? Colors.white : AppTokens.textPrimary,
+                                color: isSel ? context.tokens.textStrong : context.tokens.textPrimary,
                                 fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
                               ),
                             ),
@@ -466,20 +466,20 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: AppTokens.border,
+                        color: context.tokens.border,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppTokens.accent.withValues(alpha: 0.6)),
+                        border: Border.all(color: context.tokens.accent.withValues(alpha: 0.6)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.sort_rounded, size: 16, color: AppTokens.textPrimary),
+                          Icon(Icons.sort_rounded, size: 16, color: context.tokens.textPrimary),
                           const SizedBox(width: 6),
                           Text(
                             _sortLabel(filter.sortBy, s),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                           ),
-                          const Icon(Icons.arrow_drop_down_rounded, size: 18, color: AppTokens.textPrimary),
+                          Icon(Icons.arrow_drop_down_rounded, size: 18, color: context.tokens.textPrimary),
                         ],
                       ),
                     ),
@@ -494,15 +494,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       child: ChoiceChip(
                         label: Text(_typeLabel(tid, s)),
                         selected: isSelected,
-                        selectedColor: AppTokens.accent,
-                        backgroundColor: AppTokens.surfaceRaised,
+                        selectedColor: context.tokens.accent,
+                        backgroundColor: context.tokens.surfaceRaised,
                         labelStyle: TextStyle(
                           fontSize: 12,
-                          color: isSelected ? Colors.white : AppTokens.textPrimary,
+                          color: isSelected ? context.tokens.onAccent : context.tokens.textPrimary,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
                         side: BorderSide(
-                          color: isSelected ? AppTokens.accent : AppTokens.borderStrong,
+                          color: isSelected ? context.tokens.accent : context.tokens.borderStrong,
                         ),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -521,7 +521,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     );
                   }),
 
-                  const VerticalDivider(width: 12, indent: 6, endIndent: 6, color: AppTokens.borderStrong),
+                  VerticalDivider(width: 12, indent: 6, endIndent: 6, color: context.tokens.borderStrong),
 
                   // Quick Status Chips
                   ..._statusOptions.map((sid) {
@@ -531,15 +531,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       child: ChoiceChip(
                         label: Text(_statusLabel(sid, s)),
                         selected: isSelected,
-                        selectedColor: AppTokens.accent,
-                        backgroundColor: AppTokens.surfaceRaised,
+                        selectedColor: context.tokens.accent,
+                        backgroundColor: context.tokens.surfaceRaised,
                         labelStyle: TextStyle(
                           fontSize: 12,
-                          color: isSelected ? Colors.white : AppTokens.textPrimary,
+                          color: isSelected ? context.tokens.onAccent : context.tokens.textPrimary,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
                         side: BorderSide(
-                          color: isSelected ? AppTokens.accent : AppTokens.borderStrong,
+                          color: isSelected ? context.tokens.accent : context.tokens.borderStrong,
                         ),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -575,7 +575,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.search_off_rounded, size: 56, color: AppTokens.accent),
+                          Icon(Icons.search_off_rounded, size: 56, color: context.tokens.accent),
                           const SizedBox(height: 16),
                           Text(
                             s.emptyTitle,
@@ -584,7 +584,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           const SizedBox(height: 8),
                           Text(
                             s.emptySubtitle,
-                            style: const TextStyle(color: AppTokens.textSecondary, fontSize: 13),
+                            style: TextStyle(color: context.tokens.textSecondary, fontSize: 13),
                             textAlign: TextAlign.center,
                           ),
                           if (activeCount > 0) ...[
@@ -682,7 +682,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.error_outline_rounded, size: 48, color: Colors.grey),
+                      Icon(Icons.error_outline_rounded, size: 48, color: context.tokens.error),
                       const SizedBox(height: 12),
                       Text(s.loadingError('$err'), textAlign: TextAlign.center),
                       const SizedBox(height: 16),
@@ -709,7 +709,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.error_outline_rounded, size: 48, color: Colors.grey),
+                            Icon(Icons.error_outline_rounded, size: 48, color: context.tokens.error),
                             const SizedBox(height: 12),
                             Text(s.collectionsError('$_collectionsError'), textAlign: TextAlign.center),
                             const SizedBox(height: 16),
@@ -726,7 +726,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     ? Center(
                         child: Text(
                           s.noCollections,
-                          style: const TextStyle(color: Color(0xFF888888)),
+                          style: TextStyle(color: context.tokens.textSecondary),
                         ),
                       )
                     : RefreshIndicator(
@@ -762,7 +762,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceRaised,
+        backgroundColor: context.tokens.surfaceRaised,
         title: Text(s.pasteLink),
         content: TextField(
           decoration: const InputDecoration(hintText: 'https://mangalib.me/...'),
@@ -800,11 +800,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => Dialog(
-          backgroundColor: AppTokens.surfaceBase,
+          backgroundColor: context.tokens.surfaceBase,
           insetPadding: const EdgeInsets.all(24),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTokens.radiusXl),
-            side: const BorderSide(color: AppTokens.borderStrong),
+            side: BorderSide(color: context.tokens.borderStrong),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760, maxHeight: 780),
@@ -818,7 +818,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTokens.surfaceBase,
+      backgroundColor: context.tokens.surfaceBase,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -920,7 +920,7 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppTokens.accent,
+                  color: context.tokens.accent,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -932,7 +932,7 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
                 children: [
                   Text(
                     s.advancedFiltersTitle,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                   ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -947,10 +947,10 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
                           tooltip: MaterialLocalizations.of(context)
                               .closeButtonTooltip,
                           visualDensity: VisualDensity.compact,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
                             size: 18,
-                            color: AppTokens.textSecondary,
+                            color: context.tokens.textSecondary,
                           ),
                           onPressed: () => Navigator.of(context).pop(),
                         ),
@@ -959,7 +959,7 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: context.tokens.border),
 
             // Content List
             Expanded(
@@ -1064,7 +1064,7 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                               filled: true,
-                              fillColor: AppTokens.surfaceRaised,
+                              fillColor: context.tokens.surfaceRaised,
                             ),
                             onChanged: (v) => setState(() => _genreSearch = v),
                           ),
@@ -1101,7 +1101,7 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                               filled: true,
-                              fillColor: AppTokens.surfaceRaised,
+                              fillColor: context.tokens.surfaceRaised,
                             ),
                             onChanged: (v) => setState(() => _tagSearch = v),
                           ),
@@ -1115,7 +1115,7 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
                       );
                     },
                     loading: () => const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
-                    error: (e, _) => Text('Ошибка загрузки фильтров: $e', style: const TextStyle(color: Colors.redAccent)),
+                    error: (e, _) => Text('Ошибка загрузки фильтров: $e', style: TextStyle(color: context.tokens.error)),
                   ),
                 ],
               ),
@@ -1127,8 +1127,8 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppTokens.accent,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tokens.accent,
+                    foregroundColor: context.tokens.onAccent,
                     minimumSize: const Size.fromHeight(46),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -1166,7 +1166,7 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         title,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTokens.textPrimary),
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.tokens.textPrimary),
       ),
     );
   }
@@ -1176,15 +1176,15 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
-      selectedColor: AppTokens.accent,
-      backgroundColor: AppTokens.surfaceRaised,
+      selectedColor: context.tokens.accent,
+      backgroundColor: context.tokens.surfaceRaised,
       labelStyle: TextStyle(
         fontSize: 12,
-        color: isSelected ? Colors.white : AppTokens.textPrimary,
+        color: isSelected ? context.tokens.onAccent : context.tokens.textPrimary,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
       side: BorderSide(
-        color: isSelected ? AppTokens.accent : AppTokens.borderStrong,
+        color: isSelected ? context.tokens.accent : context.tokens.borderStrong,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       showCheckmark: false,
@@ -1196,15 +1196,15 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
     return FilterChip(
       label: Text(label),
       selected: isSelected,
-      selectedColor: AppTokens.accent,
-      backgroundColor: AppTokens.surfaceRaised,
+      selectedColor: context.tokens.accent,
+      backgroundColor: context.tokens.surfaceRaised,
       labelStyle: TextStyle(
         fontSize: 11,
-        color: isSelected ? Colors.white : AppTokens.textPrimary,
+        color: isSelected ? context.tokens.onAccent : context.tokens.textPrimary,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
       side: BorderSide(
-        color: isSelected ? AppTokens.accent : AppTokens.borderStrong,
+        color: isSelected ? context.tokens.accent : context.tokens.borderStrong,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       showCheckmark: false,
@@ -1219,15 +1219,15 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
         style: TextStyle(
           fontSize: 11,
           decoration: isExcluded ? TextDecoration.lineThrough : null,
-          color: isExcluded ? Colors.redAccent : AppTokens.textPrimary,
+          color: isExcluded ? context.tokens.error : context.tokens.textPrimary,
           fontWeight: isExcluded ? FontWeight.bold : FontWeight.normal,
         ),
       ),
       selected: isExcluded,
-      selectedColor: Colors.red.shade900.withValues(alpha: 0.35),
-      backgroundColor: AppTokens.surfaceRaised,
+      selectedColor: context.tokens.error.withValues(alpha: 0.2),
+      backgroundColor: context.tokens.surfaceRaised,
       side: BorderSide(
-        color: isExcluded ? Colors.redAccent : AppTokens.borderStrong,
+        color: isExcluded ? context.tokens.error : context.tokens.borderStrong,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       showCheckmark: false,

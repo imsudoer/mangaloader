@@ -58,39 +58,39 @@ class ErrorPlaceholder extends StatelessWidget {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: AppTokens.accent.withValues(alpha: 0.12),
+                  color: context.tokens.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: AppTokens.accent.withValues(alpha: 0.30),
+                    color: context.tokens.accent.withValues(alpha: 0.30),
                   ),
                 ),
-                child: Icon(icon, size: 30, color: AppTokens.accent),
+                child: Icon(icon, size: 30, color: context.tokens.accent),
               ),
               const SizedBox(height: 18),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: context.tokens.textStrong,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   height: 1.5,
-                  color: AppTokens.textSecondary,
+                  color: context.tokens.textSecondary,
                 ),
               ),
               if (hasLog && copyLabel.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTokens.textSecondary,
+                    foregroundColor: context.tokens.textSecondary,
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -114,8 +114,8 @@ class ErrorPlaceholder extends StatelessWidget {
                     if (onRetry != null)
                       FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppTokens.accent,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.tokens.accent,
+                          foregroundColor: context.tokens.onAccent,
                           minimumSize: const Size(0, 42),
                           padding: const EdgeInsets.symmetric(horizontal: 18),
                           shape: RoundedRectangleBorder(

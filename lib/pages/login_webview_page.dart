@@ -297,10 +297,10 @@ class _LoginWebviewPageState extends ConsumerState<LoginWebviewPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 550),
                 child: Card(
-                  color: AppTokens.surfaceRaised,
+                  color: context.tokens.surfaceRaised,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppTokens.borderStrong),
+                    side: BorderSide(color: context.tokens.borderStrong),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -313,28 +313,28 @@ class _LoginWebviewPageState extends ConsumerState<LoginWebviewPage> {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: AppTokens.accent.withValues(alpha: 0.2),
+                                color: context.tokens.accent.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(Icons.account_circle_rounded, size: 28, color: AppTokens.textPrimary),
+                              child: Icon(Icons.account_circle_rounded, size: 28, color: context.tokens.textPrimary),
                             ),
                             const SizedBox(width: 14),
                             Text(
                               s.authorization,
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                             ),
                           ],
                         ),
                         const SizedBox(height: 16),
                         Text(
                           s.desktopInstructions,
-                          style: const TextStyle(color: AppTokens.textSecondary, fontSize: 13, height: 1.4),
+                          style: TextStyle(color: context.tokens.textSecondary, fontSize: 13, height: 1.4),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTokens.accent,
-                            foregroundColor: Colors.white,
+                            backgroundColor: context.tokens.accent,
+                            foregroundColor: context.tokens.onAccent,
                             minimumSize: const Size.fromHeight(42),
                           ),
                           onPressed: () async {
@@ -353,15 +353,15 @@ class _LoginWebviewPageState extends ConsumerState<LoginWebviewPage> {
                           decoration: InputDecoration(
                             hintText: 'mangalib_session=...; XSRF-TOKEN=...  |  [{"name":...}]',
                             filled: true,
-                            fillColor: AppTokens.surfaceBase,
+                            fillColor: context.tokens.surfaceBase,
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                           ),
                         ),
                         const SizedBox(height: 16),
                         FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppTokens.accent,
-                            foregroundColor: Colors.white,
+                            backgroundColor: context.tokens.accent,
+                            foregroundColor: context.tokens.onAccent,
                             minimumSize: const Size.fromHeight(44),
                           ),
                           onPressed: () {
@@ -389,8 +389,8 @@ class _LoginWebviewPageState extends ConsumerState<LoginWebviewPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceRaised,
-        title: Text(s.pasteCookie, style: const TextStyle(color: Colors.white)),
+        backgroundColor: context.tokens.surfaceRaised,
+        title: Text(s.pasteCookie, style: TextStyle(color: context.tokens.textStrong)),
         content: TextField(
           controller: textController,
           maxLines: 4,
@@ -404,7 +404,7 @@ class _LoginWebviewPageState extends ConsumerState<LoginWebviewPage> {
             child: Text(s.cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+            style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
             onPressed: () {
               Navigator.pop(ctx);
               if (textController.text.trim().isNotEmpty) {

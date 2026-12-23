@@ -600,7 +600,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           Card(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: AppTokens.border),
+              side: BorderSide(color: context.tokens.border),
             ),
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -610,14 +610,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showTheme) ...[
                     Text(
                       s.themeMode,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.tokens.textStrong),
                     ),
                     const SizedBox(height: 10),
                     SegmentedButton<ThemeMode>(
                       style: SegmentedButton.styleFrom(
-                        selectedBackgroundColor: AppTokens.accent,
-                        selectedForegroundColor: Colors.white,
-                        foregroundColor: AppTokens.textPrimary,
+                        selectedBackgroundColor: context.tokens.accent,
+                        selectedForegroundColor: context.tokens.onAccent,
+                        foregroundColor: context.tokens.textPrimary,
                       ),
                       segments: [
                         ButtonSegment(value: ThemeMode.system, label: Text(s.themeSystem)),
@@ -633,14 +633,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showLanguage) ...[
                     Text(
                       s.interfaceLanguage,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.tokens.textStrong),
                     ),
                     const SizedBox(height: 10),
                     SegmentedButton<String>(
                       style: SegmentedButton.styleFrom(
-                        selectedBackgroundColor: AppTokens.accent,
-                        selectedForegroundColor: Colors.white,
-                        foregroundColor: AppTokens.textPrimary,
+                        selectedBackgroundColor: context.tokens.accent,
+                        selectedForegroundColor: context.tokens.onAccent,
+                        foregroundColor: context.tokens.textPrimary,
                       ),
                       segments: [
                         ButtonSegment(value: 'system', label: Text(s.languageAuto)),
@@ -671,19 +671,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         Expanded(
                           child: Text(
                             s.uiTextScale,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.tokens.textStrong),
                           ),
                         ),
                         Text(
                           s.uiTextScaleValue(ref.watch(uiTextScaleProvider)),
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: AppTokens.accent),
+                          style: TextStyle(fontWeight: FontWeight.bold, color: context.tokens.accent),
                         ),
                       ],
                     ),
                     const SizedBox(height: 2),
                     Text(
                       s.uiTextScaleSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                     ),
                     Slider(
                       value: ref.watch(uiTextScaleProvider).toDouble(),
@@ -691,7 +691,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       max: kUiTextScaleMax.toDouble(),
                       divisions:
                           (kUiTextScaleMax - kUiTextScaleMin) ~/ kUiTextScaleStep,
-                      activeColor: AppTokens.accent,
+                      activeColor: context.tokens.accent,
                       label: s.uiTextScaleValue(ref.watch(uiTextScaleProvider)),
                       onChanged: (value) => ref
                           .read(uiTextScaleProvider.notifier)
@@ -701,11 +701,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showAmoled)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(Icons.brightness_2_rounded, color: AppTokens.accent),
+                      secondary: Icon(Icons.brightness_2_rounded, color: context.tokens.accent),
                       title: Text(s.amoledMode),
                       subtitle: Text(
                         s.amoledSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       value: ref.watch(amoledModeProvider),
                       onChanged: (val) => ref.read(amoledModeProvider.notifier).setAmoled(val),
@@ -717,7 +717,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       title: Text(s.streakReminders),
                       subtitle: Text(
                         s.streakRemindersSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       value: ref.watch(streakNotificationsEnabledProvider),
                       onChanged: (val) {
@@ -732,11 +732,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showRecap)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.auto_awesome_rounded, color: AppTokens.accent),
+                      leading: Icon(Icons.auto_awesome_rounded, color: context.tokens.accent),
                       title: Text(s.mangaRecap),
                       subtitle: Text(
                         s.mangaRecapSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => MangaRecapModal.show(context),
@@ -748,7 +748,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       title: Text(s.achievements),
                       subtitle: Text(
                         s.achievementsSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => GoRouter.of(context).push('/achievements'),
@@ -760,7 +760,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       title: Text(s.readingStatistics),
                       subtitle: Text(
                         s.readingStatisticsSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => GoRouter.of(context).push('/statistics'),
@@ -768,11 +768,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showChapterNotifications)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(Icons.notifications_active_rounded, color: AppTokens.accent),
+                      secondary: Icon(Icons.notifications_active_rounded, color: context.tokens.accent),
                       title: Text(s.chapterNotifications),
                       subtitle: Text(
                         s.chapterNotificationsSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       value: ref.watch(chapterNotificationsEnabledProvider),
                       onChanged: (val) => ref.read(chapterNotificationsEnabledProvider.notifier).setEnabled(val),
@@ -804,13 +804,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           Card(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: AppTokens.border),
+              side: BorderSide(color: context.tokens.border),
             ),
             child: Column(
               children: _withDividers([
                 if (showReadingDirection)
                   ListTile(
-                    leading: const Icon(Icons.swap_vert_rounded, color: AppTokens.accent),
+                    leading: Icon(Icons.swap_vert_rounded, color: context.tokens.accent),
                     title: Text(s.readingDirection),
                     subtitle: Text(
                       _readerDefaultMode == 'vertical'
@@ -818,11 +818,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         : (_readerDefaultMode == 'rtl'
                             ? s.readingDirectionRightToLeft
                             : s.readingDirectionLeftToRight),
-                      style: const TextStyle(color: AppTokens.textPrimary, fontSize: 12),
+                      style: TextStyle(color: context.tokens.textPrimary, fontSize: 12),
                     ),
                     trailing: PopupMenuButton<String>(
                       initialValue: _readerDefaultMode,
-                      color: AppTokens.surfaceRaised,
+                      color: context.tokens.surfaceRaised,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       onSelected: (val) => setState(() => _readerDefaultMode = val),
                       itemBuilder: (ctx) => [
@@ -834,15 +834,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                 if (showReaderBackground)
                   ListTile(
-                    leading: const Icon(Icons.format_color_fill_rounded, color: AppTokens.accent),
+                    leading: Icon(Icons.format_color_fill_rounded, color: context.tokens.accent),
                     title: Text(s.readerBackground),
                     subtitle: Text(
                       _readerDefaultBg == 'black' ? s.readerBackgroundBlack : (_readerDefaultBg == 'darkGrey' ? s.readerBackgroundDarkGrey : s.readerBackgroundWhite),
-                      style: const TextStyle(color: AppTokens.textPrimary, fontSize: 12),
+                      style: TextStyle(color: context.tokens.textPrimary, fontSize: 12),
                     ),
                     trailing: PopupMenuButton<String>(
                       initialValue: _readerDefaultBg,
-                      color: AppTokens.surfaceRaised,
+                      color: context.tokens.surfaceRaised,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       onSelected: (val) => setState(() => _readerDefaultBg = val),
                       itemBuilder: (ctx) => [
@@ -854,15 +854,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                 if (showSharpening)
                   ListTile(
-                    leading: const Icon(Icons.auto_awesome_rounded, color: AppTokens.accent),
+                    leading: Icon(Icons.auto_awesome_rounded, color: context.tokens.accent),
                     title: Text(s.sharpeningFilter),
                     subtitle: Text(
                       _sharpeningMode == 'subtle' ? s.sharpeningSubtle : (_sharpeningMode == 'high' ? s.sharpeningHigh : s.off),
-                      style: const TextStyle(color: AppTokens.textPrimary, fontSize: 12),
+                      style: TextStyle(color: context.tokens.textPrimary, fontSize: 12),
                     ),
                     trailing: PopupMenuButton<String>(
                       initialValue: _sharpeningMode,
-                      color: AppTokens.surfaceRaised,
+                      color: context.tokens.surfaceRaised,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       onSelected: (val) => setState(() => _sharpeningMode = val),
                       itemBuilder: (ctx) => [
@@ -874,17 +874,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                 if (showCropBorders)
                   SwitchListTile(
-                    secondary: const Icon(Icons.crop_free_rounded, color: AppTokens.accent),
+                    secondary: Icon(Icons.crop_free_rounded, color: context.tokens.accent),
                     title: Text(s.cropBorders),
-                    subtitle: Text(s.cropBordersSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    subtitle: Text(s.cropBordersSubtitle, style: TextStyle(fontSize: 12, color: context.tokens.textPrimary)),
                     value: _cropBorders,
                     onChanged: (val) => setState(() => _cropBorders = val),
                   ),
                 if (showSmartStatusBar)
                   SwitchListTile(
-                    secondary: const Icon(Icons.battery_charging_full_rounded, color: AppTokens.accent),
+                    secondary: Icon(Icons.battery_charging_full_rounded, color: context.tokens.accent),
                     title: Text(s.smartStatusBar),
-                    subtitle: Text(s.smartStatusBarSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    subtitle: Text(s.smartStatusBarSubtitle, style: TextStyle(fontSize: 12, color: context.tokens.textPrimary)),
                     value: _smartStatusBar,
                     onChanged: (val) => setState(() => _smartStatusBar = val),
                   ),
@@ -900,7 +900,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           Card(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: AppTokens.border),
+              side: BorderSide(color: context.tokens.border),
             ),
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -918,7 +918,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               child: Text(s.concurrentImages, style: const TextStyle(fontWeight: FontWeight.bold)),
                             ),
                             const SizedBox(width: 8),
-                            Text('${ref.watch(downloadConcurrencyImagesProvider)}', style: const TextStyle(color: AppTokens.accent, fontWeight: FontWeight.bold, fontSize: 16)),
+                            Text('${ref.watch(downloadConcurrencyImagesProvider)}', style: TextStyle(color: context.tokens.accent, fontWeight: FontWeight.bold, fontSize: 16)),
                           ],
                         ),
                         Slider(
@@ -926,7 +926,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           min: 1,
                           max: 30,
                           divisions: 29,
-                          activeColor: AppTokens.accent,
+                          activeColor: context.tokens.accent,
                           onChanged: (v) => ref.read(downloadConcurrencyImagesProvider.notifier).setConcurrency(v.toInt()),
                         ),
                       ],
@@ -942,7 +942,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               child: Text(s.concurrentChapters, style: const TextStyle(fontWeight: FontWeight.bold)),
                             ),
                             const SizedBox(width: 8),
-                            Text('${ref.watch(downloadConcurrencyChaptersProvider)}', style: const TextStyle(color: AppTokens.accent, fontWeight: FontWeight.bold, fontSize: 16)),
+                            Text('${ref.watch(downloadConcurrencyChaptersProvider)}', style: TextStyle(color: context.tokens.accent, fontWeight: FontWeight.bold, fontSize: 16)),
                           ],
                         ),
                         Slider(
@@ -950,7 +950,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           min: 1,
                           max: 5,
                           divisions: 4,
-                          activeColor: AppTokens.accent,
+                          activeColor: context.tokens.accent,
                           onChanged: (v) => ref.read(downloadConcurrencyChaptersProvider.notifier).setConcurrency(v.toInt()),
                         ),
                       ],
@@ -958,16 +958,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showCompression)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.compress_rounded, color: AppTokens.accent),
+                      leading: Icon(Icons.compress_rounded, color: context.tokens.accent),
                       title: Text(s.compression),
                       subtitle: Text(
                         s.compressionSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       trailing: DropdownButton<int>(
                         value: ref.watch(downloadCompressionProvider),
-                        dropdownColor: AppTokens.surfaceRaised,
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        dropdownColor: context.tokens.surfaceRaised,
+                        style: TextStyle(color: context.tokens.textStrong, fontSize: 13),
                         underline: const SizedBox(),
                         items: [
                           DropdownMenuItem(value: 0, child: Text(s.compressionOff)),
@@ -984,16 +984,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showSmartOffline)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.offline_pin_outlined, color: AppTokens.accent),
+                      leading: Icon(Icons.offline_pin_outlined, color: context.tokens.accent),
                       title: Text(s.smartOffline),
                       subtitle: Text(
                         s.smartOfflineSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       trailing: DropdownButton<int>(
                         value: ref.watch(smartAutoDownloadCountProvider),
-                        dropdownColor: AppTokens.surfaceRaised,
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        dropdownColor: context.tokens.surfaceRaised,
+                        style: TextStyle(color: context.tokens.textStrong, fontSize: 13),
                         underline: const SizedBox(),
                         items: [
                           DropdownMenuItem(value: 0, child: Text(s.disabled)),
@@ -1012,11 +1012,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showAutoDeleteRead)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(Icons.auto_delete_rounded, color: AppTokens.accent),
+                      secondary: Icon(Icons.auto_delete_rounded, color: context.tokens.accent),
                       title: Text(s.autoDeleteRead),
                       subtitle: Text(
                         s.autoDeleteReadSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       value: ref.watch(autoDeleteReadChaptersProvider),
                       onChanged: (val) => ref.read(autoDeleteReadChaptersProvider.notifier).setAutoDelete(val),
@@ -1024,11 +1024,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showWifiOnly)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(Icons.wifi_rounded, color: AppTokens.accent),
+                      secondary: Icon(Icons.wifi_rounded, color: context.tokens.accent),
                       title: Text(s.wifiOnly),
                       subtitle: Text(
                         s.wifiOnlySubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       value: ref.watch(wifiOnlyDownloadsProvider),
                       onChanged: (val) =>
@@ -1037,16 +1037,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showStorageLimit)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.sd_storage_rounded, color: AppTokens.accent),
+                      leading: Icon(Icons.sd_storage_rounded, color: context.tokens.accent),
                       title: Text(s.storageLimit),
                       subtitle: Text(
                         s.storageLimitSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       trailing: DropdownButton<int>(
                         value: _storageLimitValue(ref.watch(downloadsStorageLimitProvider)),
-                        dropdownColor: AppTokens.surfaceRaised,
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        dropdownColor: context.tokens.surfaceRaised,
+                        style: TextStyle(color: context.tokens.textStrong, fontSize: 13),
                         underline: const SizedBox(),
                         items: [
                           for (final mb in _storageLimitOptions)
@@ -1069,11 +1069,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showDownloadSchedule)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(Icons.bedtime_rounded, color: AppTokens.accent),
+                      secondary: Icon(Icons.bedtime_rounded, color: context.tokens.accent),
                       title: Text(s.downloadSchedule),
                       subtitle: Text(
                         s.downloadScheduleSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                       value: ref.watch(downloadScheduleProvider).enabled,
                       onChanged: (val) => ref.read(downloadScheduleProvider.notifier).update(
@@ -1083,7 +1083,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showDownloadSchedule && ref.watch(downloadScheduleProvider).enabled) ...[
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.nightlight_round, color: AppTokens.accent),
+                      leading: Icon(Icons.nightlight_round, color: context.tokens.accent),
                       title: Text(s.scheduleFrom),
                       trailing: _buildHourDropdown(
                         ref.watch(downloadScheduleProvider).startHour,
@@ -1097,7 +1097,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       children: [
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.wb_sunny_rounded, color: AppTokens.accent),
+                          leading: Icon(Icons.wb_sunny_rounded, color: context.tokens.accent),
                           title: Text(s.scheduleTo),
                           trailing: _buildHourDropdown(
                             ref.watch(downloadScheduleProvider).endHour,
@@ -1110,7 +1110,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Text(
                             s.scheduleHint,
-                            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+                            style: TextStyle(fontSize: 12, color: context.tokens.textSecondary),
                           ),
                         ),
                       ],
@@ -1129,22 +1129,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           Card(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: AppTokens.border),
+              side: BorderSide(color: context.tokens.border),
             ),
             child: Column(
               children: _withDividers([
                 if (showAutomaticBackups)
                   ListTile(
-                    leading: const Icon(Icons.schedule_send_rounded, color: AppTokens.accent),
+                    leading: Icon(Icons.schedule_send_rounded, color: context.tokens.accent),
                     title: Text(s.automaticBackups),
                     subtitle: Text(
                       _backupIntervalLabel(selectedBackupInterval, isRu),
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                     ),
                     trailing: DropdownButton<int>(
                       value: selectedBackupInterval,
-                      dropdownColor: AppTokens.surfaceRaised,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      dropdownColor: context.tokens.surfaceRaised,
+                      style: TextStyle(color: context.tokens.textStrong, fontSize: 13),
                       underline: const SizedBox(),
                       items: [
                         for (final days in const [0, 1, 3, 7, 30])
@@ -1166,13 +1166,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                 if (showCreateBackup) ...[
                   ListTile(
-                    leading: const Icon(Icons.save_alt_rounded, color: AppTokens.accent),
+                    leading: Icon(Icons.save_alt_rounded, color: context.tokens.accent),
                     title: Text(s.createBackupNow),
                     subtitle: Text(
                       _lastBackupAt == null
                           ? s.noBackupsYet
                           : s.lastBackup(_formatBackupMoment(_lastBackupAt!)),
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                     ),
                     trailing: OutlinedButton(
                       onPressed: _isBackingUp ? null : () => _createBackupNow(isRu),
@@ -1186,23 +1186,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       padding: const EdgeInsets.fromLTRB(56, 10, 16, 12),
                       child: Text(
                         _lastBackupPath!,
-                        style: const TextStyle(fontSize: 11, color: AppTokens.accent, height: 1.3),
+                        style: TextStyle(fontSize: 11, color: context.tokens.accent, height: 1.3),
                       ),
                     ),
                 ],
                 if (showExportBackup)
                   ListTile(
-                    leading: const Icon(Icons.file_download_outlined, color: AppTokens.accent),
+                    leading: Icon(Icons.file_download_outlined, color: context.tokens.accent),
                     title: Text(s.exportBackupJson),
-                    subtitle: Text(s.exportBackupJsonSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    subtitle: Text(s.exportBackupJsonSubtitle, style: TextStyle(fontSize: 12, color: context.tokens.textPrimary)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _exportBackup(isRu),
                   ),
                 if (showImportBackup)
                   ListTile(
-                    leading: const Icon(Icons.file_upload_outlined, color: AppTokens.accent),
+                    leading: Icon(Icons.file_upload_outlined, color: context.tokens.accent),
                     title: Text(s.importBackupJson),
-                    subtitle: Text(s.importBackupJsonSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    subtitle: Text(s.importBackupJsonSubtitle, style: TextStyle(fontSize: 12, color: context.tokens.textPrimary)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _importBackup(isRu),
                   ),
@@ -1210,7 +1210,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ListTile(
                     leading: const Icon(Icons.import_export_rounded, color: Color(0xFF2E7D32)),
                     title: Text(s.exportMal),
-                    subtitle: Text(s.exportMalSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    subtitle: Text(s.exportMalSubtitle, style: TextStyle(fontSize: 12, color: context.tokens.textPrimary)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _exportMalXml(isRu),
                   ),
@@ -1218,7 +1218,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ListTile(
                     leading: const Icon(Icons.download_for_offline_outlined, color: Color(0xFF2E7D32)),
                     title: Text(s.importMal),
-                    subtitle: Text(s.importMalSubtitle, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                    subtitle: Text(s.importMalSubtitle, style: TextStyle(fontSize: 12, color: context.tokens.textPrimary)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _importMalXml(isRu),
                   ),
@@ -1228,7 +1228,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     title: Text(s.importMalUrl),
                     subtitle: Text(
                       s.importMalUrlSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _importMalFromUrl(isRu),
@@ -1245,22 +1245,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           Card(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: AppTokens.border),
+              side: BorderSide(color: context.tokens.border),
             ),
             child: Column(
               children: _withDividers([
                 if (showAutoClearCache)
                   ListTile(
-                    leading: const Icon(Icons.auto_delete_outlined, color: AppTokens.accent),
+                    leading: Icon(Icons.auto_delete_outlined, color: context.tokens.accent),
                     title: Text(s.autoClearCache),
                     subtitle: Text(
                       s.autoClearCacheSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                     ),
                     trailing: DropdownButton<int>(
                       value: ref.watch(autoClearCacheDaysProvider),
-                      dropdownColor: AppTokens.surfaceRaised,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      dropdownColor: context.tokens.surfaceRaised,
+                      style: TextStyle(color: context.tokens.textStrong, fontSize: 13),
                       underline: const SizedBox(),
                       items: [
                         DropdownMenuItem(value: 0, child: Text(s.disabled)),
@@ -1278,11 +1278,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                 if (showClearCache)
                   ListTile(
-                  leading: const Icon(Icons.cleaning_services_rounded, color: AppTokens.accent),
+                  leading: Icon(Icons.cleaning_services_rounded, color: context.tokens.accent),
                   title: Text(s.clearCache),
                   subtitle: Text(
                     s.clearCacheSubtitle,
-                    style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                    style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                   ),
                   trailing: OutlinedButton(
                     onPressed: _isClearingCache ? null : () => _clearAllCaches(isRu),
@@ -1304,17 +1304,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppTokens.border),
+                side: BorderSide(color: context.tokens.border),
               ),
               child: ListTile(
-                leading: const Icon(Icons.storefront_rounded, color: AppTokens.accent),
+                leading: Icon(Icons.storefront_rounded, color: context.tokens.accent),
                 title: Text(
                   s.versionWithStore(currentVersionStr, fdroid: isFdroidBuild),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.tokens.textStrong),
                 ),
                 subtitle: Text(
                   s.storeUpdatesNote(fdroid: isFdroidBuild),
-                  style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                  style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                 ),
               ),
             )
@@ -1322,7 +1322,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppTokens.border),
+                side: BorderSide(color: context.tokens.border),
               ),
               child: Column(
                 children: [
@@ -1339,19 +1339,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                 children: [
                                   Text(
                                     s.versionLabel(currentVersionStr),
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.tokens.textStrong),
                                   ),
                                   if (availableUpdate != null && availableUpdate.hasUpdate) ...[
                                     const SizedBox(width: 8),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: AppTokens.accent,
+                                        color: context.tokens.accent,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         availableUpdate.tagName,
-                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: context.tokens.onAccent),
                                       ),
                                     ),
                                   ],
@@ -1361,15 +1361,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               if (downloadState.status == UpdateDownloadStatus.downloading) ...[
                                 Text(
                                   s.downloading((downloadState.progress * 100).toStringAsFixed(0)),
-                                  style: const TextStyle(color: AppTokens.accent, fontSize: 12, fontWeight: FontWeight.bold),
+                                  style: TextStyle(color: context.tokens.accent, fontSize: 12, fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 6),
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(4),
                                   child: LinearProgressIndicator(
                                     value: downloadState.progress > 0 ? downloadState.progress : null,
-                                    backgroundColor: AppTokens.border,
-                                    valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
+                                    backgroundColor: context.tokens.border,
+                                    valueColor: AlwaysStoppedAnimation<Color>(context.tokens.accent),
                                     minHeight: 4,
                                   ),
                                 ),
@@ -1381,7 +1381,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               ] else ...[
                                 Text(
                                   s.checkReleasesNote,
-                                  style: const TextStyle(color: AppTokens.textSecondary, fontSize: 12),
+                                  style: TextStyle(color: context.tokens.textSecondary, fontSize: 12),
                                 ),
                               ],
                             ],
@@ -1394,7 +1394,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               return FilledButton.icon(
                                 style: FilledButton.styleFrom(
                                   backgroundColor: Colors.green.shade800,
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: context.tokens.onAccent,
                                 ),
                                 onPressed: () => AppUpdateDownloader.installOrOpen(downloadState.downloadedFile!),
                                 icon: const Icon(Icons.install_mobile_rounded, size: 18),
@@ -1404,8 +1404,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             if (downloadState.status == UpdateDownloadStatus.downloading) {
                               return OutlinedButton(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.redAccent,
-                                  side: const BorderSide(color: Colors.redAccent),
+                                  foregroundColor: context.tokens.error,
+                                  side: BorderSide(color: context.tokens.error),
                                 ),
                                 onPressed: () {
                                   AppUpdateDownloader.cancel();
@@ -1417,8 +1417,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             if (availableUpdate != null && availableUpdate.hasUpdate) {
                               return FilledButton.icon(
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: AppTokens.accent,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: context.tokens.accent,
+                                  foregroundColor: context.tokens.onAccent,
                                 ),
                                 onPressed: () => _showUpdateSheet(context, availableUpdate, isRu),
                                 icon: const Icon(Icons.system_update_rounded, size: 18),
@@ -1427,12 +1427,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             }
                             return FilledButton.icon(
                               style: FilledButton.styleFrom(
-                                backgroundColor: AppTokens.accent,
-                                foregroundColor: Colors.white,
+                                backgroundColor: context.tokens.accent,
+                                foregroundColor: context.tokens.onAccent,
                               ),
                               onPressed: _isCheckingUpdates ? null : () => _checkUpdates(isRu),
                               icon: _isCheckingUpdates 
-                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.onAccent))
                                 : const Icon(Icons.refresh_rounded, size: 18),
                               label: Text(s.check),
                             );
@@ -1456,7 +1456,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               const SizedBox(height: 2),
                               Text(
                                 s.updateChannelSubtitle,
-                                style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                                style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                               ),
                             ],
                           ),
@@ -1485,11 +1485,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (showUpdatesStatus || showUpdateChannel)
                     const Divider(height: 1, indent: 16, endIndent: 16),
                   SwitchListTile(
-                    secondary: const Icon(Icons.schedule_rounded, color: AppTokens.accent),
+                    secondary: Icon(Icons.schedule_rounded, color: context.tokens.accent),
                     title: Text(s.checkOnLaunch),
                     subtitle: Text(
                       s.checkOnLaunchSubtitle,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                      style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                     ),
                     value: ref.watch(autoCheckUpdatesProvider),
                     onChanged: (val) => ref.read(autoCheckUpdatesProvider.notifier).setAutoCheck(val),
@@ -1507,23 +1507,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           Card(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: AppTokens.border),
+              side: BorderSide(color: context.tokens.border),
             ),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Manga Loader', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white)),
+                  Text('Manga Loader', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: context.tokens.textStrong)),
                   const SizedBox(height: 4),
                   Text(
                     s.version(currentVersionStr),
-                    style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                    style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     s.aboutDescription,
-                    style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, height: 1.4),
+                    style: TextStyle(fontSize: 12, color: context.tokens.textSecondary, height: 1.4),
                   ),
                 ],
               ),
@@ -1571,25 +1571,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           Text(
             s.searchNoResultsTitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: context.tokens.textStrong),
           ),
           const SizedBox(height: 6),
           Text(
             s.searchNoResults(query),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: AppTokens.textPrimary, height: 1.35),
+            style: TextStyle(fontSize: 13, color: context.tokens.textPrimary, height: 1.35),
           ),
           const SizedBox(height: 4),
           Text(
             s.searchNoResultsHint,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, height: 1.35),
+            style: TextStyle(fontSize: 12, color: context.tokens.textSecondary, height: 1.35),
           ),
           const SizedBox(height: 2),
           Text(
             s.searchHintExamples,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, height: 1.35),
+            style: TextStyle(fontSize: 12, color: context.tokens.textSecondary, height: 1.35),
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
@@ -1626,17 +1626,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppTokens.border),
+        side: BorderSide(color: context.tokens.border),
       ),
       child: Column(
         children: _withDividers([
           if (showQuietHours) ...[
             SwitchListTile(
-              secondary: const Icon(Icons.bedtime_rounded, color: AppTokens.accent),
+              secondary: Icon(Icons.bedtime_rounded, color: context.tokens.accent),
               title: Text(s.quietHours),
               subtitle: Text(
                 s.quietHoursSubtitle,
-                style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
               ),
               value: quiet.enabled,
               onChanged: (val) =>
@@ -1644,7 +1644,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ),
             if (quiet.enabled) ...[
               ListTile(
-                leading: const Icon(Icons.nightlight_round, color: AppTokens.accent),
+                leading: Icon(Icons.nightlight_round, color: context.tokens.accent),
                 title: Text(s.quietHoursStart),
                 trailing: _buildHourDropdown(
                   quiet.startHour,
@@ -1653,7 +1653,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.wb_sunny_rounded, color: AppTokens.accent),
+                leading: Icon(Icons.wb_sunny_rounded, color: context.tokens.accent),
                 title: Text(s.quietHoursEnd),
                 trailing: _buildHourDropdown(
                   quiet.endHour,
@@ -1665,11 +1665,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ],
           if (showDigest)
             SwitchListTile(
-              secondary: const Icon(Icons.mark_email_unread_rounded, color: AppTokens.accent),
+              secondary: Icon(Icons.mark_email_unread_rounded, color: context.tokens.accent),
               title: Text(s.dailyDigest),
               subtitle: Text(
                 s.dailyDigestSubtitle,
-                style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
               ),
               value: digestEnabled,
               onChanged: (val) => ref.read(chapterDigestProvider.notifier).setEnabled(val),
@@ -1683,8 +1683,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final safeValue = value.clamp(0, 23);
     return DropdownButton<int>(
       value: safeValue,
-      dropdownColor: AppTokens.surfaceRaised,
-      style: const TextStyle(color: Colors.white, fontSize: 13),
+      dropdownColor: context.tokens.surfaceRaised,
+      style: TextStyle(color: context.tokens.textStrong, fontSize: 13),
       underline: const SizedBox(),
       items: [
         for (var hour = 0; hour < 24; hour++)
@@ -1712,12 +1712,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       padding: const EdgeInsets.only(bottom: 8, left: 4),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppTokens.accent),
+          Icon(icon, size: 18, color: context.tokens.accent),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTokens.textPrimary),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.tokens.textPrimary),
             ),
           ),
         ],

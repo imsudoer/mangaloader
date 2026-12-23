@@ -204,18 +204,18 @@ class _MangaCoverShowcaseState extends State<MangaCoverShowcase>
                                   width: 236,
                                   height: 330,
                                   child: widget.coverUrl.isEmpty
-                                      ? const ColoredBox(
-                                          color: AppTokens.surfaceRaised,
-                                          child: Icon(Icons.broken_image_rounded, color: AppTokens.textSecondary),
+                                      ? ColoredBox(
+                                          color: context.tokens.surfaceRaised,
+                                          child: Icon(Icons.broken_image_rounded, color: context.tokens.textSecondary),
                                         )
                                       : CachedNetworkImage(
                                           imageUrl: widget.coverUrl,
                                           httpHeaders: const {'Referer': 'https://mangalib.org/'},
                                           fit: BoxFit.cover,
-                                          placeholder: (_, __) => const ColoredBox(color: AppTokens.surfaceRaised),
-                                          errorWidget: (_, __, ___) => const ColoredBox(
-                                            color: AppTokens.surfaceRaised,
-                                            child: Icon(Icons.broken_image_rounded, color: AppTokens.textSecondary),
+                                          placeholder: (_, __) => ColoredBox(color: context.tokens.surfaceRaised),
+                                          errorWidget: (_, __, ___) => ColoredBox(
+                                            color: context.tokens.surfaceRaised,
+                                            child: Icon(Icons.broken_image_rounded, color: context.tokens.textSecondary),
                                           ),
                                         ),
                                 ),
@@ -224,7 +224,7 @@ class _MangaCoverShowcaseState extends State<MangaCoverShowcase>
                               Row(
                                 children: [
                                   if (ratingValue > 0) ...[
-                                    const Icon(Icons.star_rounded, size: 16, color: Colors.amberAccent),
+                                    Icon(Icons.star_rounded, size: 16, color: context.tokens.caution),
                                     const SizedBox(width: 4),
                                     Text(
                                       widget.rating,
@@ -237,7 +237,7 @@ class _MangaCoverShowcaseState extends State<MangaCoverShowcase>
                                       widget.title,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(color: AppTokens.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w600),
+                                      style: TextStyle(color: context.tokens.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w600),
                                     ),
                                   ),
                                 ],
@@ -256,14 +256,14 @@ class _MangaCoverShowcaseState extends State<MangaCoverShowcase>
                   const SizedBox(height: 18),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppTokens.accent,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.tokens.accent,
+                      foregroundColor: context.tokens.onAccent,
                       minimumSize: const Size.fromHeight(46),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: _sharing ? null : _share,
                     icon: _sharing
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.onAccent))
                         : const Icon(Icons.share_rounded, size: 18),
                     label: Text(widget.isRu ? 'Поделиться обложкой' : 'Share cover'),
                   ),

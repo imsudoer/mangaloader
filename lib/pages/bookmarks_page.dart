@@ -202,7 +202,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
           color: scheme.error,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+        child: Icon(Icons.delete_outline_rounded, color: context.tokens.onAccent),
       ),
       onDismissed: (_) async {
         await _remove(entry);
@@ -212,7 +212,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppTokens.border),
+          side: BorderSide(color: context.tokens.border),
         ),
         child: InkWell(
           onTap: () => _openEntry(entry),
@@ -254,15 +254,15 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.amber.withValues(alpha: 0.18),
+                              color: context.tokens.caution.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               s.pageLabel('${bookmark.pageIndex + 1}'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.amber,
+                                color: context.tokens.caution,
                               ),
                             ),
                           ),
@@ -313,8 +313,8 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                 clipBehavior: Clip.antiAlias,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(
-                    color: AppTokens.borderStrong,
+                  side: BorderSide(
+                    color: context.tokens.borderStrong,
                     width: 1,
                   ),
                 ),
@@ -365,11 +365,11 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: hovered
-                ? Colors.white.withValues(alpha: 0.035)
+                ? context.tokens.hoverSubtle
                 : Colors.transparent,
             border: showDivider
-                ? const Border(
-                    top: BorderSide(color: AppTokens.border, width: 1),
+                ? Border(
+                    top: BorderSide(color: context.tokens.border, width: 1),
                   )
                 : null,
           ),
@@ -383,10 +383,10 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                   _titleFor(entry, s),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppTokens.textPrimary,
+                    color: context.tokens.textPrimary,
                   ),
                 ),
               ),
@@ -396,9 +396,9 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                   _chapterLine(bookmark, s),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTokens.textPrimary,
+                    color: context.tokens.textPrimary,
                   ),
                 ),
               ),
@@ -408,9 +408,9 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                   s.pageLabel('${bookmark.pageIndex + 1}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTokens.textPrimary,
+                    color: context.tokens.textPrimary,
                   ),
                 ),
               ),
@@ -420,9 +420,9 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                   _formatDate(bookmark.createdAt, s),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: AppTokens.textSecondary,
+                    color: context.tokens.textSecondary,
                   ),
                 ),
               ),
@@ -440,10 +440,10 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                     IconButton(
                       tooltip: s.deleteBookmark,
                       visualDensity: VisualDensity.compact,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline_rounded,
                         size: 17,
-                        color: Colors.redAccent,
+                        color: context.tokens.error,
                       ),
                       onPressed: () => _remove(entry),
                     ),
@@ -539,11 +539,11 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
     final placeholder = Container(
       width: width,
       height: height,
-      color: AppTokens.border,
-      child: const Icon(
+      color: context.tokens.border,
+      child: Icon(
         Icons.menu_book_rounded,
         size: 15,
-        color: AppTokens.textSecondary,
+        color: context.tokens.textSecondary,
       ),
     );
     return ClipRRect(
@@ -558,7 +558,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
               placeholder: (_, __) => Container(
                 width: width,
                 height: height,
-                color: AppTokens.border,
+                color: context.tokens.border,
               ),
               errorWidget: (_, __, ___) => placeholder,
             ),

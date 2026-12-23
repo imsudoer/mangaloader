@@ -66,21 +66,21 @@ class _UserSearchModalState extends State<UserSearchModal> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceCard,
+        backgroundColor: context.tokens.surfaceCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
             CircleAvatar(
               radius: 20,
-              backgroundColor: AppTokens.border,
+              backgroundColor: context.tokens.border,
               backgroundImage: user.avatarUrl.isNotEmpty ? CachedNetworkImageProvider(user.avatarUrl) : null,
-              child: user.avatarUrl.isEmpty ? const Icon(Icons.person, color: AppTokens.accent) : null,
+              child: user.avatarUrl.isEmpty ? Icon(Icons.person, color: context.tokens.accent) : null,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 user.username,
-                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(color: context.tokens.textStrong, fontSize: 16, fontWeight: FontWeight.bold),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -90,12 +90,12 @@ class _UserSearchModalState extends State<UserSearchModal> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('ID: ${user.id}', style: const TextStyle(color: AppTokens.textPrimary, fontSize: 13)),
+            Text('ID: ${user.id}', style: TextStyle(color: context.tokens.textPrimary, fontSize: 13)),
             if (user.createdAt != null && user.createdAt!.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
                 s.joined(user.createdAt!.split("T").first),
-                style: const TextStyle(color: AppTokens.textSecondary, fontSize: 12),
+                style: TextStyle(color: context.tokens.textSecondary, fontSize: 12),
               ),
             ],
             const SizedBox(height: 6),
@@ -105,7 +105,7 @@ class _UserSearchModalState extends State<UserSearchModal> {
                 const SizedBox(width: 4),
                 Text(
                   s.loginStreak('${user.loginStreak}'),
-                  style: const TextStyle(color: AppTokens.textPrimary, fontSize: 13),
+                  style: TextStyle(color: context.tokens.textPrimary, fontSize: 13),
                 ),
               ],
             ),
@@ -117,7 +117,7 @@ class _UserSearchModalState extends State<UserSearchModal> {
             child: Text(s.close),
           ),
           FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+            style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
             onPressed: () {
               Navigator.pop(ctx);
               _viewUserBookmarks(user, isRu);
@@ -135,7 +135,7 @@ class _UserSearchModalState extends State<UserSearchModal> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTokens.surfaceBase,
+      backgroundColor: context.tokens.surfaceBase,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -159,10 +159,10 @@ class _UserSearchModalState extends State<UserSearchModal> {
                         children: [
                           Text(
                             s.bookmarksOf(user.username),
-                            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                            style: TextStyle(color: context.tokens.textStrong, fontSize: 16, fontWeight: FontWeight.bold),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.close, color: Colors.white70),
+                            icon: Icon(Icons.close, color: context.tokens.textSecondary),
                             onPressed: () => Navigator.pop(ctx),
                           ),
                         ],
@@ -175,7 +175,7 @@ class _UserSearchModalState extends State<UserSearchModal> {
                           child: Center(
                             child: Text(
                               s.noBookmarks,
-                              style: const TextStyle(color: AppTokens.textSecondary),
+                              style: TextStyle(color: context.tokens.textSecondary),
                             ),
                           ),
                         )
@@ -203,7 +203,7 @@ class _UserSearchModalState extends State<UserSearchModal> {
                                   ),
                                 ),
                                 title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                subtitle: Text(manga.mangaType, style: const TextStyle(color: AppTokens.textSecondary, fontSize: 12)),
+                                subtitle: Text(manga.mangaType, style: TextStyle(color: context.tokens.textSecondary, fontSize: 12)),
                                 onTap: () {
                                   Navigator.pop(ctx);
                                   Navigator.pop(context);
@@ -237,8 +237,8 @@ class _UserSearchModalState extends State<UserSearchModal> {
         right: 16,
         bottom: MediaQuery.of(context).viewInsets.bottom + 16,
       ),
-      decoration: const BoxDecoration(
-        color: AppTokens.surfaceBase,
+      decoration: BoxDecoration(
+        color: context.tokens.surfaceBase,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -257,11 +257,11 @@ class _UserSearchModalState extends State<UserSearchModal> {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.people_alt_rounded, color: AppTokens.accent),
+              Icon(Icons.people_alt_rounded, color: context.tokens.accent),
               const SizedBox(width: 8),
               Text(
                 s.title,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
               ),
             ],
           ),
@@ -287,7 +287,7 @@ class _UserSearchModalState extends State<UserSearchModal> {
           else if (_errorMessage != null)
             Expanded(
               child: Center(
-                child: Text('Ошибка поиска: $_errorMessage', style: const TextStyle(color: Colors.redAccent)),
+                child: Text('Ошибка поиска: $_errorMessage', style: TextStyle(color: context.tokens.error)),
               ),
             )
           else if (_users.isEmpty)
@@ -295,7 +295,7 @@ class _UserSearchModalState extends State<UserSearchModal> {
               child: Center(
                 child: Text(
                   s.emptyPrompt,
-                  style: const TextStyle(color: AppTokens.textSecondary),
+                  style: TextStyle(color: context.tokens.textSecondary),
                 ),
               ),
             )
@@ -314,13 +314,13 @@ class _UserSearchModalState extends State<UserSearchModal> {
                     ),
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: AppTokens.border,
+                        backgroundColor: context.tokens.border,
                         backgroundImage: u.avatarUrl.isNotEmpty ? CachedNetworkImageProvider(u.avatarUrl) : null,
-                        child: u.avatarUrl.isEmpty ? const Icon(Icons.person, color: AppTokens.accent) : null,
+                        child: u.avatarUrl.isEmpty ? Icon(Icons.person, color: context.tokens.accent) : null,
                       ),
-                      title: Text(u.username, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                      subtitle: Text('ID: ${u.id}', style: const TextStyle(color: AppTokens.textSecondary, fontSize: 12)),
-                      trailing: const Icon(Icons.chevron_right_rounded, color: AppTokens.textSecondary),
+                      title: Text(u.username, style: TextStyle(fontWeight: FontWeight.bold, color: context.tokens.textStrong)),
+                      subtitle: Text('ID: ${u.id}', style: TextStyle(color: context.tokens.textSecondary, fontSize: 12)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: context.tokens.textSecondary),
                       onTap: () => _showUserProfileDialog(u, isRu),
                     ),
                   );

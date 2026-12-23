@@ -21,7 +21,7 @@ class OfflineBanner extends ConsumerWidget {
       width: double.infinity,
       padding: EdgeInsets.only(top: topInset + 6, bottom: 6, left: 12, right: 12),
       decoration: BoxDecoration(
-        color: AppTokens.warning.withValues(alpha: 0.92),
+        color: context.tokens.warning.withValues(alpha: 0.92),
         boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))],
       ),
       child: Row(

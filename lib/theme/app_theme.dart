@@ -186,6 +186,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      extensions: const [AppPalette.dark],
       colorScheme: const ColorScheme.dark(
         primary: _darkPrimary,
         onPrimary: _darkOnPrimary,
@@ -366,6 +367,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      extensions: const [AppPalette.light],
       colorScheme: const ColorScheme.light(
         primary: _lightPrimary,
         onPrimary: _lightOnPrimary,
@@ -492,6 +494,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      extensions: const [AppPalette.amoled],
       colorScheme: const ColorScheme.dark(
         primary: _darkPrimary,
         onPrimary: _darkOnPrimary,

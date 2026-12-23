@@ -222,7 +222,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                             color: Theme.of(context).colorScheme.error,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.delete_outline, color: Colors.white),
+                          child: Icon(Icons.delete_outline, color: context.tokens.onAccent),
                         ),
                         onDismissed: (_) async {
                           await rust_storage.deleteReadingHistoryItem(
@@ -306,17 +306,17 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                                                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                                 margin: const EdgeInsets.only(right: 6),
                                                 decoration: BoxDecoration(
-                                                  color: Colors.amber.withValues(alpha: 0.2),
+                                                  color: context.tokens.caution.withValues(alpha: 0.18),
                                                   borderRadius: BorderRadius.circular(4),
                                                 ),
                                                 child: Text(
                                                   s.page(
                                                     '${item.pageIndex + 1}${item.totalPages > 0 ? "/${item.totalPages}" : ""}',
                                                   ),
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 10,
                                                     fontWeight: FontWeight.w600,
-                                                    color: Colors.amber,
+                                                    color: context.tokens.caution,
                                                   ),
                                                 ),
                                               ),
@@ -365,7 +365,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               child: Container(
                 height: 76,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.tokens.surfaceRaised,
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
@@ -402,18 +402,18 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                     children: [
                       Text(
                         entry.key,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppTokens.textPrimary,
+                          color: context.tokens.textPrimary,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         '${entry.value.length}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppTokens.textSecondary,
+                          color: context.tokens.textSecondary,
                         ),
                       ),
                     ],
@@ -424,8 +424,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   clipBehavior: Clip.antiAlias,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(
-                      color: AppTokens.borderStrong,
+                    side: BorderSide(
+                      color: context.tokens.borderStrong,
                       width: 1,
                     ),
                   ),
@@ -495,11 +495,11 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: hovered
-                ? Colors.white.withValues(alpha: 0.035)
+                ? context.tokens.hoverSubtle
                 : Colors.transparent,
             border: showDivider
-                ? const Border(
-                    top: BorderSide(color: AppTokens.border, width: 1),
+                ? Border(
+                    top: BorderSide(color: context.tokens.border, width: 1),
                   )
                 : null,
           ),
@@ -512,13 +512,13 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   width: 38,
                   height: 50,
                   fit: BoxFit.cover,
-                  placeholder: (_, __) => Container(color: AppTokens.border),
+                  placeholder: (_, __) => Container(color: context.tokens.border),
                   errorWidget: (_, __, ___) => Container(
-                    color: AppTokens.border,
-                    child: const Icon(
+                    color: context.tokens.border,
+                    child: Icon(
                       Icons.menu_book_rounded,
                       size: 15,
-                      color: AppTokens.textSecondary,
+                      color: context.tokens.textSecondary,
                     ),
                   ),
                 ),
@@ -530,10 +530,10 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppTokens.textPrimary,
+                    color: context.tokens.textPrimary,
                   ),
                 ),
               ),
@@ -543,9 +543,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   s.chapterLabel(item.volume, item.number),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTokens.textPrimary,
+                    color: context.tokens.textPrimary,
                   ),
                 ),
               ),
@@ -555,9 +555,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   _formatDate(item.lastReadAt, isRu),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: AppTokens.textSecondary,
+                    color: context.tokens.textSecondary,
                   ),
                 ),
               ),
@@ -584,10 +584,10 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                     IconButton(
                       tooltip: d.removeFromHistory,
                       visualDensity: VisualDensity.compact,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline_rounded,
                         size: 17,
-                        color: Colors.redAccent,
+                        color: context.tokens.error,
                       ),
                       onPressed: () => _removeHistoryItem(item),
                     ),
@@ -613,7 +613,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
         s.page(
           '${item.pageIndex + 1}${item.totalPages > 0 ? "/${item.totalPages}" : ""}',
         ),
-        Colors.amber,
+        context.tokens.caution,
       );
     }
     return const SizedBox.shrink();

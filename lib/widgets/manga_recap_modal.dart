@@ -120,7 +120,7 @@ class _MangaRecapModalState extends ConsumerState<MangaRecapModal> {
             padding: const EdgeInsets.fromLTRB(20, 12, 10, 8),
             child: Row(
               children: [
-                const Icon(Icons.auto_awesome_rounded, color: AppTokens.accent, size: 22),
+                Icon(Icons.auto_awesome_rounded, color: context.tokens.accent, size: 22),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -128,17 +128,17 @@ class _MangaRecapModalState extends ConsumerState<MangaRecapModal> {
                     children: [
                       Text(
                         s.title,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                       ),
                       Text(
                         isRu ? 'Твой год в цифрах и обложках' : 'Your year in numbers and covers',
-                        style: const TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+                        style: TextStyle(fontSize: 11.5, color: context.tokens.textSecondary),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                  icon: Icon(Icons.close_rounded, color: context.tokens.textSecondary),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -158,12 +158,12 @@ class _MangaRecapModalState extends ConsumerState<MangaRecapModal> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.insights_rounded, size: 42, color: AppTokens.textSecondary),
+                          Icon(Icons.insights_rounded, size: 42, color: context.tokens.textSecondary),
                           const SizedBox(height: 12),
                           Text(
                             s.loadFailed,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppTokens.textSecondary),
+                            style: TextStyle(color: context.tokens.textSecondary),
                           ),
                           const SizedBox(height: 14),
                           FilledButton.tonal(onPressed: _reload, child: Text(isRu ? 'Повторить' : 'Retry')),
@@ -223,17 +223,17 @@ class _MangaRecapModalState extends ConsumerState<MangaRecapModal> {
                       const SizedBox(height: 18),
                       FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppTokens.accent,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.tokens.accent,
+                          foregroundColor: context.tokens.onAccent,
                           minimumSize: const Size.fromHeight(48),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: _isExporting ? null : () => _shareRecapCard(isRu),
                         icon: _isExporting
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.onAccent),
                               )
                             : const Icon(Icons.share_rounded, size: 20),
                         label: Text(
@@ -256,8 +256,8 @@ class _MangaRecapModalState extends ConsumerState<MangaRecapModal> {
         padding: const EdgeInsets.only(left: 2, bottom: 6),
         child: Text(
           text.toUpperCase(),
-          style: const TextStyle(
-            color: AppTokens.textSecondary,
+          style: TextStyle(
+            color: context.tokens.textSecondary,
             fontSize: 9.5,
             letterSpacing: 1.1,
             fontWeight: FontWeight.w800,
@@ -300,10 +300,10 @@ class _MangaRecapModalState extends ConsumerState<MangaRecapModal> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? AppTokens.accent.withValues(alpha: 0.18) : AppTokens.surfaceRaised,
+          color: selected ? context.tokens.accent.withValues(alpha: 0.18) : context.tokens.surfaceRaised,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? AppTokens.accent : AppTokens.borderStrong,
+            color: selected ? context.tokens.accent : context.tokens.borderStrong,
             width: selected ? 1.2 : 0.8,
           ),
         ),
@@ -325,7 +325,7 @@ class _MangaRecapModalState extends ConsumerState<MangaRecapModal> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                color: selected ? Colors.white : AppTokens.textPrimary,
+                color: selected ? context.tokens.onAccent : context.tokens.textPrimary,
               ),
             ),
           ],
@@ -371,17 +371,17 @@ class _MangaRecapModalState extends ConsumerState<MangaRecapModal> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
         decoration: BoxDecoration(
-          color: selected ? AppTokens.accent.withValues(alpha: 0.18) : AppTokens.surfaceRaised,
+          color: selected ? context.tokens.accent.withValues(alpha: 0.18) : context.tokens.surfaceRaised,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? AppTokens.accent : AppTokens.borderStrong,
+            color: selected ? context.tokens.accent : context.tokens.borderStrong,
             width: selected ? 1.2 : 0.8,
           ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 17, color: selected ? AppTokens.accent : AppTokens.textSecondary),
+            Icon(icon, size: 17, color: selected ? context.tokens.accent : context.tokens.textSecondary),
             const SizedBox(height: 3),
             Text(
               label,
@@ -390,7 +390,7 @@ class _MangaRecapModalState extends ConsumerState<MangaRecapModal> {
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                color: selected ? Colors.white : AppTokens.textPrimary,
+                color: selected ? context.tokens.onAccent : context.tokens.textPrimary,
               ),
             ),
           ],

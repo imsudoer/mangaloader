@@ -84,8 +84,8 @@ class _MangaShareModalState extends State<MangaShareModal> {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      decoration: const BoxDecoration(
-        color: AppTokens.surfaceDeep,
+      decoration: BoxDecoration(
+        color: context.tokens.surfaceDeep,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -109,10 +109,10 @@ class _MangaShareModalState extends State<MangaShareModal> {
             children: [
               Text(
                 s.shareTitle,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                icon: Icon(Icons.close_rounded, color: context.tokens.textSecondary),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -132,7 +132,7 @@ class _MangaShareModalState extends State<MangaShareModal> {
                     end: Alignment.bottomRight,
                     colors: [
                       widget.accentColor.withValues(alpha: 0.35),
-                      AppTokens.surfaceBase,
+                      const Color(0xFF1E1E1E),
                       const Color(0xFF121212),
                     ],
                   ),
@@ -193,7 +193,7 @@ class _MangaShareModalState extends State<MangaShareModal> {
                             width: 100,
                             height: 145,
                             fit: BoxFit.cover,
-                            placeholder: (_, __) => Container(width: 100, height: 145, color: AppTokens.surfaceRaised),
+                            placeholder: (_, __) => Container(width: 100, height: 145, color: const Color(0xFF2C2C2C)),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -220,7 +220,7 @@ class _MangaShareModalState extends State<MangaShareModal> {
                                   widget.manga.engName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+                                  style: TextStyle(fontSize: 11, color: context.tokens.textSecondary),
                                 ),
                               ],
                               const SizedBox(height: 8),
@@ -229,7 +229,7 @@ class _MangaShareModalState extends State<MangaShareModal> {
                               if (ratingNum > 0)
                                 Row(
                                   children: [
-                                    const Icon(Icons.star_rounded, size: 16, color: Colors.amberAccent),
+                                    const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFD740)),
                                     const SizedBox(width: 4),
                                     Text(
                                       widget.manga.ratingAverage,
@@ -273,12 +273,12 @@ class _MangaShareModalState extends State<MangaShareModal> {
                           children: widget.manga.genres.take(5).map((g) => Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppTokens.surfaceRaised,
+                              color: const Color(0xFF2C2C2C),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               g.name,
-                              style: const TextStyle(fontSize: 10.5, color: AppTokens.textPrimary),
+                              style: const TextStyle(fontSize: 10.5, color: Color(0xFFD2D7DF)),
                             ),
                           )).toList(),
                         ),
@@ -320,8 +320,8 @@ class _MangaShareModalState extends State<MangaShareModal> {
               Expanded(
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTokens.textPrimary,
-                    side: const BorderSide(color: Color(0xFF444444)),
+                    foregroundColor: context.tokens.textPrimary,
+                    side: BorderSide(color: context.tokens.borderStrong),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -342,13 +342,13 @@ class _MangaShareModalState extends State<MangaShareModal> {
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: widget.accentColor,
-                    foregroundColor: Colors.white,
+                    foregroundColor: context.tokens.onAccent,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: _isExporting ? null : () => _shareCard(isRu),
                   icon: _isExporting
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.onAccent))
                       : const Icon(Icons.image_rounded, size: 18),
                   label: Text(s.shareCard),
                 ),

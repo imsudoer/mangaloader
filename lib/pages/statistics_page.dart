@@ -11,11 +11,16 @@ import 'package:mangaloader/theme/app_theme.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/utils/plural.dart';
 
-class StatisticsPage extends ConsumerWidget {
+class StatisticsPage extends ConsumerStatefulWidget {
   const StatisticsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StatisticsPage> createState() => _StatisticsPageState();
+}
+
+class _StatisticsPageState extends ConsumerState<StatisticsPage> {
+  @override
+  Widget build(BuildContext context) {
     final isRu = Localizations.localeOf(context).languageCode == 'ru';
     final s = StatisticsStrings(isRu);
     final statsAsync = ref.watch(statisticsProvider);
@@ -89,13 +94,13 @@ class StatisticsPage extends ConsumerWidget {
         icon: Icons.auto_stories_rounded,
         value: '${stats.totalPagesRead}',
         label: s.pagesRead,
-        color: const Color(0xFF81C784),
+        color: context.tokens.positive,
       ),
       (
         icon: Icons.task_alt_rounded,
         value: '${stats.completedMangaCount}',
         label: s.completedManga,
-        color: const Color(0xFFFFB74D),
+        color: context.tokens.caution,
       ),
       (
         icon: Icons.bookmark_outline_rounded,
@@ -107,7 +112,7 @@ class StatisticsPage extends ConsumerWidget {
         icon: Icons.folder_outlined,
         value: '${stats.totalLibraryCount}',
         label: s.libraryTitles,
-        color: AppTokens.accent,
+        color: context.tokens.accent,
       ),
       (
         icon: Icons.download_done_rounded,
@@ -123,10 +128,10 @@ class StatisticsPage extends ConsumerWidget {
         children: [
           Text(
             s.overview,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: context.tokens.textStrong,
             ),
           ),
           const SizedBox(height: 10),
@@ -159,20 +164,20 @@ class StatisticsPage extends ConsumerWidget {
       children: [
         Text(
           s.overview,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
         ),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(child: _buildMetricCard(Icons.menu_book_rounded, '${stats.totalChaptersRead}', s.chaptersRead, const Color(0xFF64B5F6))),
             const SizedBox(width: 10),
-            Expanded(child: _buildMetricCard(Icons.auto_stories_rounded, '${stats.totalPagesRead}', s.pagesRead, const Color(0xFF81C784))),
+            Expanded(child: _buildMetricCard(Icons.auto_stories_rounded, '${stats.totalPagesRead}', s.pagesRead, context.tokens.positive)),
           ],
         ),
         const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(child: _buildMetricCard(Icons.task_alt_rounded, '${stats.completedMangaCount}', s.completedManga, const Color(0xFFFFB74D))),
+            Expanded(child: _buildMetricCard(Icons.task_alt_rounded, '${stats.completedMangaCount}', s.completedManga, context.tokens.caution)),
             const SizedBox(width: 10),
             Expanded(child: _buildMetricCard(Icons.bookmark_outline_rounded, '${stats.inProgressMangaCount}', s.inProgress, const Color(0xFFBA68C8))),
           ],
@@ -180,7 +185,7 @@ class StatisticsPage extends ConsumerWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(child: _buildMetricCard(Icons.folder_outlined, '${stats.totalLibraryCount}', s.libraryTitles, AppTokens.accent)),
+            Expanded(child: _buildMetricCard(Icons.folder_outlined, '${stats.totalLibraryCount}', s.libraryTitles, context.tokens.accent)),
             const SizedBox(width: 10),
             Expanded(child: _buildMetricCard(Icons.download_done_rounded, '${stats.totalDownloadedChapters}', s.downloadedChapters, const Color(0xFF4FC3F7))),
           ],
@@ -194,9 +199,9 @@ class StatisticsPage extends ConsumerWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppTokens.border, width: 0.8),
+        side: BorderSide(color: context.tokens.border, width: 0.8),
       ),
-      color: AppTokens.surfaceBase,
+      color: context.tokens.surfaceBase,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
         child: Column(
@@ -213,17 +218,17 @@ class StatisticsPage extends ConsumerWidget {
             const SizedBox(height: 10),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: context.tokens.textStrong,
                 fontFeatures: AppTheme.tabularFigures,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
-              style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+              style: TextStyle(fontSize: 11, color: context.tokens.textSecondary),
             ),
           ],
         ),
@@ -237,9 +242,9 @@ class StatisticsPage extends ConsumerWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppTokens.border, width: 0.8),
+        side: BorderSide(color: context.tokens.border, width: 0.8),
       ),
-      color: AppTokens.surfaceBase,
+      color: context.tokens.surfaceBase,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -247,11 +252,11 @@ class StatisticsPage extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.pie_chart_outline_rounded, size: 20, color: AppTokens.accent),
+                Icon(Icons.pie_chart_outline_rounded, size: 20, color: context.tokens.accent),
                 const SizedBox(width: 8),
                 Text(
                   s.topGenres,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                 ),
               ],
             ),
@@ -261,7 +266,7 @@ class StatisticsPage extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Text(
                   s.noGenreData,
-                  style: const TextStyle(fontSize: 12, color: AppTokens.accent),
+                  style: TextStyle(fontSize: 12, color: context.tokens.accent),
                 ),
               )
             else
@@ -274,8 +279,8 @@ class StatisticsPage extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(g.name, style: const TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w500)),
-                          Text('${g.percentage}% (${g.count})', style: const TextStyle(fontSize: 11.5, color: AppTokens.accent, fontFeatures: AppTheme.tabularFigures)),
+                          Text(g.name, style: TextStyle(fontSize: 13, color: context.tokens.textStrong, fontWeight: FontWeight.w500)),
+                          Text('${g.percentage}% (${g.count})', style: TextStyle(fontSize: 11.5, color: context.tokens.accent, fontFeatures: AppTheme.tabularFigures)),
                         ],
                       ),
                       const SizedBox(height: 5),
@@ -284,8 +289,8 @@ class StatisticsPage extends ConsumerWidget {
                         child: LinearProgressIndicator(
                           value: (g.percentage / 100).clamp(0.0, 1.0),
                           minHeight: 5,
-                          backgroundColor: const Color(0xFF2A2A2A),
-                          valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
+                          backgroundColor: context.tokens.surfaceRaised,
+                          valueColor: AlwaysStoppedAnimation<Color>(context.tokens.accent),
                         ),
                       ),
                     ],
@@ -307,9 +312,9 @@ class StatisticsPage extends ConsumerWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppTokens.border, width: 0.8),
+        side: BorderSide(color: context.tokens.border, width: 0.8),
       ),
-      color: AppTokens.surfaceBase,
+      color: context.tokens.surfaceBase,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -317,11 +322,11 @@ class StatisticsPage extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.access_time_rounded, size: 20, color: AppTokens.accent),
+                Icon(Icons.access_time_rounded, size: 20, color: context.tokens.accent),
                 const SizedBox(width: 8),
                 Text(
                   s.activityTime,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                 ),
               ],
             ),
@@ -329,7 +334,7 @@ class StatisticsPage extends ConsumerWidget {
             Row(
               children: [
                 Expanded(child: _buildTimePeriodItem(Icons.nightlight_round, s.night, '00:00 - 06:00', '${calcPct(tod.nightCount.toInt()).toStringAsFixed(0)}%', const Color(0xFF5C6BC0))),
-                Expanded(child: _buildTimePeriodItem(Icons.wb_sunny_outlined, s.morning, '06:00 - 12:00', '${calcPct(tod.morningCount.toInt()).toStringAsFixed(0)}%', const Color(0xFFFFB74D))),
+                Expanded(child: _buildTimePeriodItem(Icons.wb_sunny_outlined, s.morning, '06:00 - 12:00', '${calcPct(tod.morningCount.toInt()).toStringAsFixed(0)}%', context.tokens.caution)),
                 Expanded(child: _buildTimePeriodItem(Icons.wb_sunny_rounded, s.afternoon, '12:00 - 18:00', '${calcPct(tod.afternoonCount.toInt()).toStringAsFixed(0)}%', const Color(0xFF4FC3F7))),
                 Expanded(child: _buildTimePeriodItem(Icons.bedtime_outlined, s.evening, '18:00 - 24:00', '${calcPct(tod.eveningCount.toInt()).toStringAsFixed(0)}%', const Color(0xFFAB47BC))),
               ],
@@ -352,10 +357,10 @@ class StatisticsPage extends ConsumerWidget {
           child: Icon(icon, size: 20, color: color),
         ),
         const SizedBox(height: 6),
-        Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+        Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.tokens.textStrong)),
         Text(pct, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color, fontFeatures: AppTheme.tabularFigures)),
         const SizedBox(height: 2),
-        Text(timeRange, style: const TextStyle(fontSize: 9, color: AppTokens.accent)),
+        Text(timeRange, style: TextStyle(fontSize: 9, color: context.tokens.accent)),
       ],
     );
   }
@@ -366,9 +371,9 @@ class StatisticsPage extends ConsumerWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppTokens.border, width: 0.8),
+        side: BorderSide(color: context.tokens.border, width: 0.8),
       ),
-      color: AppTokens.surfaceBase,
+      color: context.tokens.surfaceBase,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -380,7 +385,7 @@ class StatisticsPage extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Text(
                   s.streakHighlights,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                 ),
               ],
             ),
@@ -390,22 +395,22 @@ class StatisticsPage extends ConsumerWidget {
               children: [
                 Column(
                   children: [
-                    Text('${stats.currentStreakDays}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white, fontFeatures: AppTheme.tabularFigures)),
-                    Text(s.currentStreak, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                    Text('${stats.currentStreakDays}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: context.tokens.textStrong, fontFeatures: AppTheme.tabularFigures)),
+                    Text(s.currentStreak, style: TextStyle(fontSize: 11, color: context.tokens.textSecondary)),
                   ],
                 ),
-                Container(width: 1, height: 30, color: AppTokens.border),
+                Container(width: 1, height: 30, color: context.tokens.border),
                 Column(
                   children: [
-                    Text('${stats.maxStreakDays}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFFFFD700), fontFeatures: AppTheme.tabularFigures)),
-                    Text(s.bestRecord, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                    Text('${stats.maxStreakDays}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: context.tokens.caution, fontFeatures: AppTheme.tabularFigures)),
+                    Text(s.bestRecord, style: TextStyle(fontSize: 11, color: context.tokens.textSecondary)),
                   ],
                 ),
-                Container(width: 1, height: 30, color: AppTokens.border),
+                Container(width: 1, height: 30, color: context.tokens.border),
                 Column(
                   children: [
-                    Text('${stats.totalActiveDays}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF81C784), fontFeatures: AppTheme.tabularFigures)),
-                    Text(s.activeDays, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                    Text('${stats.totalActiveDays}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: context.tokens.positive, fontFeatures: AppTheme.tabularFigures)),
+                    Text(s.activeDays, style: TextStyle(fontSize: 11, color: context.tokens.textSecondary)),
                   ],
                 ),
               ],
@@ -436,9 +441,9 @@ class StatisticsPage extends ConsumerWidget {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppTokens.border, width: 0.8),
+            side: BorderSide(color: context.tokens.border, width: 0.8),
           ),
-          color: AppTokens.surfaceBase,
+          color: context.tokens.surfaceBase,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -450,7 +455,7 @@ class StatisticsPage extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Text(
                       s.readingTimeTracker,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                     ),
                   ],
                 ),
@@ -460,22 +465,22 @@ class StatisticsPage extends ConsumerWidget {
                   children: [
                     Column(
                       children: [
-                        Text(formatSecs(sessions.todayReadingSeconds), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white, fontFeatures: AppTheme.tabularFigures)),
-                        Text(s.today, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                        Text(formatSecs(sessions.todayReadingSeconds), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: context.tokens.textStrong, fontFeatures: AppTheme.tabularFigures)),
+                        Text(s.today, style: TextStyle(fontSize: 11, color: context.tokens.textSecondary)),
                       ],
                     ),
-                    Container(width: 1, height: 28, color: AppTokens.border),
+                    Container(width: 1, height: 28, color: context.tokens.border),
                     Column(
                       children: [
-                        Text(formatSecs(sessions.weekReadingSeconds), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF81C784), fontFeatures: AppTheme.tabularFigures)),
-                        Text(s.lastSevenDays, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                        Text(formatSecs(sessions.weekReadingSeconds), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: context.tokens.positive, fontFeatures: AppTheme.tabularFigures)),
+                        Text(s.lastSevenDays, style: TextStyle(fontSize: 11, color: context.tokens.textSecondary)),
                       ],
                     ),
-                    Container(width: 1, height: 28, color: AppTokens.border),
+                    Container(width: 1, height: 28, color: context.tokens.border),
                     Column(
                       children: [
-                        Text(formatSecs(sessions.totalReadingSeconds), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFFFFB74D), fontFeatures: AppTheme.tabularFigures)),
-                        Text(s.allTime, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                        Text(formatSecs(sessions.totalReadingSeconds), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: context.tokens.caution, fontFeatures: AppTheme.tabularFigures)),
+                        Text(s.allTime, style: TextStyle(fontSize: 11, color: context.tokens.textSecondary)),
                       ],
                     ),
                   ],
@@ -512,7 +517,7 @@ class StatisticsPage extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.calendar_month_rounded, size: 20, color: AppTokens.accent),
+                Icon(Icons.calendar_month_rounded, size: 20, color: context.tokens.accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -641,7 +646,7 @@ class StatisticsPage extends ConsumerWidget {
   ) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final positive = isDark ? const Color(0xFF81C784) : const Color(0xFF2E7D32);
+    final positive = context.tokens.positive;
     final negative = isDark ? const Color(0xFFEF9A9A) : scheme.error;
 
     late final String text;
@@ -893,13 +898,13 @@ class StatisticsPage extends ConsumerWidget {
       case 0:
         return scheme.surfaceContainerHighest;
       case 1:
-        return AppTokens.accent.withValues(alpha: 0.35);
+        return context.tokens.accent.withValues(alpha: 0.35);
       case 2:
-        return AppTokens.accent.withValues(alpha: 0.55);
+        return context.tokens.accent.withValues(alpha: 0.55);
       case 3:
-        return AppTokens.accent.withValues(alpha: 0.78);
+        return context.tokens.accent.withValues(alpha: 0.78);
       default:
-        return AppTokens.accent;
+        return context.tokens.accent;
     }
   }
 

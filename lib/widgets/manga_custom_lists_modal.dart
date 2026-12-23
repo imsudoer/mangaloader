@@ -38,7 +38,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
       final clean = hex.replaceAll('#', '');
       return Color(int.parse('FF$clean', radix: 16));
     } catch (_) {
-      return AppTokens.accent;
+      return context.tokens.accent;
     }
   }
 
@@ -47,7 +47,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTokens.surfaceCard,
+        backgroundColor: context.tokens.surfaceCard,
         title: Text(s.newList),
         content: TextField(
           controller: _newListController,
@@ -63,7 +63,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
             child: Text(s.cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+            style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
             onPressed: () async {
               final name = _newListController.text.trim();
               if (name.isNotEmpty) {
@@ -99,10 +99,10 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
 
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
-      decoration: const BoxDecoration(
-        color: AppTokens.surfaceBase,
+      decoration: BoxDecoration(
+        color: context.tokens.surfaceBase,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: AppTokens.border, width: 1.5)),
+        border: Border(top: BorderSide(color: context.tokens.border, width: 1.5)),
       ),
       child: SafeArea(
         top: false,
@@ -118,7 +118,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppTokens.borderStrong,
+                    color: context.tokens.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -131,10 +131,10 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
                 children: [
                   Text(
                     s.title,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.add_rounded, color: AppTokens.accent),
+                    icon: Icon(Icons.add_rounded, color: context.tokens.accent),
                     tooltip: s.createListTooltip,
                     onPressed: _showCreateListDialog,
                   ),
@@ -145,7 +145,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
               // Custom Lists Section
               Text(
                 s.personalLists,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTokens.textSecondary),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: context.tokens.textSecondary),
               ),
               const SizedBox(height: 6),
 
@@ -156,7 +156,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(
                         s.emptyLists,
-                        style: const TextStyle(fontSize: 12, color: AppTokens.accent),
+                        style: TextStyle(fontSize: 12, color: context.tokens.accent),
                       ),
                     );
                   }
@@ -177,11 +177,11 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
                         avatar: Icon(
                           isSelected ? Icons.check_circle_rounded : Icons.label_outline_rounded,
                           size: 16,
-                          color: isSelected ? Colors.white : col,
+                          color: isSelected ? context.tokens.onAccent : col,
                         ),
                         labelStyle: TextStyle(
                           fontSize: 12,
-                          color: isSelected ? Colors.white : AppTokens.textPrimary,
+                          color: isSelected ? context.tokens.onAccent : context.tokens.textPrimary,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
                         selectedColor: col.withValues(alpha: 0.8),
@@ -209,7 +209,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
               // Custom Tags Section
               Text(
                 s.personalTags,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTokens.textSecondary),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: context.tokens.textSecondary),
               ),
               const SizedBox(height: 8),
 
@@ -221,10 +221,10 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
                     children: [
                       ...tags.map((tag) {
                         return Chip(
-                          label: Text(tag, style: const TextStyle(fontSize: 11.5, color: Colors.white)),
-                          backgroundColor: AppTokens.surfaceRaised,
-                          side: const BorderSide(color: AppTokens.borderStrong),
-                          deleteIcon: const Icon(Icons.close_rounded, size: 14, color: AppTokens.accent),
+                          label: Text(tag, style: TextStyle(fontSize: 11.5, color: context.tokens.textStrong)),
+                          backgroundColor: context.tokens.surfaceRaised,
+                          side: BorderSide(color: context.tokens.borderStrong),
+                          deleteIcon: Icon(Icons.close_rounded, size: 14, color: context.tokens.accent),
                           onDeleted: () async {
                             await rust_storage.removeCustomTag(mangaId: widget.mangaId, tagName: tag);
                             ref.invalidate(mangaCustomTagsProvider(widget.mangaId));
@@ -237,12 +237,12 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
                         height: 32,
                         child: TextField(
                           controller: _tagController,
-                          style: const TextStyle(fontSize: 12, color: Colors.white),
+                          style: TextStyle(fontSize: 12, color: context.tokens.textStrong),
                           decoration: InputDecoration(
                             hintText: s.addTag,
-                            hintStyle: const TextStyle(fontSize: 11.5, color: AppTokens.accent),
+                            hintStyle: TextStyle(fontSize: 11.5, color: context.tokens.accent),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppTokens.borderStrong)),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: context.tokens.borderStrong)),
                           ),
                           onSubmitted: (val) async {
                             final clean = val.trim();

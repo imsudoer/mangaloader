@@ -179,8 +179,8 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                             border: Border.all(color: dynamicAccent, width: 1.2),
                           ),
                           dividerColor: Colors.transparent,
-                          labelColor: Colors.white,
-                          unselectedLabelColor: AppTokens.textSecondary,
+                          labelColor: context.tokens.textStrong,
+                          unselectedLabelColor: context.tokens.textSecondary,
                           labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -256,10 +256,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                 if (isMissing)
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTokens.textPrimary,
+                      foregroundColor: context.tokens.textPrimary,
                       minimumSize: const Size(0, 42),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      side: const BorderSide(color: AppTokens.borderStrong),
+                      side: BorderSide(color: context.tokens.borderStrong),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -398,8 +398,8 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                           stops: const [0.0, 0.5, 1.0],
                           colors: [
                             Colors.black.withValues(alpha: 0.13),
-                            AppTokens.surfaceDeep.withValues(alpha: 0.67),
-                            AppTokens.surfaceDeep.withValues(alpha: 0.95),
+                            context.tokens.surfaceDeep.withValues(alpha: 0.67),
+                            context.tokens.surfaceDeep.withValues(alpha: 0.95),
                           ],
                         ),
                       ),
@@ -417,10 +417,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                 ),
               ),
             ),
-            const VerticalDivider(
+            VerticalDivider(
               width: 1,
               thickness: 1,
-              color: AppTokens.border,
+              color: context.tokens.border,
             ),
             Expanded(
               child: Column(
@@ -429,10 +429,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   Container(
                     height: 58,
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    decoration: const BoxDecoration(
-                      color: AppTokens.surfaceBase,
+                    decoration: BoxDecoration(
+                      color: context.tokens.surfaceBase,
                       border: Border(
-                        bottom: BorderSide(color: AppTokens.border, width: 1),
+                        bottom: BorderSide(color: context.tokens.border, width: 1),
                       ),
                     ),
                     child: Row(
@@ -442,17 +442,17 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: AppTokens.textPrimary,
+                              color: context.tokens.textPrimary,
                             ),
                           ),
                         ),
                         SegmentedButton<int>(
                           style: SegmentedButton.styleFrom(
-                            selectedBackgroundColor: AppTokens.accent,
-                            selectedForegroundColor: Colors.white,
+                            selectedBackgroundColor: context.tokens.accent,
+                            selectedForegroundColor: context.tokens.onAccent,
                             visualDensity: VisualDensity.compact,
                             textStyle: const TextStyle(
                               fontSize: 12,
@@ -598,7 +598,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                     placeholder: (_, __) => Container(
                       width: 224,
                       height: 318,
-                      color: AppTokens.surfaceRaised,
+                      color: context.tokens.surfaceRaised,
                     ),
                   ),
                 ),
@@ -609,12 +609,12 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
         const SizedBox(height: 18),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w800,
             height: 1.2,
             letterSpacing: -0.3,
-            color: AppTokens.textPrimary,
+            color: context.tokens.textPrimary,
           ),
         ),
         if (manga.rusName.isNotEmpty &&
@@ -625,9 +625,9 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
             manga.name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
-              color: AppTokens.textSecondary,
+              color: context.tokens.textSecondary,
             ),
           ),
         ],
@@ -641,14 +641,14 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
             if (manga.status.isNotEmpty)
               _desktopBadge(
                 manga.status,
-                AppTokens.surfaceRaised,
-                AppTokens.textPrimary,
+                context.tokens.surfaceRaised,
+                context.tokens.textPrimary,
               ),
             if (manga.ageRestriction.isNotEmpty)
               _desktopBadge(
                 manga.ageRestriction,
-                AppTokens.surfaceRaised,
-                AppTokens.textSecondary,
+                context.tokens.surfaceRaised,
+                context.tokens.textSecondary,
               ),
           ],
         ),
@@ -660,33 +660,33 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               const SizedBox(width: 3),
               Text(
                 manga.ratingAverage,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppTokens.textPrimary,
+                  color: context.tokens.textPrimary,
                 ),
               ),
               if (manga.ratingVotes != '0')
                 Text(
                   ' (${manga.ratingVotes})',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.5,
-                    color: AppTokens.textSecondary,
+                    color: context.tokens.textSecondary,
                   ),
                 ),
               const SizedBox(width: 12),
             ],
-            const Icon(
+            Icon(
               Icons.menu_book_rounded,
               size: 14,
-              color: AppTokens.textSecondary,
+              color: context.tokens.textSecondary,
             ),
             const SizedBox(width: 4),
             Text(
               s.chaptersCount('${manga.chaptersCount}'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
-                color: AppTokens.textSecondary,
+                color: context.tokens.textSecondary,
               ),
             ),
           ],
@@ -695,7 +695,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
         FilledButton.icon(
           style: FilledButton.styleFrom(
             backgroundColor: dynamicAccent,
-            foregroundColor: Colors.white,
+            foregroundColor: context.tokens.onAccent,
             minimumSize: const Size.fromHeight(42),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9),
@@ -719,13 +719,13 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
         const SizedBox(height: 8),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppTokens.textPrimary,
+            foregroundColor: context.tokens.textPrimary,
             minimumSize: const Size.fromHeight(40),
             side: BorderSide(
-              color: isInLibrary ? AppTokens.accent : AppTokens.borderStrong,
+              color: isInLibrary ? context.tokens.accent : context.tokens.borderStrong,
             ),
             backgroundColor: isInLibrary
-                ? AppTokens.accent.withValues(alpha: 0.14)
+                ? context.tokens.accent.withValues(alpha: 0.14)
                 : Colors.transparent,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9),
@@ -749,10 +749,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
         const SizedBox(height: 14),
         Text(
           s.information,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppTokens.textPrimary,
+            color: context.tokens.textPrimary,
           ),
         ),
         const SizedBox(height: 10),
@@ -781,7 +781,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: AppTokens.border),
+            side: BorderSide(color: context.tokens.border),
           ),
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -790,19 +790,19 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               children: [
                 Text(
                   s.synopsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: AppTokens.textPrimary,
+                    color: context.tokens.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   manga.summary.isNotEmpty ? manga.summary : s.noSynopsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     height: 1.5,
-                    color: AppTokens.textPrimary,
+                    color: context.tokens.textPrimary,
                   ),
                 ),
               ],
@@ -813,10 +813,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
           const SizedBox(height: 14),
           Text(
             s.genres,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: AppTokens.textPrimary,
+              color: context.tokens.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -831,14 +831,14 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTokens.border,
+                      color: context.tokens.border,
                       borderRadius: BorderRadius.circular(7),
                     ),
                     child: Text(
                       genre.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppTokens.textPrimary,
+                        color: context.tokens.textPrimary,
                       ),
                     ),
                   ),
@@ -850,10 +850,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
           const SizedBox(height: 14),
           Text(
             s.tags,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: AppTokens.textPrimary,
+              color: context.tokens.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -868,15 +868,15 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTokens.surfaceRaised,
+                      color: context.tokens.surfaceRaised,
                       borderRadius: BorderRadius.circular(7),
-                      border: Border.all(color: AppTokens.borderStrong),
+                      border: Border.all(color: context.tokens.borderStrong),
                     ),
                     child: Text(
                       tag.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
-                        color: AppTokens.textSecondary,
+                        color: context.tokens.textSecondary,
                       ),
                     ),
                   ),
@@ -921,19 +921,19 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
             width: 92,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppTokens.textSecondary,
+                color: context.tokens.textSecondary,
               ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 height: 1.4,
-                color: AppTokens.textPrimary,
+                color: context.tokens.textPrimary,
               ),
             ),
           ),
@@ -965,7 +965,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
             pageBackground,
           ],
         ),
-        border: const Border(bottom: BorderSide(color: Color(0xFF2E2E2E), width: 1)),
+        border: Border(bottom: BorderSide(color: context.tokens.border, width: 1)),
       ),
       child: ClipRect(
         child: Stack(
@@ -986,12 +986,12 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                     ),
                     const Spacer(),
                     IconButton(
-                      icon: const Icon(Icons.share_rounded, color: AppTokens.textPrimary, size: 20),
+                      icon: Icon(Icons.share_rounded, color: context.tokens.textPrimary, size: 20),
                       tooltip: s.share,
                       onPressed: () => MangaShareModal.show(context, manga, dynamicAccent),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.open_in_browser_rounded, color: AppTokens.textPrimary, size: 20),
+                      icon: Icon(Icons.open_in_browser_rounded, color: context.tokens.textPrimary, size: 20),
                       tooltip: s.openOnMangalib,
                       onPressed: () async {
                         final uri = Uri.parse('https://mangalib.org/ru/manga/${manga.slugUrl}');
@@ -1026,7 +1026,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
                         decoration: BoxDecoration(
-                          border: Border.all(color: AppTokens.accent.withValues(alpha: 0.4), width: 1),
+                          border: Border.all(color: context.tokens.accent.withValues(alpha: 0.4), width: 1),
                           borderRadius: BorderRadius.circular(8),
                           boxShadow: const [
                             BoxShadow(color: Colors.black45, blurRadius: 6, offset: Offset(0, 2)),
@@ -1040,7 +1040,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                             width: 76,
                             height: 108,
                             fit: BoxFit.cover,
-                            placeholder: (_, __) => Container(width: 76, height: 108, color: AppTokens.border),
+                            placeholder: (_, __) => Container(width: 76, height: 108, color: context.tokens.border),
                           ),
                         ),
                       ),
@@ -1076,24 +1076,24 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: AppTokens.border,
+                                    color: context.tokens.border,
                                     borderRadius: BorderRadius.circular(5),
                                   ),
                                   child: Text(
                                     manga.status,
-                                    style: const TextStyle(color: AppTokens.textPrimary, fontSize: 10.5),
+                                    style: TextStyle(color: context.tokens.textPrimary, fontSize: 10.5),
                                   ),
                                 ),
                               if (manga.ageRestriction.isNotEmpty)
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: AppTokens.border,
+                                    color: context.tokens.border,
                                     borderRadius: BorderRadius.circular(5),
                                   ),
                                   child: Text(
                                     manga.ageRestriction,
-                                    style: const TextStyle(color: AppTokens.textSecondary, fontSize: 10.5),
+                                    style: TextStyle(color: context.tokens.textSecondary, fontSize: 10.5),
                                   ),
                                 ),
                             ],
@@ -1118,7 +1118,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                             const SizedBox(height: 2),
                             Text(
                               manga.name,
-                              style: const TextStyle(color: AppTokens.textSecondary, fontSize: 11),
+                              style: TextStyle(color: context.tokens.textSecondary, fontSize: 11),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1138,15 +1138,15 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                                 if (manga.ratingVotes != "0")
                                   Text(
                                     ' (${manga.ratingVotes})',
-                                    style: const TextStyle(color: AppTokens.textSecondary, fontSize: 10.5),
+                                    style: TextStyle(color: context.tokens.textSecondary, fontSize: 10.5),
                                   ),
                                 const SizedBox(width: 10),
                               ],
-                              const Icon(Icons.menu_book_rounded, color: AppTokens.textSecondary, size: 13),
+                              Icon(Icons.menu_book_rounded, color: context.tokens.textSecondary, size: 13),
                               const SizedBox(width: 3),
                               Text(
                                 s.chaptersCount('${manga.chaptersCount}'),
-                                style: const TextStyle(color: AppTokens.textSecondary, fontSize: 11),
+                                style: TextStyle(color: context.tokens.textSecondary, fontSize: 11),
                               ),
                             ],
                           ),
@@ -1167,7 +1167,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
                           backgroundColor: dynamicAccent,
-                          foregroundColor: Colors.white,
+                          foregroundColor: context.tokens.onAccent,
                           padding: const EdgeInsets.symmetric(vertical: 11),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                         ),
@@ -1199,12 +1199,12 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       flex: 2,
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: isInLibrary ? AppTokens.textPrimary : AppTokens.textSecondary,
+                          foregroundColor: isInLibrary ? context.tokens.textPrimary : context.tokens.textSecondary,
                           side: BorderSide(
-                            color: isInLibrary ? AppTokens.accent : AppTokens.borderStrong,
+                            color: isInLibrary ? context.tokens.accent : context.tokens.borderStrong,
                             width: 1.5,
                           ),
-                          backgroundColor: isInLibrary ? AppTokens.accent.withValues(alpha: 0.15) : Colors.transparent,
+                          backgroundColor: isInLibrary ? context.tokens.accent.withValues(alpha: 0.15) : Colors.transparent,
                           padding: const EdgeInsets.symmetric(vertical: 11),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                         ),
@@ -1213,7 +1213,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                         icon: Icon(
                           isInLibrary ? Icons.bookmark_added_rounded : Icons.bookmark_add_outlined,
                           size: 16,
-                          color: isInLibrary ? AppTokens.textPrimary : AppTokens.textSecondary,
+                          color: isInLibrary ? context.tokens.textPrimary : context.tokens.textSecondary,
                         ),
                         label: Text(
                           isInLibrary ? s.inList : s.bookmark,
@@ -1243,7 +1243,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
         children: [
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20),
+            icon: Icon(Icons.arrow_back_rounded, color: context.tokens.textStrong, size: 20),
             tooltip: s.back,
             onPressed: () => context.pop(),
           ),
@@ -1252,15 +1252,15 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
             ),
           ),
           if (manga.ratingAverage != '0') ...[
-            const Icon(Icons.star_rounded, size: 14, color: Colors.amber),
+            Icon(Icons.star_rounded, size: 14, color: context.tokens.caution),
             const SizedBox(width: 3),
             Text(
               manga.ratingAverage,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTokens.textSecondary),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.tokens.textSecondary),
             ),
           ],
         ],
@@ -1363,14 +1363,14 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   Icon(
                     isLicensed ? Icons.verified_user_outlined : Icons.menu_book_rounded,
                     size: 48,
-                    color: isLicensed ? Colors.amber.shade700 : AppTokens.accent,
+                    color: isLicensed ? Colors.amber.shade700 : context.tokens.accent,
                   ),
                   const SizedBox(height: 12),
                   Text(
                     isLicensed
                       ? s.licensed
                       : s.emptyChapters,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: context.tokens.textStrong),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
@@ -1380,7 +1380,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                           manga.publisherName != null && manga.publisherName!.isNotEmpty ? ' (${manga.publisherName})' : '',
                         )
                       : s.noChaptersUploaded,
-                    style: const TextStyle(color: AppTokens.textSecondary, fontSize: 13, height: 1.4),
+                    style: TextStyle(color: context.tokens.textSecondary, fontSize: 13, height: 1.4),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
@@ -1389,8 +1389,8 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                     children: [
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTokens.textPrimary,
-                          side: const BorderSide(color: AppTokens.borderStrong),
+                          foregroundColor: context.tokens.textPrimary,
+                          side: BorderSide(color: context.tokens.borderStrong),
                         ),
                         onPressed: () async {
                           final uri = Uri.parse('https://mangalib.org/ru/${manga.slugUrl}');
@@ -1403,7 +1403,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       ),
                       const SizedBox(width: 8),
                       FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+                        style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
                         onPressed: () {
                           ref.invalidate(mangaChaptersProvider(widget.slugUrl));
                         },
@@ -1466,7 +1466,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       filled: true,
-                      fillColor: AppTokens.surfaceRaised,
+                      fillColor: context.tokens.surfaceRaised,
                     ),
                     onChanged: (val) => setState(() => _chapterSearchQuery = val),
                   ),
@@ -1474,7 +1474,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                 const SizedBox(width: 6),
                 IconButton(
                   tooltip: _isBatchMode ? s.exitBatch : s.batchSelect,
-                  icon: Icon(_isBatchMode ? Icons.checklist_rtl_rounded : Icons.checklist_rounded, size: 20, color: _isBatchMode ? AppTokens.accent : null),
+                  icon: Icon(_isBatchMode ? Icons.checklist_rtl_rounded : Icons.checklist_rounded, size: 20, color: _isBatchMode ? context.tokens.accent : null),
                   onPressed: () => setState(() {
                     _isBatchMode = !_isBatchMode;
                     if (!_isBatchMode) _selectedChapters.clear();
@@ -1498,15 +1498,15 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   ChoiceChip(
                     label: Text(s.allFilter('${chapters.length}')),
                     selected: _chapterFilter == 'all',
-                    selectedColor: AppTokens.accent,
-                    backgroundColor: AppTokens.surfaceRaised,
+                    selectedColor: context.tokens.accent,
+                    backgroundColor: context.tokens.surfaceRaised,
                     labelStyle: TextStyle(
                       fontSize: 12,
-                      color: _chapterFilter == 'all' ? Colors.white : AppTokens.textPrimary,
+                      color: _chapterFilter == 'all' ? context.tokens.onAccent : context.tokens.textPrimary,
                       fontWeight: _chapterFilter == 'all' ? FontWeight.bold : FontWeight.normal,
                     ),
                     side: BorderSide(
-                      color: _chapterFilter == 'all' ? AppTokens.accent : AppTokens.borderStrong,
+                      color: _chapterFilter == 'all' ? context.tokens.accent : context.tokens.borderStrong,
                     ),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     visualDensity: VisualDensity.compact,
@@ -1517,15 +1517,15 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   ChoiceChip(
                     label: Text(s.downloadedFilter('${downloadedChapters.length}')),
                     selected: _chapterFilter == 'downloaded',
-                    selectedColor: AppTokens.accent,
-                    backgroundColor: AppTokens.surfaceRaised,
+                    selectedColor: context.tokens.accent,
+                    backgroundColor: context.tokens.surfaceRaised,
                     labelStyle: TextStyle(
                       fontSize: 12,
-                      color: _chapterFilter == 'downloaded' ? Colors.white : AppTokens.textPrimary,
+                      color: _chapterFilter == 'downloaded' ? context.tokens.onAccent : context.tokens.textPrimary,
                       fontWeight: _chapterFilter == 'downloaded' ? FontWeight.bold : FontWeight.normal,
                     ),
                     side: BorderSide(
-                      color: _chapterFilter == 'downloaded' ? AppTokens.accent : AppTokens.borderStrong,
+                      color: _chapterFilter == 'downloaded' ? context.tokens.accent : context.tokens.borderStrong,
                     ),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     visualDensity: VisualDensity.compact,
@@ -1536,15 +1536,15 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   ChoiceChip(
                     label: Text(s.unread),
                     selected: _chapterFilter == 'unread',
-                    selectedColor: AppTokens.accent,
-                    backgroundColor: AppTokens.surfaceRaised,
+                    selectedColor: context.tokens.accent,
+                    backgroundColor: context.tokens.surfaceRaised,
                     labelStyle: TextStyle(
                       fontSize: 12,
-                      color: _chapterFilter == 'unread' ? Colors.white : AppTokens.textPrimary,
+                      color: _chapterFilter == 'unread' ? context.tokens.onAccent : context.tokens.textPrimary,
                       fontWeight: _chapterFilter == 'unread' ? FontWeight.bold : FontWeight.normal,
                     ),
                     side: BorderSide(
-                      color: _chapterFilter == 'unread' ? AppTokens.accent : AppTokens.borderStrong,
+                      color: _chapterFilter == 'unread' ? context.tokens.accent : context.tokens.borderStrong,
                     ),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     visualDensity: VisualDensity.compact,
@@ -1560,9 +1560,9 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppTokens.surfaceRaised,
+                  color: context.tokens.surfaceRaised,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppTokens.accent),
+                  border: Border.all(color: context.tokens.accent),
                 ),
                 child: Row(
                   children: [
@@ -1584,20 +1584,20 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                             ? Icons.deselect_rounded
                             : Icons.select_all_rounded,
                         size: 16,
-                        color: AppTokens.textPrimary,
+                        color: context.tokens.textPrimary,
                       ),
                       label: Text(
                         _selectedChapters.length == list.where((c) => !c.isPaid).length && list.isNotEmpty
                             ? s.deselect
                             : s.allFilter('${list.where((c) => !c.isPaid).length}'),
-                        style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                        style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
                       ),
                     ),
                     const Spacer(),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppTokens.accent,
-                        foregroundColor: Colors.white,
+                        backgroundColor: context.tokens.accent,
+                        foregroundColor: context.tokens.onAccent,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       ),
                       onPressed: _selectedChapters.isEmpty ? null : () async {
@@ -1712,8 +1712,8 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   borderRadius: BorderRadius.circular(10),
                   side: BorderSide(
                     color: isSelected
-                      ? AppTokens.accent
-                      : (isRead ? AppTokens.accent.withValues(alpha: 0.3) : AppTokens.border),
+                      ? context.tokens.accent
+                      : (isRead ? context.tokens.accent.withValues(alpha: 0.3) : context.tokens.border),
                     width: isSelected ? 1.5 : 1.0,
                   ),
                 ),
@@ -1722,7 +1722,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   leading: _isBatchMode && !ch.isPaid
                     ? Checkbox(
                         value: isSelected,
-                        activeColor: AppTokens.accent,
+                        activeColor: context.tokens.accent,
                         onChanged: (val) {
                           setState(() {
                             if (val == true) {
@@ -1737,8 +1737,8 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
                           color: isRead
-                            ? AppTokens.accent.withValues(alpha: 0.2)
-                            : AppTokens.border,
+                            ? context.tokens.accent.withValues(alpha: 0.2)
+                            : context.tokens.border,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(
@@ -1747,8 +1747,8 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                             : (isRead ? Icons.done_all_rounded : Icons.menu_book_rounded),
                           size: 16,
                           color: isDownloadedLocally
-                            ? AppTokens.accent
-                            : (isRead ? AppTokens.textPrimary : AppTokens.textSecondary),
+                            ? context.tokens.accent
+                            : (isRead ? context.tokens.textPrimary : context.tokens.textSecondary),
                         ),
                       ),
                   title: Row(
@@ -1757,14 +1757,14 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                         s.volumeChapter(ch.volume, ch.number),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: isRead ? AppTokens.textSecondary : Colors.white,
+                          color: isRead ? context.tokens.textSecondary : context.tokens.textStrong,
                         ),
                       ),
                       if (localChapter != null && localChapter.pageCount > 0) ...[
                         const SizedBox(width: 6),
                         Text(
                           s.pages('${localChapter.pageCount}'),
-                          style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+                          style: TextStyle(fontSize: 11, color: context.tokens.textSecondary),
                         ),
                       ] else if (history.any((h) => h.volume == ch.volume && h.number == ch.number && h.totalPages > 0)) ...[
                         const SizedBox(width: 6),
@@ -1772,7 +1772,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                           s.pages(
                             '${history.firstWhere((h) => h.volume == ch.volume && h.number == ch.number).totalPages}',
                           ),
-                          style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+                          style: TextStyle(fontSize: 11, color: context.tokens.textSecondary),
                         ),
                       ],
                       if (isDownloadedLocally) ...[
@@ -1780,12 +1780,12 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(
-                            color: AppTokens.accent.withValues(alpha: 0.2),
+                            color: context.tokens.accent.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: const Text(
+                          child: Text(
                             'CBZ',
-                            style: TextStyle(fontSize: 10, color: AppTokens.textPrimary, fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: 10, color: context.tokens.textPrimary, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -1801,11 +1801,11 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.lock_rounded, size: 11, color: Colors.amberAccent),
+                              Icon(Icons.lock_rounded, size: 11, color: context.tokens.caution),
                               const SizedBox(width: 4),
                               Text(
                                 s.locked,
-                                style: const TextStyle(fontSize: 10, color: Colors.amberAccent, fontWeight: FontWeight.bold),
+                                style: TextStyle(fontSize: 10, color: context.tokens.caution, fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
@@ -1814,7 +1814,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                     ],
                   ),
                   subtitle: ch.name != null && ch.name!.isNotEmpty
-                    ? Text(ch.name!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary))
+                    ? Text(ch.name!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: context.tokens.textSecondary))
                     : null,
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1830,8 +1830,8 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                         style: IconButton.styleFrom(
                           backgroundColor: ch.isPaid 
                             ? Colors.amber.shade900.withValues(alpha: 0.2) 
-                            : AppTokens.accent.withValues(alpha: 0.2),
-                          foregroundColor: ch.isPaid ? Colors.amberAccent : AppTokens.textPrimary,
+                            : context.tokens.accent.withValues(alpha: 0.2),
+                          foregroundColor: ch.isPaid ? context.tokens.caution : context.tokens.textPrimary,
                           minimumSize: const Size(32, 32),
                           padding: EdgeInsets.zero,
                         ),
@@ -1935,16 +1935,16 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.cloud_off_rounded, size: 48, color: Colors.amber),
+              Icon(Icons.cloud_off_rounded, size: 48, color: context.tokens.caution),
               const SizedBox(height: 12),
               Text(
                 s.chaptersLoadFailed('$e'),
-                style: const TextStyle(color: AppTokens.textSecondary, fontSize: 13),
+                style: TextStyle(color: context.tokens.textSecondary, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: AppTokens.accent),
+                style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
                 onPressed: () => ref.refresh(mangaChaptersProvider(widget.slugUrl)),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: Text(s.retryAttempt),
@@ -1980,14 +1980,14 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   if (manga.authors.isNotEmpty) ...[
                     Row(
                       children: [
-                        const Icon(Icons.edit_note_rounded, size: 18, color: AppTokens.textPrimary),
+                        Icon(Icons.edit_note_rounded, size: 18, color: context.tokens.textPrimary),
                         const SizedBox(width: 8),
                         Text(s.authors, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             manga.authors.map((a) => a.name).join(', '),
-                            style: const TextStyle(color: AppTokens.textPrimary, fontSize: 13),
+                            style: TextStyle(color: context.tokens.textPrimary, fontSize: 13),
                           ),
                         ),
                       ],
@@ -1997,14 +1997,14 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   if (manga.artists.isNotEmpty) ...[
                     Row(
                       children: [
-                        const Icon(Icons.brush_rounded, size: 18, color: AppTokens.textPrimary),
+                        Icon(Icons.brush_rounded, size: 18, color: context.tokens.textPrimary),
                         const SizedBox(width: 8),
                         Text(s.artists, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             manga.artists.map((a) => a.name).join(', '),
-                            style: const TextStyle(color: AppTokens.textPrimary, fontSize: 13),
+                            style: TextStyle(color: context.tokens.textPrimary, fontSize: 13),
                           ),
                         ),
                       ],
@@ -2027,12 +2027,12 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               children: [
                 Text(
                   s.synopsis,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: context.tokens.textStrong),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   manga.summary.isNotEmpty ? manga.summary : s.noSynopsis,
-                  style: const TextStyle(color: AppTokens.textPrimary, fontSize: 13, height: 1.5),
+                  style: TextStyle(color: context.tokens.textPrimary, fontSize: 13, height: 1.5),
                 ),
               ],
             ),
@@ -2057,10 +2057,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                     children: manga.genres.map((g) => Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppTokens.border,
+                        color: context.tokens.border,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text(g.name, style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary)),
+                      child: Text(g.name, style: TextStyle(fontSize: 12, color: context.tokens.textPrimary)),
                     )).toList(),
                   ),
                 ],
@@ -2086,11 +2086,11 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                     children: manga.tags.map((t) => Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppTokens.surfaceRaised,
+                        color: context.tokens.surfaceRaised,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppTokens.borderStrong),
+                        border: Border.all(color: context.tokens.borderStrong),
                       ),
-                      child: Text(t.name, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                      child: Text(t.name, style: TextStyle(fontSize: 11, color: context.tokens.textSecondary)),
                     )).toList(),
                   ),
                 ],
@@ -2207,10 +2207,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: AppTokens.surfaceCard,
+      color: context.tokens.surfaceCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        side: const BorderSide(color: AppTokens.borderStrong),
+        side: BorderSide(color: context.tokens.borderStrong),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -2219,16 +2219,16 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
           children: [
             Row(
               children: [
-                const Icon(Icons.format_list_numbered_rounded,
-                    size: 18, color: AppTokens.accent),
+                Icon(Icons.format_list_numbered_rounded,
+                    size: 18, color: context.tokens.accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     s.readingOrder,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: context.tokens.textStrong,
                     ),
                   ),
                 ),
@@ -2237,7 +2237,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
             const SizedBox(height: 4),
             Text(
               s.readingOrderSubtitle,
-              style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+              style: TextStyle(fontSize: 11, color: context.tokens.textSecondary),
             ),
             const SizedBox(height: 10),
             SizedBox(
@@ -2283,12 +2283,12 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
     final label = step.isCurrent
         ? s.youAreHere
         : (step.relationLabel.isNotEmpty ? step.relationLabel : step.formatLabel);
-    final highlight = step.isCurrent ? AppTokens.accent : AppTokens.textSecondary;
+    final highlight = step.isCurrent ? context.tokens.accent : context.tokens.textSecondary;
 
     return Material(
       color: step.isCurrent
-          ? AppTokens.accent.withValues(alpha: 0.14)
-          : AppTokens.surfaceRaised,
+          ? context.tokens.accent.withValues(alpha: 0.14)
+          : context.tokens.surfaceRaised,
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       child: InkWell(
         onTap: step.isCurrent ? null : () => context.push('/manga/${step.slugUrl}'),
@@ -2300,8 +2300,8 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             border: Border.all(
               color: step.isCurrent
-                  ? AppTokens.accent.withValues(alpha: 0.55)
-                  : AppTokens.border,
+                  ? context.tokens.accent.withValues(alpha: 0.55)
+                  : context.tokens.border,
             ),
           ),
           child: Row(
@@ -2316,24 +2316,24 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       height: 64,
                       child: (step.coverUrl ?? '').isEmpty
                           ? ColoredBox(
-                              color: AppTokens.surfaceBase,
+                              color: context.tokens.surfaceBase,
                               child: Icon(
                                 _readingStepIcon(step.kind),
                                 size: 18,
-                                color: AppTokens.textSecondary,
+                                color: context.tokens.textSecondary,
                               ),
                             )
                           : CachedNetworkImage(
                               imageUrl: step.coverUrl!,
                               httpHeaders: const {'Referer': 'https://mangalib.org/'},
                               fit: BoxFit.cover,
-                              placeholder: (_, __) => const ColoredBox(color: AppTokens.surfaceBase),
+                              placeholder: (_, __) => ColoredBox(color: context.tokens.surfaceBase),
                               errorWidget: (_, __, ___) => ColoredBox(
-                                color: AppTokens.surfaceBase,
+                                color: context.tokens.surfaceBase,
                                 child: Icon(
                                   _readingStepIcon(step.kind),
                                   size: 18,
-                                  color: AppTokens.textSecondary,
+                                  color: context.tokens.textSecondary,
                                 ),
                               ),
                             ),
@@ -2347,16 +2347,16 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       height: 16,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: step.isCurrent ? AppTokens.accent : AppTokens.surfaceCard,
+                        color: step.isCurrent ? context.tokens.accent : context.tokens.surfaceCard,
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppTokens.borderStrong),
+                        border: Border.all(color: context.tokens.borderStrong),
                       ),
                       child: Text(
                         '${index + 1}',
                         style: TextStyle(
                           fontSize: 9,
                           fontWeight: FontWeight.bold,
-                          color: step.isCurrent ? Colors.white : AppTokens.textSecondary,
+                          color: step.isCurrent ? context.tokens.onAccent : context.tokens.textSecondary,
                           fontFeatures: AppTheme.tabularFigures,
                         ),
                       ),
@@ -2378,7 +2378,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                         fontSize: 12.5,
                         height: 1.2,
                         fontWeight: step.isCurrent ? FontWeight.bold : FontWeight.w500,
-                        color: Colors.white,
+                        color: context.tokens.textStrong,
                       ),
                     ),
                     if (label.trim().isNotEmpty) ...[
@@ -2417,7 +2417,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
     if (title.trim().isEmpty) return const SizedBox.shrink();
 
     final hitsAsync = ref.watch(animeAdaptationsProvider(AnimeLookupQuery(title)));
-    const hintStyle = TextStyle(fontSize: 11, color: AppTokens.textSecondary);
+    final hintStyle = TextStyle(fontSize: 11, color: context.tokens.textSecondary);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2426,14 +2426,14 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
           padding: const EdgeInsets.only(bottom: 8, left: 4),
           child: Row(
             children: [
-              const Icon(Icons.live_tv_rounded, size: 18, color: AppTokens.accent),
+              Icon(Icons.live_tv_rounded, size: 18, color: context.tokens.accent),
               const SizedBox(width: 8),
               Text(
                 s.animeSection,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: context.tokens.textStrong,
                 ),
               ),
             ],
@@ -2500,7 +2500,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
     );
 
     return Material(
-      color: AppTokens.surfaceRaised,
+      color: context.tokens.surfaceRaised,
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       child: InkWell(
         onTap: () => launchUrl(Uri.parse(hit.pageUrl), mode: LaunchMode.externalApplication),
@@ -2510,7 +2510,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            border: Border.all(color: AppTokens.border),
+            border: Border.all(color: context.tokens.border),
           ),
           child: Row(
             children: [
@@ -2520,20 +2520,20 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   width: 58,
                   height: 88,
                   child: hit.imageUrl.isEmpty
-                      ? const ColoredBox(
-                          color: AppTokens.surfaceBase,
+                      ? ColoredBox(
+                          color: context.tokens.surfaceBase,
                           child: Icon(Icons.movie_creation_outlined,
-                              size: 20, color: AppTokens.textSecondary),
+                              size: 20, color: context.tokens.textSecondary),
                         )
                       : CachedNetworkImage(
                           imageUrl: hit.imageUrl,
                           httpHeaders: const {'Referer': 'https://shikimori.one/'},
                           fit: BoxFit.cover,
-                          placeholder: (_, __) => const ColoredBox(color: AppTokens.surfaceBase),
-                          errorWidget: (_, __, ___) => const ColoredBox(
-                            color: AppTokens.surfaceBase,
+                          placeholder: (_, __) => ColoredBox(color: context.tokens.surfaceBase),
+                          errorWidget: (_, __, ___) => ColoredBox(
+                            color: context.tokens.surfaceBase,
                             child: Icon(Icons.movie_creation_outlined,
-                                size: 20, color: AppTokens.textSecondary),
+                                size: 20, color: context.tokens.textSecondary),
                           ),
                         ),
                 ),
@@ -2548,10 +2548,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       hit.displayTitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: context.tokens.textStrong,
                       ),
                     ),
                     if (meta.isNotEmpty) ...[
@@ -2560,21 +2560,21 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                         meta,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10, color: AppTokens.textSecondary),
+                        style: TextStyle(fontSize: 10, color: context.tokens.textSecondary),
                       ),
                     ],
                     if (hit.score.isNotEmpty) ...[
                       const SizedBox(height: 3),
                       Row(
                         children: [
-                          const Icon(Icons.star_rounded, size: 12, color: Colors.amberAccent),
+                          Icon(Icons.star_rounded, size: 12, color: context.tokens.caution),
                           const SizedBox(width: 2),
                           Text(
                             hit.score,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: context.tokens.textStrong,
                             ),
                           ),
                         ],
@@ -2598,14 +2598,14 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppTokens.borderStrong),
+          border: Border.all(color: context.tokens.borderStrong),
         ),
         child: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppTokens.textPrimary,
+            color: context.tokens.textPrimary,
           ),
         ),
       ),
@@ -2628,10 +2628,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: const Color(0xFF262620),
+      color: context.tokens.surfaceCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFF4A4A3E)),
+        side: BorderSide(color: context.tokens.borderStrong),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
@@ -2640,16 +2640,16 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
           children: [
             Row(
               children: [
-                const Icon(Icons.auto_stories_rounded,
-                    size: 18, color: AppTokens.accent),
+                Icon(Icons.auto_stories_rounded,
+                    size: 18, color: context.tokens.accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     s.anotherVersion,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13.5,
-                      color: Colors.white,
+                      color: context.tokens.textStrong,
                     ),
                   ),
                 ),
@@ -2659,7 +2659,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               const SizedBox(height: 2),
               Text(
                 s.availableAs(formats),
-                style: const TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+                style: TextStyle(fontSize: 11.5, color: context.tokens.textSecondary),
               ),
             ],
             const SizedBox(height: 10),
@@ -2742,10 +2742,10 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                             title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               height: 1.25,
-                              color: AppTokens.textPrimary,
+                              color: context.tokens.textPrimary,
                             ),
                           ),
                         ],
@@ -2782,11 +2782,11 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               padding: const EdgeInsets.only(bottom: 8, left: 4),
               child: Row(
                 children: [
-                  const Icon(Icons.hub_rounded, size: 18, color: AppTokens.accent),
+                  Icon(Icons.hub_rounded, size: 18, color: context.tokens.accent),
                   const SizedBox(width: 8),
                   Text(
                     s.relations,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                   ),
                 ],
               ),
@@ -2820,7 +2820,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                                   width: 105,
                                   height: 135,
                                   fit: BoxFit.cover,
-                                  placeholder: (_, __) => Container(color: AppTokens.surfaceRaised),
+                                  placeholder: (_, __) => Container(color: context.tokens.surfaceRaised),
                                   errorWidget: (_, __, ___) => const Icon(Icons.broken_image),
                                 ),
                               ),
@@ -2832,11 +2832,11 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                                   decoration: BoxDecoration(
                                     color: Colors.black.withValues(alpha: 0.75),
                                     borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: AppTokens.accent, width: 0.8),
+                                    border: Border.all(color: context.tokens.accent, width: 0.8),
                                   ),
                                   child: Text(
                                     item.relationTitle,
-                                    style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                                    style: TextStyle(color: context.tokens.textStrong, fontSize: 9, fontWeight: FontWeight.bold),
                                   ),
                                 ),
                               ),
@@ -2847,7 +2847,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                             title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTokens.textPrimary),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.tokens.textPrimary),
                           ),
                         ],
                       ),
@@ -2876,11 +2876,11 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               padding: const EdgeInsets.only(bottom: 8, left: 4),
               child: Row(
                 children: [
-                  const Icon(Icons.auto_awesome_rounded, size: 18, color: AppTokens.accent),
+                  Icon(Icons.auto_awesome_rounded, size: 18, color: context.tokens.accent),
                   const SizedBox(width: 8),
                   Text(
                     s.similar,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.tokens.textStrong),
                   ),
                 ],
               ),
@@ -2914,7 +2914,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                                   width: 105,
                                   height: 135,
                                   fit: BoxFit.cover,
-                                  placeholder: (_, __) => Container(color: AppTokens.surfaceRaised),
+                                  placeholder: (_, __) => Container(color: context.tokens.surfaceRaised),
                                   errorWidget: (_, __, ___) => const Icon(Icons.broken_image),
                                 ),
                               ),
@@ -2931,7 +2931,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(Icons.thumb_up_rounded, size: 9, color: AppTokens.accent),
+                                        Icon(Icons.thumb_up_rounded, size: 9, color: context.tokens.accent),
                                         const SizedBox(width: 2),
                                         Text('${item.votesUp}', style: const TextStyle(fontSize: 9, color: Colors.white)),
                                       ],
@@ -2945,14 +2945,14 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTokens.textPrimary),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.tokens.textPrimary),
                           ),
                           if (item.reason.isNotEmpty)
                             Text(
                               item.reason,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 9, color: AppTokens.textSecondary),
+                              style: TextStyle(fontSize: 9, color: context.tokens.textSecondary),
                             ),
                         ],
                       ),
@@ -2986,11 +2986,11 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.forum_outlined, size: 48, color: AppTokens.accent),
+                  Icon(Icons.forum_outlined, size: 48, color: context.tokens.accent),
                   const SizedBox(height: 12),
                   Text(
                     s.noComments,
-                    style: const TextStyle(color: AppTokens.textSecondary, fontSize: 14),
+                    style: TextStyle(color: context.tokens.textSecondary, fontSize: 14),
                   ),
                 ],
               ),
@@ -3010,7 +3010,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               margin: const EdgeInsets.only(bottom: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppTokens.border),
+                side: BorderSide(color: context.tokens.border),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -3022,8 +3022,8 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       const SizedBox(height: 10),
                       Container(
                         padding: const EdgeInsets.only(left: 12),
-                        decoration: const BoxDecoration(
-                          border: Border(left: BorderSide(color: AppTokens.accent, width: 2)),
+                        decoration: BoxDecoration(
+                          border: Border(left: BorderSide(color: context.tokens.accent, width: 2)),
                         ),
                         child: Column(
                           children: rootReplies.map((reply) {
@@ -3065,7 +3065,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       imageUrl: comment.userAvatar,
                       httpHeaders: const {'Referer': 'https://mangalib.org/'},
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(color: AppTokens.border),
+                      placeholder: (_, __) => Container(color: context.tokens.border),
                       errorWidget: (_, __, ___) => const Icon(Icons.account_circle, size: 28),
                     )
                   : const Icon(Icons.account_circle, size: 28),
@@ -3081,13 +3081,13 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: isReply ? 12 : 13,
-                      color: isReply ? AppTokens.textPrimary : Colors.white,
+                      color: isReply ? context.tokens.textPrimary : context.tokens.textStrong,
                     ),
                   ),
                   if (dateStr.isNotEmpty)
                     Text(
                       dateStr,
-                      style: const TextStyle(fontSize: 10, color: AppTokens.textSecondary),
+                      style: TextStyle(fontSize: 10, color: context.tokens.textSecondary),
                     ),
                 ],
               ),
@@ -3097,15 +3097,15 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (comment.votesUp > 0) ...[
-                    const Icon(Icons.thumb_up_alt_outlined, size: 13, color: AppTokens.accent),
+                    Icon(Icons.thumb_up_alt_outlined, size: 13, color: context.tokens.accent),
                     const SizedBox(width: 3),
-                    Text('${comment.votesUp}', style: const TextStyle(fontSize: 11, color: AppTokens.textPrimary)),
+                    Text('${comment.votesUp}', style: TextStyle(fontSize: 11, color: context.tokens.textPrimary)),
                     const SizedBox(width: 6),
                   ],
                   if (comment.votesDown > 0) ...[
-                    const Icon(Icons.thumb_down_alt_outlined, size: 13, color: Colors.redAccent),
+                    Icon(Icons.thumb_down_alt_outlined, size: 13, color: context.tokens.error),
                     const SizedBox(width: 3),
-                    Text('${comment.votesDown}', style: const TextStyle(fontSize: 11, color: Colors.redAccent)),
+                    Text('${comment.votesDown}', style: TextStyle(fontSize: 11, color: context.tokens.error)),
                   ],
                 ],
               ),
@@ -3115,7 +3115,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
         Text(
           htmlToPlainText(comment.text),
           style: TextStyle(
-            color: AppTokens.textPrimary,
+            color: context.tokens.textPrimary,
             fontSize: isReply ? 12 : 13,
             height: 1.35,
           ),
@@ -3178,11 +3178,11 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: AppTokens.surfaceRaised,
+          backgroundColor: context.tokens.surfaceRaised,
           title: Row(
             children: [
-              const Icon(Icons.collections_bookmark_outlined,
-                  size: 19, color: AppTokens.accent),
+              Icon(Icons.collections_bookmark_outlined,
+                  size: 19, color: context.tokens.accent),
               const SizedBox(width: 8),
               Expanded(child: Text(s.libraryCategory)),
             ],
@@ -3201,23 +3201,23 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       cat.icon,
                       size: 19,
                       color: isSelected
-                          ? AppTokens.accent
-                          : AppTokens.textSecondary,
+                          ? context.tokens.accent
+                          : context.tokens.textSecondary,
                     ),
                     title: Text(
                       _libraryCategoryLabel(cat.key, s),
                       style: TextStyle(
                         fontSize: 13,
                         color: isSelected
-                            ? Colors.white
-                            : AppTokens.textPrimary,
+                            ? context.tokens.textStrong
+                            : context.tokens.textPrimary,
                         fontWeight:
                             isSelected ? FontWeight.w700 : FontWeight.w400,
                       ),
                     ),
                     trailing: isSelected
-                        ? const Icon(Icons.check_rounded,
-                            size: 18, color: AppTokens.accent)
+                        ? Icon(Icons.check_rounded,
+                            size: 18, color: context.tokens.accent)
                         : null,
                     onTap: () {
                       Navigator.pop(ctx);
@@ -3229,13 +3229,13 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.delete_outline_rounded,
-                      size: 19, color: Colors.redAccent),
+                  leading: Icon(Icons.delete_outline_rounded,
+                      size: 19, color: context.tokens.error),
                   title: Text(
                     s.removeFromLibrary,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Colors.redAccent,
+                      color: context.tokens.error,
                     ),
                   ),
                   onTap: () {
@@ -3253,7 +3253,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppTokens.surfaceRaised,
+      backgroundColor: context.tokens.surfaceRaised,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -3263,7 +3263,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
             children: [
               Text(
                 s.libraryCategory,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: context.tokens.textStrong),
               ),
               const Divider(height: 20),
               ...categories.map((cat) {
@@ -3271,16 +3271,16 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                 return ListTile(
                   leading: Icon(
                     cat.icon, 
-                    color: isSelected ? AppTokens.accent : AppTokens.textSecondary,
+                    color: isSelected ? context.tokens.accent : context.tokens.textSecondary,
                   ),
                   title: Text(
                     _libraryCategoryLabel(cat.key, s),
                     style: TextStyle(
-                      color: isSelected ? Colors.white : AppTokens.textPrimary,
+                      color: isSelected ? context.tokens.onAccent : context.tokens.textPrimary,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
-                  trailing: isSelected ? const Icon(Icons.check_rounded, color: AppTokens.accent) : null,
+                  trailing: isSelected ? Icon(Icons.check_rounded, color: context.tokens.accent) : null,
                   onTap: () {
                     Navigator.pop(ctx);
                     applyCategory(cat.key);
@@ -3289,8 +3289,8 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
               }),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-                title: Text(s.removeFromLibrary, style: const TextStyle(color: Colors.redAccent)),
+                leading: Icon(Icons.delete_outline_rounded, color: context.tokens.error),
+                title: Text(s.removeFromLibrary, style: TextStyle(color: context.tokens.error)),
                 onTap: () {
                   Navigator.pop(ctx);
                   removeFromLibrary();
@@ -3349,7 +3349,7 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
         color: Theme.of(context).scaffoldBackgroundColor,
         border: Border(
           bottom: BorderSide(
-            color: overlapsContent ? AppTokens.accent.withValues(alpha: 0.3) : const Color(0xFF2E2E2E),
+            color: overlapsContent ? context.tokens.accent.withValues(alpha: 0.3) : context.tokens.border,
             width: 1,
           ),
         ),

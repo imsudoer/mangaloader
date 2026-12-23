@@ -43,20 +43,20 @@ class _DownloadButtonState extends State<DownloadButton> {
       border = Border.all(color: const Color(0xFFB3261E), width: 1);
       barColor = const Color(0xFFB3261E);
     } else if (isComplete) {
-      bgColor = AppTokens.accent;
-      fgColor = Colors.white;
+      bgColor = context.tokens.accent;
+      fgColor = context.tokens.onAccent;
       border = null;
-      barColor = AppTokens.accent;
+      barColor = context.tokens.accent;
     } else if (isIdle) {
-      bgColor = AppTokens.border;
-      fgColor = AppTokens.textPrimary;
-      border = Border.all(color: AppTokens.accent.withValues(alpha: 0.5), width: 1);
-      barColor = AppTokens.accent;
+      bgColor = context.tokens.border;
+      fgColor = context.tokens.textPrimary;
+      border = Border.all(color: context.tokens.accent.withValues(alpha: 0.5), width: 1);
+      barColor = context.tokens.accent;
     } else {
-      bgColor = const Color(0xFF282828);
-      fgColor = Colors.white;
-      border = Border.all(color: AppTokens.textSecondary, width: 1);
-      barColor = AppTokens.accent;
+      bgColor = context.tokens.surfaceRaised;
+      fgColor = context.tokens.textPrimary;
+      border = Border.all(color: context.tokens.textSecondary, width: 1);
+      barColor = context.tokens.accent;
     }
 
     final label = widget.failed

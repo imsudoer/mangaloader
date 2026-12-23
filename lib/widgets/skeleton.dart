@@ -158,11 +158,11 @@ class SkeletonShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     final surface = Theme.of(context).colorScheme.surface;
     final base = Color.alphaBlend(
-      AppTokens.accent.withValues(alpha: 0.12),
+      context.tokens.accent.withValues(alpha: 0.12),
       surface,
     );
     final highlight = Color.alphaBlend(
-      AppTokens.accent.withValues(alpha: 0.30),
+      context.tokens.accent.withValues(alpha: 0.30),
       surface,
     );
     return Shimmer.fromColors(

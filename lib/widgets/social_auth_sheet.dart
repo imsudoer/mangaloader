@@ -19,9 +19,9 @@ class SocialAuthSheet {
       builder: (ctx) {
         return Container(
           decoration: BoxDecoration(
-            color: AppTokens.surfaceRaised,
+            color: context.tokens.surfaceRaised,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-            border: Border.all(color: AppTokens.borderStrong),
+            border: Border.all(color: context.tokens.borderStrong),
           ),
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
           child: Column(
@@ -31,7 +31,7 @@ class SocialAuthSheet {
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppTokens.borderStrong,
+                  color: context.tokens.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -40,41 +40,41 @@ class SocialAuthSheet {
                 width: 54,
                 height: 54,
                 decoration: BoxDecoration(
-                  color: AppTokens.accent.withValues(alpha: 0.16),
+                  color: context.tokens.accent.withValues(alpha: 0.16),
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppTokens.accent.withValues(alpha: 0.35)),
+                  border: Border.all(color: context.tokens.accent.withValues(alpha: 0.35)),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.person_add_alt_1_rounded,
                   size: 26,
-                  color: AppTokens.accent,
+                  color: context.tokens.accent,
                 ),
               ),
               const SizedBox(height: 14),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: context.tokens.textStrong,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 s.socialSignInBody,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   height: 1.4,
-                  color: AppTokens.textSecondary,
+                  color: context.tokens.textSecondary,
                 ),
               ),
               const SizedBox(height: 18),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppTokens.accent,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tokens.accent,
+                  foregroundColor: context.tokens.onAccent,
                   minimumSize: const Size.fromHeight(46),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -91,7 +91,7 @@ class SocialAuthSheet {
                 onPressed: () => Navigator.pop(ctx, false),
                 child: Text(
                   s.later,
-                  style: const TextStyle(fontSize: 13, color: AppTokens.textSecondary),
+                  style: TextStyle(fontSize: 13, color: context.tokens.textSecondary),
                 ),
               ),
             ],
