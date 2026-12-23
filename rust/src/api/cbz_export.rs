@@ -17,6 +17,17 @@ const COMIC_INFO_NAME: &str = "ComicInfo.xml";
 const IMAGE_EXTENSIONS: [&str; 6] = [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif"];
 
 static RECOMPRESS_CANCELLED: AtomicBool = AtomicBool::new(false);
+// Concurrent recompress runs share the cancellation flag, so only one run may
+// own it at a time.
+static RECOMPRESS_RUN: Lazy<tokio::sync::Mutex<()>> = Lazy::new(|| tokio::sync::Mutex::new(()));
+
+struct RecompressCancelReset;
+
+impl Drop for RecompressCancelReset {
+    fn drop(&mut self) {
+        RECOMPRESS_CANCELLED.store(false, Ordering::SeqCst);
+    }
+}
 
 struct CachedArchive {
     archive: zip::ZipArchive<File>,
@@ -656,7 +667,9 @@ pub async fn recompress_downloaded_chapters(
     level: i64,
     sink: StreamSink<RecompressProgress>,
 ) -> Result<()> {
+    let _run_guard = RECOMPRESS_RUN.lock().await;
     RECOMPRESS_CANCELLED.store(false, Ordering::SeqCst);
+    let _cancel_reset = RecompressCancelReset;
     let total_chapters = cbz_paths.len() as i64;
     let mut bytes_before = 0i64;
     let mut bytes_after = 0i64;
@@ -690,7 +703,7 @@ pub async fn recompress_downloaded_chapters(
 
         let before_so_far = bytes_before;
         let after_so_far = bytes_after;
-        let outcome = recompress_cbz_file(path, level, &mut |page, total_pages| {
+        let outcome = recompress_cbz_file(path, level, &RECOMPRESS_CANCELLED, &mut |page, total_pages| {
             let _ = sink.add(RecompressProgress {
                 chapter_index: index as i64,
                 total_chapters,
@@ -754,6 +767,7 @@ enum RecompressWrite {
 fn recompress_cbz_file(
     cbz_path: &str,
     level: i64,
+    cancelled: &AtomicBool,
     on_page: &mut dyn FnMut(i64, i64),
 ) -> Result<RecompressOutcome> {
     let before = std::fs::metadata(cbz_path)
@@ -765,7 +779,7 @@ fn recompress_cbz_file(
     let tmp_path = format!("{}.recompress.tmp", cbz_path);
     let _ = std::fs::remove_file(&tmp_path);
 
-    let written = match write_recompressed_archive(cbz_path, &tmp_path, level, on_page) {
+    let written = match write_recompressed_archive(cbz_path, &tmp_path, level, cancelled, on_page) {
         Ok(written) => written,
         Err(error) => {
             let _ = std::fs::remove_file(&tmp_path);
@@ -784,17 +798,25 @@ fn recompress_cbz_file(
                 return Ok(RecompressOutcome::Unchanged);
             }
             invalidate_archive_cache(cbz_path);
-            std::fs::rename(&tmp_path, cbz_path)
-                .with_context(|| format!("Failed to replace CBZ: {}", cbz_path))?;
+            replace_cbz_with_tmp(&tmp_path, cbz_path)?;
             Ok(RecompressOutcome::Replaced { before, after })
         }
     }
+}
+
+fn replace_cbz_with_tmp(tmp_path: &str, cbz_path: &str) -> Result<()> {
+    if let Err(error) = std::fs::rename(tmp_path, cbz_path) {
+        let _ = std::fs::remove_file(tmp_path);
+        return Err(error).with_context(|| format!("Failed to replace CBZ: {}", cbz_path));
+    }
+    Ok(())
 }
 
 fn write_recompressed_archive(
     source_path: &str,
     tmp_path: &str,
     level: i64,
+    cancelled: &AtomicBool,
     on_page: &mut dyn FnMut(i64, i64),
 ) -> Result<RecompressWrite> {
     let source_file = File::open(source_path)
@@ -817,7 +839,7 @@ fn write_recompressed_archive(
     let mut page_index = 0i64;
 
     for index in 0..source.len() {
-        if RECOMPRESS_CANCELLED.load(Ordering::SeqCst) {
+        if cancelled.load(Ordering::SeqCst) {
             return Ok(RecompressWrite::Cancelled);
         }
         let mut entry = match source.by_index(index) {
@@ -1018,11 +1040,11 @@ mod page_size_tests {
 #[cfg(test)]
 mod recompress_tests {
     use super::{
-        recompress_cbz_file, RecompressOutcome, RECOMPRESS_CANCELLED,
+        recompress_cbz_file, replace_cbz_with_tmp, RecompressOutcome,
     };
     use std::io::{Read, Write};
     use std::path::PathBuf;
-    use std::sync::atomic::Ordering;
+    use std::sync::atomic::AtomicBool;
     use zip::write::SimpleFileOptions;
 
     fn temp_dir(label: &str) -> PathBuf {
@@ -1070,7 +1092,7 @@ mod recompress_tests {
 
     #[test]
     fn shrinks_large_pages_and_keeps_comic_info() {
-        RECOMPRESS_CANCELLED.store(false, Ordering::SeqCst);
+        let cancelled = AtomicBool::new(false);
         let dir = temp_dir("shrink");
         let path = dir.join("v1_c1.cbz");
         let png = sample_png(1600, 800);
@@ -1083,7 +1105,7 @@ mod recompress_tests {
         );
         let original_len = std::fs::metadata(&path).expect("stat").len();
 
-        let outcome = recompress_cbz_file(path.to_str().expect("path"), 2, &mut |_, _| {})
+        let outcome = recompress_cbz_file(path.to_str().expect("path"), 2, &cancelled, &mut |_, _| {})
             .expect("recompress");
         match outcome {
             RecompressOutcome::Replaced { before, after } => {
@@ -1117,14 +1139,14 @@ mod recompress_tests {
 
     #[test]
     fn keeps_original_when_archive_does_not_shrink() {
-        RECOMPRESS_CANCELLED.store(false, Ordering::SeqCst);
+        let cancelled = AtomicBool::new(false);
         let dir = temp_dir("same");
         let path = dir.join("v1_c1.cbz");
         let tiny = sample_png(16, 16);
         write_archive(&path, &[("0001.png", &tiny)]);
         let original = std::fs::read(&path).expect("read original");
 
-        let outcome = recompress_cbz_file(path.to_str().expect("path"), 2, &mut |_, _| {})
+        let outcome = recompress_cbz_file(path.to_str().expect("path"), 2, &cancelled, &mut |_, _| {})
             .expect("recompress");
         assert!(matches!(outcome, RecompressOutcome::Unchanged));
         assert_eq!(std::fs::read(&path).expect("read after"), original);
@@ -1135,19 +1157,40 @@ mod recompress_tests {
 
     #[test]
     fn cancellation_keeps_original_and_drops_temp_file() {
+        let cancelled = AtomicBool::new(true);
         let dir = temp_dir("cancel");
         let path = dir.join("v1_c1.cbz");
         write_archive(&path, &[("0001.png", &sample_png(1600, 800))]);
         let original = std::fs::read(&path).expect("read original");
 
-        RECOMPRESS_CANCELLED.store(true, Ordering::SeqCst);
-        let outcome = recompress_cbz_file(path.to_str().expect("path"), 2, &mut |_, _| {})
+        let outcome = recompress_cbz_file(path.to_str().expect("path"), 2, &cancelled, &mut |_, _| {})
             .expect("recompress");
-        RECOMPRESS_CANCELLED.store(false, Ordering::SeqCst);
 
         assert!(matches!(outcome, RecompressOutcome::Cancelled));
         assert_eq!(std::fs::read(&path).expect("read after"), original);
         assert!(!dir.join("v1_c1.cbz.recompress.tmp").exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn failed_rename_removes_temp_file_and_returns_error() {
+        let dir = temp_dir("rename");
+        let tmp_path = dir.join("v1_c1.cbz.recompress.tmp");
+        std::fs::write(&tmp_path, b"recompressed").expect("write tmp");
+        let target = dir.join("v1_c1.cbz");
+        std::fs::create_dir_all(&target).expect("create target dir");
+        std::fs::write(target.join("keep"), b"data").expect("write target file");
+
+        let error = replace_cbz_with_tmp(
+            tmp_path.to_str().expect("tmp path"),
+            target.to_str().expect("target path"),
+        )
+        .expect_err("rename onto a directory must fail");
+
+        assert!(error.to_string().contains("Failed to replace CBZ"), "error: {error}");
+        assert!(!tmp_path.exists());
+        assert!(target.join("keep").is_file());
 
         let _ = std::fs::remove_dir_all(&dir);
     }
