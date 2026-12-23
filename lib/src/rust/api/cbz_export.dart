@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `avif_dimensions`, `comic_info_xml`, `escape_xml_text`, `export_from_archive`, `export_from_directory`, `image_dimensions`, `invalidate_archive_cache`, `is_image_entry`, `jpeg_dimensions`, `lock_cache`, `open_archive`, `paths_refer_to_same_file`, `recompress_cbz_file`, `stored_options`, `webp_dimensions`, `with_open_archive`, `write_recompressed_archive`
+// These functions are ignored because they are not marked as `pub`: `avif_dimensions`, `comic_info_xml`, `escape_xml_text`, `export_from_archive`, `export_from_directory`, `first_non_empty`, `image_dimensions`, `invalidate_archive_cache`, `is_image_entry`, `jpeg_dimensions`, `lock_cache`, `open_archive`, `paths_refer_to_same_file`, `recompress_cbz_file`, `stored_options`, `unescape_xml_text`, `webp_dimensions`, `with_open_archive`, `write_recompressed_archive`, `xml_tag_text`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ArchiveCache`, `CachedArchive`, `RecompressOutcome`, `RecompressWrite`
 
 Future<String> exportChapterAsCbz(
@@ -43,6 +43,9 @@ Future<PlatformInt64> getCbzPageCount({required String cbzPath}) =>
 Future<List<CbzPageSize>> getCbzPageSizes({required String cbzPath}) =>
     RustLib.instance.api.crateApiCbzExportGetCbzPageSizes(cbzPath: cbzPath);
 
+Future<CbzComicInfo> getCbzComicInfo({required String cbzPath}) =>
+    RustLib.instance.api.crateApiCbzExportGetCbzComicInfo(cbzPath: cbzPath);
+
 Future<Uint8List> readCbzPage(
         {required String cbzPath, required PlatformInt64 pageIndex}) =>
     RustLib.instance.api
@@ -59,6 +62,29 @@ Stream<RecompressProgress> recompressDownloadedChapters(
         {required List<String> cbzPaths, required PlatformInt64 level}) =>
     RustLib.instance.api.crateApiCbzExportRecompressDownloadedChapters(
         cbzPaths: cbzPaths, level: level);
+
+/// Title and author extracted from `ComicInfo.xml`. Missing fields stay empty so
+/// callers can fall back to the file name.
+class CbzComicInfo {
+  final String title;
+  final String author;
+
+  const CbzComicInfo({
+    required this.title,
+    required this.author,
+  });
+
+  @override
+  int get hashCode => title.hashCode ^ author.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CbzComicInfo &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          author == other.author;
+}
 
 /// Pixel size of a page image. Zeroes mean the header was not recognised, and
 /// the reader then falls back to a portrait estimate for that page.

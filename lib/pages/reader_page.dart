@@ -23,6 +23,7 @@ import 'package:mangaloader/services/streak_notification_service.dart';
 import 'package:mangaloader/services/content_filter.dart';
 import 'package:mangaloader/services/achievement_events.dart';
 import 'package:mangaloader/services/reader_bookmarks.dart';
+import 'package:mangaloader/services/local_file_shelf.dart';
 import 'package:mangaloader/services/screen_wake_lock.dart';
 import 'package:mangaloader/widgets/manga_comments_modal.dart';
 import 'package:mangaloader/widgets/error_placeholder.dart';
@@ -724,6 +725,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         ),
       );
     }
+    if (widget.localCbzPath != null &&
+        widget.localCbzPath!.isNotEmpty &&
+        _totalPages > 0) {
+      unawaited(LocalFileShelf.saveProgress(
+        widget.localCbzPath!,
+        _currentPageIndex,
+        _totalPages,
+      ));
+    }
     _pageController?.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
@@ -1227,7 +1237,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           } catch (_) {}
         }
       }
-      if (_mangaId == 0) return;
+      if (_mangaId == 0) {
+        if (widget.localCbzPath != null &&
+            widget.localCbzPath!.isNotEmpty &&
+            _totalPages > 0) {
+          await LocalFileShelf.saveProgress(
+            widget.localCbzPath!,
+            _currentPageIndex,
+            _totalPages,
+          );
+        }
+        return;
+      }
 
       try {
         final existingType = await rust_storage.getMangaListType(mangaId: _mangaId);

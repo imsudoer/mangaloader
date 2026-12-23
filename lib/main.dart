@@ -35,6 +35,7 @@ import 'services/chapter_tracker_service.dart';
 import 'services/download_queue_service.dart';
 import 'services/achievement_events.dart';
 import 'services/notification_navigation.dart';
+import 'services/local_file_open_service.dart';
 import 'services/window_state_service.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 
@@ -69,7 +70,9 @@ Future<void> main() async {
   // Initialize Background Sync (Workmanager on Android)
   await ChapterTrackerService.initBackgroundWork();
 
+  await LocalFileOpenService.init();
   NotificationNavigation.attachRouter(_router);
+  LocalFileOpenService.attachRouter(_router);
 
   runApp(const ProviderScope(child: MangaLoaderApp()));
 }
@@ -113,6 +116,7 @@ class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp> {
       await DownloadQueueService.instance.restoreAndResume(ref);
       ChapterTrackerService.checkLibraryUpdates(ref);
       ChapterTrackerService.startForegroundPeriodicTracking(ref);
+      LocalFileOpenService.processPending();
     });
   }
 
@@ -280,6 +284,8 @@ final _router = GoRouter(
       path: '/read-local',
       pageBuilder: (context, state) {
         final filePath = state.uri.queryParameters['path'] ?? '';
+        final pageStr = state.uri.queryParameters['page'];
+        final initialPage = pageStr != null ? int.tryParse(pageStr) : null;
         return CustomTransitionPage(
           key: state.pageKey,
           child: ReaderPage(
@@ -287,6 +293,7 @@ final _router = GoRouter(
             volume: '1',
             number: '1',
             localCbzPath: filePath,
+            initialPageIndex: initialPage,
           ),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return FadeTransition(opacity: animation, child: child);

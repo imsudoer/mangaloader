@@ -145,6 +145,141 @@ pub fn get_cbz_page_sizes(cbz_path: String) -> Result<Vec<CbzPageSize>> {
     })
 }
 
+/// Title and author extracted from `ComicInfo.xml`. Missing fields stay empty so
+/// callers can fall back to the file name.
+pub struct CbzComicInfo {
+    pub title: String,
+    pub author: String,
+}
+
+pub fn get_cbz_comic_info(cbz_path: String) -> Result<CbzComicInfo> {
+    with_open_archive(&cbz_path, |archive, _names| {
+        let mut target: Option<String> = None;
+        for index in 0..archive.len() {
+            let name = match archive.by_index_raw(index) {
+                Ok(entry) => entry.name().to_string(),
+                Err(_) => continue,
+            };
+            let base = name.rsplit('/').next().unwrap_or(name.as_str());
+            if !base.eq_ignore_ascii_case(COMIC_INFO_NAME) {
+                continue;
+            }
+            // Prefer the file at the archive root; a nested one is only a fallback.
+            if name.eq_ignore_ascii_case(COMIC_INFO_NAME) {
+                target = Some(name);
+                break;
+            }
+            if target.is_none() {
+                target = Some(name);
+            }
+        }
+
+        let Some(name) = target else {
+            return Ok(CbzComicInfo {
+                title: String::new(),
+                author: String::new(),
+            });
+        };
+
+        let mut entry = archive
+            .by_name(&name)
+            .with_context(|| format!("Failed to read {} from CBZ", name))?;
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes)?;
+        let xml = String::from_utf8_lossy(&bytes);
+        Ok(CbzComicInfo {
+            title: first_non_empty(&[
+                xml_tag_text(&xml, "Title"),
+                xml_tag_text(&xml, "Series"),
+            ]),
+            author: first_non_empty(&[
+                xml_tag_text(&xml, "Writer"),
+                xml_tag_text(&xml, "Penciller"),
+            ]),
+        })
+    })
+}
+
+fn first_non_empty(values: &[String]) -> String {
+    values
+        .iter()
+        .find(|value| !value.is_empty())
+        .cloned()
+        .unwrap_or_default()
+}
+
+fn xml_tag_text(xml: &str, tag: &str) -> String {
+    let lower = xml.to_ascii_lowercase();
+    let open = format!("<{}>", tag.to_ascii_lowercase());
+    let close = format!("</{}>", tag.to_ascii_lowercase());
+    let Some(start) = lower.find(&open) else {
+        return String::new();
+    };
+    let content_start = start + open.len();
+    let Some(relative_end) = lower[content_start..].find(&close) else {
+        return String::new();
+    };
+    let raw = xml[content_start..content_start + relative_end].trim();
+    let text = if raw.starts_with("<![CDATA[") && raw.ends_with("]]>") {
+        &raw[9..raw.len() - 3]
+    } else {
+        raw
+    };
+    unescape_xml_text(text)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn unescape_xml_text(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut rest = value;
+    while let Some(amp) = rest.find('&') {
+        out.push_str(&rest[..amp]);
+        let candidate = &rest[amp..];
+        let entity_end = candidate
+            .find(';')
+            .filter(|&end| end > 1 && end <= 10);
+        let Some(end) = entity_end else {
+            out.push('&');
+            rest = &candidate[1..];
+            continue;
+        };
+        let entity = &candidate[1..end];
+        let decoded = match entity {
+            "amp" => Some('&'),
+            "lt" => Some('<'),
+            "gt" => Some('>'),
+            "quot" => Some('"'),
+            "apos" => Some('\''),
+            _ => {
+                let code = entity
+                    .strip_prefix("#x")
+                    .or_else(|| entity.strip_prefix("#X"))
+                    .and_then(|hex| u32::from_str_radix(hex, 16).ok())
+                    .or_else(|| {
+                        entity
+                            .strip_prefix('#')
+                            .and_then(|dec| dec.parse::<u32>().ok())
+                    });
+                code.and_then(char::from_u32)
+            }
+        };
+        match decoded {
+            Some(ch) => {
+                out.push(ch);
+                rest = &candidate[end + 1..];
+            }
+            None => {
+                out.push('&');
+                rest = &candidate[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 fn image_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     if bytes.len() >= 24 && bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
         let width = u32::from_be_bytes(bytes[16..20].try_into().ok()?);
@@ -738,6 +873,103 @@ fn write_recompressed_archive(
         .context("Failed to measure recompressed CBZ")?
         .len() as i64;
     Ok(RecompressWrite::Written(after))
+}
+
+#[cfg(test)]
+mod comic_info_tests {
+    use super::{get_cbz_comic_info, xml_tag_text};
+    use std::io::Write;
+    use std::path::PathBuf;
+    use zip::write::SimpleFileOptions;
+
+    fn temp_dir(label: &str) -> PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!(
+            "mangaloader_comic_info_{}_{}_{}",
+            label,
+            std::process::id(),
+            nanos
+        ));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        dir
+    }
+
+    fn write_archive(path: &std::path::Path, entries: &[(&str, &[u8])]) {
+        let file = std::fs::File::create(path).expect("create archive");
+        let mut zip = zip::ZipWriter::new(file);
+        let options =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        for (name, data) in entries {
+            zip.start_file(*name, options).expect("start entry");
+            zip.write_all(data).expect("write entry");
+        }
+        zip.finish().expect("finish archive");
+    }
+
+    #[test]
+    fn reads_title_and_writer_with_entities() {
+        let dir = temp_dir("fields");
+        let path = dir.join("v1_c1.cbz");
+        write_archive(
+            &path,
+            &[(
+                "ComicInfo.xml",
+                b"<ComicInfo><Series>Fallback &amp; Series</Series>\
+                  <Title>Tom &amp; Jerry &#8212; Night</Title>\
+                  <Writer>Jane &#x0414;oe</Writer></ComicInfo>",
+            )],
+        );
+
+        let info = get_cbz_comic_info(path.to_str().expect("path").to_string()).expect("read info");
+        assert_eq!(info.title, "Tom & Jerry \u{2014} Night");
+        assert_eq!(info.author, "Jane \u{0414}oe");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn falls_back_to_series_and_penciller_in_subfolder() {
+        let dir = temp_dir("fallback");
+        let path = dir.join("v1_c1.zip");
+        write_archive(
+            &path,
+            &[
+                ("pages/001.png", b"not-an-image"),
+                (
+                    "pages/ComicInfo.xml",
+                    b"<ComicInfo><Series>Nested Series</Series><Penciller>P. Artist</Penciller></ComicInfo>",
+                ),
+            ],
+        );
+
+        let info = get_cbz_comic_info(path.to_str().expect("path").to_string()).expect("read info");
+        assert_eq!(info.title, "Nested Series");
+        assert_eq!(info.author, "P. Artist");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn missing_comic_info_returns_empty_fields() {
+        let dir = temp_dir("missing");
+        let path = dir.join("v1_c1.cbz");
+        write_archive(&path, &[("001.png", b"page")]);
+
+        let info = get_cbz_comic_info(path.to_str().expect("path").to_string()).expect("read info");
+        assert!(info.title.is_empty());
+        assert!(info.author.is_empty());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reads_cdata_text() {
+        let xml = "<ComicInfo><Title><![CDATA[<Raw> & Title]]></Title></ComicInfo>";
+        assert_eq!(xml_tag_text(xml, "Title"), "<Raw> & Title");
+    }
 }
 
 #[cfg(test)]

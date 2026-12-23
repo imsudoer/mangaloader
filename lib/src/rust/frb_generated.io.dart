@@ -61,6 +61,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReadingPosition dco_decode_box_autoadd_reading_position(dynamic raw);
 
   @protected
+  CbzComicInfo dco_decode_cbz_comic_info(dynamic raw);
+
+  @protected
   CbzPageSize dco_decode_cbz_page_size(dynamic raw);
 
   @protected
@@ -361,6 +364,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   ReadingPosition sse_decode_box_autoadd_reading_position(
       SseDeserializer deserializer);
+
+  @protected
+  CbzComicInfo sse_decode_cbz_comic_info(SseDeserializer deserializer);
 
   @protected
   CbzPageSize sse_decode_cbz_page_size(SseDeserializer deserializer);
@@ -699,6 +705,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_reading_position(
       ReadingPosition self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cbz_comic_info(CbzComicInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_cbz_page_size(CbzPageSize self, SseSerializer serializer);

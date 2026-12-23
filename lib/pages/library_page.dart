@@ -9,6 +9,7 @@ import 'package:mangaloader/providers/streak_provider.dart';
 import 'package:mangaloader/providers/custom_lists_provider.dart';
 import 'package:mangaloader/providers/settings_provider.dart';
 import 'package:mangaloader/services/chapter_tracker_service.dart';
+import 'package:mangaloader/services/local_file_shelf.dart';
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
 import 'package:mangaloader/src/rust/api/mangalib_client.dart' as rust_api;
@@ -633,8 +634,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
               );
               if (result != null && result.files.single.path != null) {
                 final path = result.files.single.path!;
-                if (context.mounted) {
-                  context.push('/read-local?path=${Uri.encodeComponent(path)}');
+                try {
+                  final file = await LocalFileShelf.registerOpen(path);
+                  if (context.mounted) {
+                    context.push(LocalFileShelf.routeFor(file));
+                  }
+                } catch (error) {
+                  debugPrint('Unable to open local archive $path: $error');
                 }
               }
             },

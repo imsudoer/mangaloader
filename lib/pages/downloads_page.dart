@@ -16,6 +16,7 @@ import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/services/content_filter.dart';
 import 'package:mangaloader/services/download_queue_service.dart';
+import 'package:mangaloader/services/local_file_shelf.dart';
 import 'package:mangaloader/services/update_checker.dart';
 import 'package:mangaloader/desktop/desktop_layout.dart';
 import 'package:mangaloader/desktop/desktop_platform.dart';
@@ -37,6 +38,7 @@ class DownloadsPage extends ConsumerStatefulWidget {
 
 class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   List<DownloadedMangaGroup> _mangaGroups = [];
+  List<LocalCbzFile> _localFiles = const [];
   bool _loading = true;
   String _searchQuery = '';
   String _sortBy = 'title'; // 'title', 'chapters', 'size', 'recent'
@@ -55,7 +57,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     super.initState();
     DownloadQueueService.instance.queue.addListener(_syncQueueItems);
     DownloadQueueService.instance.paused.addListener(_syncPaused);
+    LocalFileShelf.changes.addListener(_onLocalFilesChanged);
     _loadDownloaded();
+    _loadLocalFiles();
   }
 
   @override
@@ -63,7 +67,37 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     _scrollController.dispose();
     DownloadQueueService.instance.queue.removeListener(_syncQueueItems);
     DownloadQueueService.instance.paused.removeListener(_syncPaused);
+    LocalFileShelf.changes.removeListener(_onLocalFilesChanged);
     super.dispose();
+  }
+
+  void _onLocalFilesChanged() {
+    _loadLocalFiles();
+  }
+
+  Future<void> _loadLocalFiles() async {
+    final files = await LocalFileShelf.load();
+    if (!mounted) return;
+    setState(() => _localFiles = files);
+  }
+
+  Future<void> _pickLocalFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['cbz', 'zip'],
+    );
+    final path = result?.files.single.path;
+    if (path != null) await _openLocalFile(path);
+  }
+
+  Future<void> _openLocalFile(String path) async {
+    try {
+      final file = await LocalFileShelf.registerOpen(path);
+      if (!mounted) return;
+      await context.push(LocalFileShelf.routeFor(file));
+    } catch (error) {
+      debugPrint('Unable to open local archive $path: $error');
+    }
   }
 
   void _syncPaused() {
@@ -113,6 +147,91 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Widget _buildLocalFilesSection(DownloadsStrings s) {
+    if (_localFiles.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.folder_open_rounded, size: 18, color: AppTokens.accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                s.localFilesTitle,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ..._localFiles.map((file) {
+          final details = <String>[
+            if (file.author.isNotEmpty) file.author,
+            if (file.pageCount > 0)
+              s.localFileProgress(file.pageIndex + 1, file.pageCount),
+          ];
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+            ),
+            child: ListTile(
+              onTap: () => _openLocalFile(file.path),
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppTokens.accent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.auto_stories_rounded, color: AppTokens.accent, size: 20),
+              ),
+              title: Text(
+                file.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+              ),
+              subtitle: details.isEmpty
+                  ? null
+                  : Text(
+                      details.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppTokens.textSecondary, fontSize: 12),
+                    ),
+              trailing: PopupMenuButton<String>(
+                tooltip: s.actions,
+                color: AppTokens.surfaceRaised,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                onSelected: (value) {
+                  if (value == 'remove') LocalFileShelf.remove(file.path);
+                },
+                itemBuilder: (ctx) => [
+                  PopupMenuItem<String>(
+                    value: 'remove',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.remove_circle_outline_rounded, size: 18),
+                        const SizedBox(width: 8),
+                        Text(s.removeFromLocalFiles),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+        const SizedBox(height: 8),
+        const Divider(height: 1),
+        const SizedBox(height: 16),
+      ],
+    );
   }
 
   String _formatBytes(int bytes) {
@@ -1315,18 +1434,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   IconButton(
                     icon: const Icon(Icons.folder_open_rounded),
                     tooltip: s.openLocalFile,
-                    onPressed: () async {
-                      final result = await FilePicker.platform.pickFiles(
-                        type: FileType.custom,
-                        allowedExtensions: ['cbz', 'zip'],
-                      );
-                      if (result != null && result.files.single.path != null) {
-                        final path = result.files.single.path!;
-                        if (context.mounted) {
-                          context.push('/read-local?path=${Uri.encodeComponent(path)}');
-                        }
-                      }
-                    },
+                    onPressed: _pickLocalFile,
                   ),
                   if (_queueItems.any((item) => item.status == DownloadQueueStatus.failed))
                     IconButton(
@@ -1404,6 +1512,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
               const Divider(height: 32),
             ],
 
+            _buildLocalFilesSection(s),
+
             // Downloaded Manga Section Header with Search and Sort
             Row(
               children: [
@@ -1414,18 +1524,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: () async {
-                    final result = await FilePicker.platform.pickFiles(
-                      type: FileType.custom,
-                      allowedExtensions: ['cbz', 'zip'],
-                    );
-                    if (result != null && result.files.single.path != null) {
-                      final path = result.files.single.path!;
-                      if (context.mounted) {
-                        context.push('/read-local?path=${Uri.encodeComponent(path)}');
-                      }
-                    }
-                  },
+                  onPressed: _pickLocalFile,
                   icon: const Icon(Icons.add, size: 18),
                   label: Text(s.openFile),
                 ),

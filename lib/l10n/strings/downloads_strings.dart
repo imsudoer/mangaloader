@@ -74,6 +74,13 @@ class DownloadsStrings extends AppStrings {
   String get activeDownloads =>
       isRu ? 'Активные загрузки' : 'Active Downloads';
   String get pageShort => isRu ? 'стр.' : 'p.';
+  String get localFilesTitle =>
+      isRu ? 'Локальные файлы' : 'Local files';
+  String localFileProgress(int page, int total) =>
+      isRu ? 'стр. $page из $total' : 'p. $page of $total';
+  String get removeFromLocalFiles =>
+      isRu ? 'Убрать из недавних' : 'Remove from recents';
+
   String get downloadedManga =>
       isRu ? 'Скачанная манга (CBZ)' : 'Downloaded Manga (CBZ)';
   String get openFile => isRu ? 'Открыть файл' : 'Open file';
