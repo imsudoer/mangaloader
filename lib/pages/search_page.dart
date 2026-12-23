@@ -43,9 +43,33 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     super.initState();
     if (isDesktopPlatform) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _searchFocusNode.requestFocus();
+        if (!mounted) return;
+        final pending = ref.read(desktopCatalogSearchQueryProvider);
+        if (pending != null) {
+          ref.read(desktopCatalogSearchQueryProvider.notifier).state = null;
+          _applyDesktopCatalogQuery(pending);
+        } else {
+          _searchFocusNode.requestFocus();
+        }
       });
     }
+  }
+
+  void _applyDesktopCatalogQuery(String query) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty || !mounted) return;
+    if (_selectedTab != 0) setState(() => _selectedTab = 0);
+    _searchController.text = trimmed;
+    _searchController.selection =
+        TextSelection.collapsed(offset: trimmed.length);
+    if (_localOnly) {
+      _scheduleLocalSearch(trimmed);
+    } else {
+      ref.read(searchProvider.notifier).search(trimmed);
+    }
+    ref.read(searchHistoryProvider.notifier).addQuery(trimmed);
+    _searchFocusNode.requestFocus();
+    setState(() {});
   }
 
   void _scheduleLocalSearch(String value) {
@@ -158,6 +182,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final activeCount = filter.activeFiltersCount;
 
     if (isDesktopPlatform) {
+      ref.listen<String?>(desktopCatalogSearchQueryProvider, (_, query) {
+        if (query == null) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          if (ref.read(desktopCatalogSearchQueryProvider) != query) return;
+          ref.read(desktopCatalogSearchQueryProvider.notifier).state = null;
+          _applyDesktopCatalogQuery(query);
+        });
+      });
       ref.listen<int>(desktopSearchFocusProvider, (_, __) {
         if (!mounted) return;
         if (_selectedTab != 0) setState(() => _selectedTab = 0);

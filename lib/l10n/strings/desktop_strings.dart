@@ -17,6 +17,7 @@ class DesktopStrings extends AppStrings {
       : 'Open catalog and jump to search';
   String get refresh => isRu ? 'Обновить страницу' : 'Refresh page';
 
+  String get shortcutPalette => isRu ? 'Палитра команд' : 'Command palette';
   String get shortcutSearch => isRu ? 'Поиск' : 'Search';
   String get shortcutBack => isRu ? 'Назад' : 'Back';
   String get shortcutRefresh => isRu ? 'Обновить' : 'Refresh';
@@ -36,6 +37,6 @@ class DesktopStrings extends AppStrings {
   String get columnChapter => isRu ? 'Глава' : 'Chapter';
 
   String get keyboardHint => isRu
-      ? 'Клавиши: поиск, назад, обновление'
-      : 'Keys: search, back, refresh';
+      ? 'Клавиши: палитра, поиск, назад, обновление'
+      : 'Keys: palette, search, back, refresh';
 }

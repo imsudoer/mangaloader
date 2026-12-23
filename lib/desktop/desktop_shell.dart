@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'package:mangaloader/desktop/desktop_command_palette.dart';
 import 'package:mangaloader/desktop/desktop_layout.dart';
 import 'package:mangaloader/desktop/desktop_platform.dart';
 import 'package:mangaloader/desktop/desktop_providers.dart';
 import 'package:mangaloader/desktop/desktop_widgets.dart';
+import 'package:mangaloader/l10n/strings/command_palette_strings.dart';
 import 'package:mangaloader/l10n/strings/desktop_strings.dart';
+import 'package:mangaloader/l10n/strings/library_strings.dart';
 import 'package:mangaloader/l10n/strings/shell_strings.dart';
+import 'package:mangaloader/services/chapter_tracker_service.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/widgets/offline_banner.dart';
 
@@ -30,6 +34,8 @@ class DesktopShell extends ConsumerStatefulWidget {
 }
 
 class _DesktopShellState extends ConsumerState<DesktopShell> {
+  bool _paletteOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -80,6 +86,99 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     ref.read(desktopSearchFocusProvider.notifier).state++;
   }
 
+  Future<void> _openCommandPalette() async {
+    if (_paletteOpen) return;
+    _paletteOpen = true;
+    try {
+      final result = await DesktopCommandPalette.show(context);
+      if (!mounted || result == null) return;
+      _runPaletteResult(result);
+    } finally {
+      _paletteOpen = false;
+    }
+  }
+
+  void _runPaletteResult(DesktopPaletteResult result) {
+    switch (result.kind) {
+      case DesktopPaletteResultKind.go:
+        if (widget.location != result.value) context.go(result.value);
+      case DesktopPaletteResultKind.openManga:
+        context.push(result.value);
+      case DesktopPaletteResultKind.catalogSearch:
+        _searchCatalog(result.value);
+      case DesktopPaletteResultKind.readerSettings:
+        ref.read(desktopSettingsSearchQueryProvider.notifier).state =
+            result.value;
+        if (!widget.location.startsWith('/settings')) {
+          context.go('/settings');
+        }
+      case DesktopPaletteResultKind.checkUpdates:
+        _checkLibraryUpdates();
+      case DesktopPaletteResultKind.refresh:
+        _refresh();
+    }
+  }
+
+  void _searchCatalog(String query) {
+    final trimmed = query.trim();
+    if (trimmed.isNotEmpty) {
+      ref.read(desktopCatalogSearchQueryProvider.notifier).state = trimmed;
+    }
+    if (!widget.location.startsWith('/search')) {
+      context.go('/search');
+    }
+  }
+
+  Future<void> _checkLibraryUpdates() async {
+    final s = LibraryStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (ChapterTrackerService.isChecking) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(s.updatesCheckInProgress)),
+      );
+      return;
+    }
+
+    final checkingLabel =
+        CommandPaletteStrings.of(context).actionCheckingUpdates;
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(minutes: 10),
+        content: Row(
+          children: [
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(checkingLabel)),
+          ],
+        ),
+      ),
+    );
+    try {
+      final updates = await ChapterTrackerService.checkLibraryUpdates(ref);
+      if (messenger.mounted) messenger.hideCurrentSnackBar();
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            updates.isEmpty
+                ? s.noNewChapters
+                : s.updatesFound('${updates.length}'),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (messenger.mounted) messenger.hideCurrentSnackBar();
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(s.checkUpdatesFailed('$e'))),
+      );
+    }
+  }
+
   void _goBack() {
     final router = GoRouter.of(context);
     if (router.canPop()) {
@@ -100,8 +199,9 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyK, control: true):
-            _openSearch,
-        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): _openSearch,
+            _openCommandPalette,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+            _openCommandPalette,
         const SingleActivator(LogicalKeyboardKey.keyF, control: true):
             _openSearch,
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _openSearch,
@@ -439,6 +539,11 @@ class _DesktopRail extends StatelessWidget {
           const SizedBox(height: 7),
           _ShortcutRow(
             keys: '$modifier K',
+            label: s.shortcutPalette,
+          ),
+          const SizedBox(height: 4),
+          _ShortcutRow(
+            keys: '$modifier F',
             label: s.shortcutSearch,
           ),
           const SizedBox(height: 4),
@@ -522,7 +627,7 @@ class _DesktopSearchButtonState extends State<_DesktopSearchButton> {
                 ),
               ),
             ),
-            DesktopKeyHint(label: '$modifier K'),
+            DesktopKeyHint(label: '$modifier F'),
           ],
         ],
       ),
@@ -532,7 +637,7 @@ class _DesktopSearchButtonState extends State<_DesktopSearchButton> {
       button: true,
       label: s.searchPlaceholder,
       child: Tooltip(
-        message: '${s.searchTooltip} ($modifier K)',
+        message: '${s.searchTooltip} ($modifier F)',
         waitDuration: const Duration(milliseconds: 500),
         child: FocusableActionDetector(
           focusNode: _focusNode,

@@ -22,6 +22,7 @@ import 'package:mangaloader/widgets/manga_recap_modal.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangaloader/desktop/desktop_layout.dart';
 import 'package:mangaloader/desktop/desktop_platform.dart';
+import 'package:mangaloader/desktop/desktop_providers.dart';
 import 'package:mangaloader/desktop/desktop_widgets.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 
@@ -52,6 +53,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void initState() {
     super.initState();
     _loadLastBackup();
+    if (isDesktopPlatform) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final pending = ref.read(desktopSettingsSearchQueryProvider);
+        if (pending != null) {
+          ref.read(desktopSettingsSearchQueryProvider.notifier).state = null;
+          _applyDesktopSettingsQuery(pending);
+        }
+      });
+    }
+  }
+
+  void _applyDesktopSettingsQuery(String value) {
+    if (!mounted) return;
+    _searchController.text = value;
+    _searchController.selection = TextSelection.collapsed(offset: value.length);
+    _onQueryChanged(value);
   }
 
   @override
@@ -346,6 +364,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) {
+      ref.listen<String?>(desktopSettingsSearchQueryProvider, (_, value) {
+        if (value == null) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          if (ref.read(desktopSettingsSearchQueryProvider) != value) return;
+          ref.read(desktopSettingsSearchQueryProvider.notifier).state = null;
+          _applyDesktopSettingsQuery(value);
+        });
+      });
+    }
     final selectedLocale = ref.watch(localeProvider);
     final isRu = (selectedLocale?.languageCode ?? Localizations.localeOf(context).languageCode) == 'ru';
     final s = SettingsStrings(isRu);
