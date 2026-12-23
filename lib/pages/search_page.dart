@@ -11,6 +11,7 @@ import 'package:mangaloader/providers/manga_provider.dart';
 import 'package:mangaloader/widgets/manga_card.dart';
 import 'package:mangaloader/widgets/collection_card.dart';
 import 'package:mangaloader/widgets/skeleton.dart';
+import 'package:mangaloader/widgets/empty_state.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangaloader/src/rust/api/mangalib_client.dart' as rust_api;
 import 'package:mangaloader/src/rust/api/models.dart';
@@ -569,39 +570,46 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               data: (catalog) {
                 final items = catalog.items;
                 if (items.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.search_off_rounded, size: 56, color: context.tokens.accent),
-                          const SizedBox(height: 16),
-                          Text(
-                            s.emptyTitle,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            s.emptySubtitle,
-                            style: TextStyle(color: context.tokens.textSecondary, fontSize: 13),
-                            textAlign: TextAlign.center,
-                          ),
-                          if (activeCount > 0) ...[
-                            const SizedBox(height: 16),
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                _searchController.clear();
-                                ref.read(searchProvider.notifier).resetFilters();
-                                setState(() {});
-                              },
-                              icon: const Icon(Icons.clear_all_rounded),
-                              label: Text(s.resetFilters),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                  final hasQuery = _searchController.text.trim().isNotEmpty;
+                  final String actionLabel;
+                  final IconData actionIcon;
+                  final VoidCallback onAction;
+                  if (activeCount > 0) {
+                    actionLabel = s.resetFilters;
+                    actionIcon = Icons.clear_all_rounded;
+                    onAction = () {
+                      _searchController.clear();
+                      ref.read(searchProvider.notifier).resetFilters();
+                      setState(() {});
+                    };
+                  } else if (hasQuery) {
+                    actionLabel = s.clearSearch;
+                    actionIcon = Icons.clear_rounded;
+                    onAction = () {
+                      _searchController.clear();
+                      if (_localOnly) {
+                        _scheduleLocalSearch('');
+                      } else {
+                        ref.read(searchProvider.notifier).search('');
+                      }
+                      setState(() {});
+                    };
+                  } else if (_localOnly) {
+                    actionLabel = s.searchCatalog;
+                    actionIcon = Icons.explore_rounded;
+                    onAction = () => _toggleLocalOnly(false);
+                  } else {
+                    actionLabel = s.retry;
+                    actionIcon = Icons.refresh_rounded;
+                    onAction = () => ref.read(searchProvider.notifier).loadCatalog();
+                  }
+                  return EmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: s.emptyTitle,
+                    message: s.emptySubtitle,
+                    actionLabel: actionLabel,
+                    actionIcon: actionIcon,
+                    onAction: onAction,
                   );
                 }
 
@@ -723,11 +731,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       ),
                     )
                   : _collections.isEmpty
-                    ? Center(
-                        child: Text(
-                          s.noCollections,
-                          style: TextStyle(color: context.tokens.textSecondary),
-                        ),
+                    ? EmptyState(
+                        icon: Icons.collections_bookmark_outlined,
+                        title: s.noCollections,
+                        message: s.noCollectionsSubtitle,
+                        actionLabel: s.retry,
+                        actionIcon: Icons.refresh_rounded,
+                        onAction: () => _loadCollections(refresh: true),
                       )
                     : RefreshIndicator(
                         onRefresh: () => _loadCollections(refresh: true),

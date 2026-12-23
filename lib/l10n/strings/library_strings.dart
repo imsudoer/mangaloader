@@ -64,6 +64,10 @@ class LibraryStrings extends AppStrings {
   String get browseCatalog => isRu ? 'Перейти в каталог' : 'Browse Catalog';
   String get emptyCategory =>
       isRu ? 'В этой категории пока ничего нет' : 'No items in this category';
+  String get emptyCategorySubtitle => isRu
+      ? 'Добавьте тайтлы из каталога или выберите другую категорию'
+      : 'Add titles from the catalog or pick another category';
+  String get resetFilters => isRu ? 'Сбросить фильтры' : 'Reset filters';
   String get emptyTagFilter => isRu
       ? 'Нет тайтлов с выбранными тегами'
       : 'No titles with selected tags';

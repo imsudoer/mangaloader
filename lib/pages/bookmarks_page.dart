@@ -15,6 +15,7 @@ import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
 import 'package:mangaloader/widgets/skeleton.dart';
+import 'package:mangaloader/widgets/empty_state.dart';
 
 /// A bookmark paired with the title metadata the list needs to render it.
 class BookmarkedEntry {
@@ -458,50 +459,13 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
   }
 
   Widget _buildEmpty(BuildContext context, BookmarksStrings s) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.bookmarks_outlined,
-              size: 72,
-              color: scheme.onSurface.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              s.emptyTitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurface.withValues(alpha: 0.7),
-              ),
-            ),
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Text(
-                s.emptySubtitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.4,
-                  color: scheme.onSurface.withValues(alpha: 0.5),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            FilledButton.tonalIcon(
-              onPressed: () => context.go('/library'),
-              icon: const Icon(Icons.collections_bookmark_outlined, size: 18),
-              label: Text(s.goToLibrary),
-            ),
-          ],
-        ),
-      ),
+    return EmptyState(
+      icon: Icons.bookmarks_outlined,
+      title: s.emptyTitle,
+      message: s.emptySubtitle,
+      actionLabel: s.goToLibrary,
+      actionIcon: Icons.collections_bookmark_outlined,
+      onAction: () => context.go('/library'),
     );
   }
 

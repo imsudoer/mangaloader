@@ -22,6 +22,7 @@ class HistoryStrings extends AppStrings {
       isRu ? 'История чтения пуста' : 'Reading history is empty';
   String get emptySubtitle =>
       isRu ? 'Здесь появятся прочитанные главы' : 'Read chapters will appear here';
+  String get browseCatalog => isRu ? 'Перейти в каталог' : 'Browse catalog';
 
   String get today => isRu ? 'Сегодня' : 'Today';
   String get yesterday => isRu ? 'Вчера' : 'Yesterday';

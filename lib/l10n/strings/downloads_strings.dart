@@ -96,6 +96,12 @@ class DownloadsStrings extends AppStrings {
   String get noDownloadsSubtitle => isRu
       ? 'Скачайте главы со страницы тайтла или откройте локальный .cbz файл'
       : 'Download chapters from manga page or open a local .cbz file';
+  String get emptyOpenCbz => isRu ? 'Открыть .cbz' : 'Open .cbz';
+  String get browseCatalog => isRu ? 'Перейти в каталог' : 'Browse catalog';
+  String get emptyNoMatchesSubtitle => isRu
+      ? 'Измените запрос или очистите поиск'
+      : 'Adjust the query or clear the search';
+  String get clearSearch => isRu ? 'Очистить поиск' : 'Clear search';
   String noMatches(String query) => isRu
       ? 'Ничего не найдено по запросу "$query"'
       : 'No matches for "$query"';

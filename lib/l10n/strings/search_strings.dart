@@ -49,6 +49,10 @@ class SearchStrings extends AppStrings {
       ? 'Попробуйте изменить поисковый запрос или фильтры'
       : 'Try adjusting your search query or filters';
   String get resetFilters => isRu ? 'Сбросить все фильтры' : 'Reset all filters';
+  String get clearSearch => isRu ? 'Очистить поиск' : 'Clear search';
+  String get searchCatalog => isRu ? 'Искать в каталоге' : 'Search catalog';
+  String get noCollectionsSubtitle =>
+      isRu ? 'Попробуйте обновить список' : 'Try refreshing the list';
   String get retry => isRu ? 'Повторить' : 'Retry';
   String loadingError(String error) =>
       isRu ? 'Ошибка загрузки: $error' : 'Loading error: $error';

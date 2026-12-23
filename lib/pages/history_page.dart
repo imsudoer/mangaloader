@@ -17,6 +17,7 @@ import 'package:mangaloader/services/content_filter.dart';
 import 'package:mangaloader/services/update_checker.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
+import 'package:mangaloader/widgets/empty_state.dart';
 
 final historyProvider = FutureProvider.autoDispose<List<ReadingHistoryItem>>((ref) async {
   final items = await rust_storage.getReadingHistory(limit: 200, offset: 0);
@@ -143,34 +144,13 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
       body: historyAsync.when(
         data: (items) {
           if (items.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.history_toggle_off_rounded,
-                    size: 72,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    s.emptyTitle,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    s.emptySubtitle,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                    ),
-                  ),
-                ],
-              ),
+            return EmptyState(
+              icon: Icons.history_toggle_off_rounded,
+              title: s.emptyTitle,
+              message: s.emptySubtitle,
+              actionLabel: s.browseCatalog,
+              actionIcon: Icons.explore_rounded,
+              onAction: () => context.go('/search'),
             );
           }
 

@@ -27,6 +27,7 @@ import 'package:mangaloader/l10n/strings/desktop_strings.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/widgets/skeleton.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
+import 'package:mangaloader/widgets/empty_state.dart';
 
 enum LibrarySortMode { recent, title, rating, progress, chapters }
 
@@ -689,34 +690,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
       body: libState.when(
         data: (allEntries) {
           if (allEntries.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.bookmarks_outlined, size: 64, color: context.tokens.accent),
-                    const SizedBox(height: 16),
-                    Text(
-                      s.emptyTitle,
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: context.tokens.textStrong),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      s.emptySubtitle,
-                      style: TextStyle(color: context.tokens.textSecondary, fontSize: 13),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 20),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: context.tokens.accent),
-                      onPressed: () => context.go('/search'),
-                      icon: const Icon(Icons.search_rounded),
-                      label: Text(s.browseCatalog),
-                    ),
-                  ],
-                ),
-              ),
+            return EmptyState(
+              icon: Icons.bookmarks_outlined,
+              title: s.emptyTitle,
+              message: s.emptySubtitle,
+              actionLabel: s.browseCatalog,
+              actionIcon: Icons.search_rounded,
+              onAction: () => context.go('/search'),
             );
           }
 
@@ -735,18 +715,30 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
               );
 
               if (filtered.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      activeTags.isNotEmpty
-                          ? s.emptyTagFilter
-                          : (_onlyWithNew
-                              ? s.emptyNewChapters
-                              : s.emptyCategory),
-                      style: TextStyle(color: context.tokens.textSecondary),
-                    ),
-                  ),
+                final hasActiveFilters = activeTags.isNotEmpty ||
+                    _onlyWithNew ||
+                    _searchController.text.trim().isNotEmpty;
+                return EmptyState(
+                  icon: Icons.filter_alt_off_outlined,
+                  title: activeTags.isNotEmpty
+                      ? s.emptyTagFilter
+                      : (_onlyWithNew ? s.emptyNewChapters : s.emptyCategory),
+                  message: s.emptyCategorySubtitle,
+                  actionLabel: hasActiveFilters ? s.resetFilters : s.browseCatalog,
+                  actionIcon: hasActiveFilters
+                      ? Icons.filter_alt_off_outlined
+                      : Icons.explore_rounded,
+                  onAction: () {
+                    if (hasActiveFilters) {
+                      setState(() {
+                        _searchController.clear();
+                        _selectedTags.clear();
+                        _onlyWithNew = false;
+                      });
+                    } else {
+                      context.go('/search');
+                    }
+                  },
                 );
               }
 

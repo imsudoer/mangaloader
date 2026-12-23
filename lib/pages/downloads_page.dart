@@ -25,6 +25,7 @@ import 'package:mangaloader/desktop/desktop_widgets.dart';
 import 'package:mangaloader/l10n/strings/desktop_strings.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
+import 'package:mangaloader/widgets/empty_state.dart';
 import 'package:mangaloader/utils/fuzzy_search.dart';
 
 typedef _ChapterEntry = ({DownloadedMangaGroup group, DownloadedChapterInfo chapter});
@@ -45,6 +46,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   final Map<int, bool> _groupAscending = {};
   final Set<int> _expandedDesktopGroups = {};
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
   bool _selectionMode = false;
   final Set<String> _selectedChapterKeys = {};
   final Set<String> _brokenChapters = {};
@@ -65,6 +67,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _searchController.dispose();
     DownloadQueueService.instance.queue.removeListener(_syncQueueItems);
     DownloadQueueService.instance.paused.removeListener(_syncPaused);
     LocalFileShelf.changes.removeListener(_onLocalFilesChanged);
@@ -1538,6 +1541,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 children: [
                   Expanded(
                     child: TextField(
+                      controller: _searchController,
                       decoration: InputDecoration(
                         hintText: s.searchHint,
                         prefixIcon: const Icon(Icons.search_rounded, size: 18),
@@ -1599,35 +1603,29 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
               const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
             else if (_mangaGroups.isEmpty)
               Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    children: [
-                      Icon(Icons.offline_pin_outlined, size: 52, color: context.tokens.accent),
-                      const SizedBox(height: 12),
-                      Text(
-                        s.noDownloads,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        s.noDownloadsSubtitle,
-                        style: TextStyle(color: context.tokens.textSecondary, fontSize: 13),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
+                child: EmptyState(
+                  icon: Icons.offline_pin_outlined,
+                  title: s.noDownloads,
+                  message: s.noDownloadsSubtitle,
+                  actionLabel: s.emptyOpenCbz,
+                  actionIcon: Icons.folder_open_rounded,
+                  onAction: _pickLocalFile,
+                  secondaryLabel: s.browseCatalog,
+                  secondaryIcon: Icons.explore_rounded,
+                  onSecondary: () => context.go('/search'),
                 ),
               )
             else if (filteredGroups.isEmpty)
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    s.noMatches(_searchQuery),
-                    style: TextStyle(color: context.tokens.textSecondary),
-                  ),
-                ),
+              EmptyState(
+                icon: Icons.search_off_rounded,
+                title: s.noMatches(_searchQuery),
+                message: s.emptyNoMatchesSubtitle,
+                actionLabel: s.clearSearch,
+                actionIcon: Icons.clear_rounded,
+                onAction: () {
+                  _searchController.clear();
+                  setState(() => _searchQuery = '');
+                },
               )
             else if (isDesktopPlatform)
               _buildDesktopGroupsTable(filteredGroups, isRu)
