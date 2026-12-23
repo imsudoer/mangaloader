@@ -54,6 +54,7 @@ Future<void> main() async {
   // Decided before the router exists so a fresh install never mounts the home
   // tab (and fires its network loads) behind the onboarding flow.
   final showOnboarding = await OnboardingService.shouldShowOnboarding();
+  _startedInOnboarding = showOnboarding;
   _router = _buildRouter(showOnboarding ? '/onboarding' : '/');
 
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
@@ -108,12 +109,14 @@ class MangaLoaderApp extends ConsumerStatefulWidget {
 class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp>
     with WidgetsBindingObserver {
   Timer? _widgetSyncTimer;
+  bool _pendingNavigationProcessed = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _router.routerDelegate.addListener(_scheduleWidgetSync);
+    _router.routerDelegate.addListener(_onRouterChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await loadPersistentSettings(ref);
       final events = AchievementEvents.instance;
@@ -132,8 +135,11 @@ class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp>
       await DownloadQueueService.instance.restoreAndResume(ref);
       ChapterTrackerService.checkLibraryUpdates(ref);
       ChapterTrackerService.startForegroundPeriodicTracking(ref);
-      LocalFileOpenService.processPending();
-      ContinueReadingWidgetService.processPending();
+      if (_startedInOnboarding) {
+        _onRouterChanged();
+      } else {
+        _processPendingNavigation();
+      }
       await _syncContinueReadingWidget();
     });
   }
@@ -142,8 +148,28 @@ class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp>
   void dispose() {
     _widgetSyncTimer?.cancel();
     _router.routerDelegate.removeListener(_scheduleWidgetSync);
+    _router.routerDelegate.removeListener(_onRouterChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// Pending archive and widget routes must wait while onboarding is on screen;
+  /// otherwise the reader opens above it and closing the reader lands back on
+  /// the setup flow. They run once onboarding hands over to the home route.
+  void _processPendingNavigation() {
+    if (_pendingNavigationProcessed) return;
+    _pendingNavigationProcessed = true;
+    LocalFileOpenService.processPending();
+    ContinueReadingWidgetService.processPending();
+  }
+
+  void _onRouterChanged() {
+    if (!_startedInOnboarding || _pendingNavigationProcessed) return;
+    if (_router.routerDelegate.currentConfiguration.uri.path != '/') return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _processPendingNavigation();
+    });
   }
 
   @override
@@ -262,6 +288,7 @@ Page<void> _adaptivePage(
 }
 
 late final GoRouter _router;
+late final bool _startedInOnboarding;
 
 GoRouter _buildRouter(String initialLocation) => GoRouter(
   initialLocation: initialLocation,
