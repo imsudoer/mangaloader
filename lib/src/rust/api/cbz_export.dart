@@ -6,8 +6,9 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `avif_dimensions`, `comic_info_xml`, `escape_xml_text`, `export_from_archive`, `export_from_directory`, `first_non_empty`, `image_dimensions`, `invalidate_archive_cache`, `is_image_entry`, `jpeg_dimensions`, `lock_cache`, `open_archive`, `paths_refer_to_same_file`, `recompress_cbz_file`, `stored_options`, `unescape_xml_text`, `webp_dimensions`, `with_open_archive`, `write_recompressed_archive`, `xml_tag_text`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ArchiveCache`, `CachedArchive`, `RecompressOutcome`, `RecompressWrite`
+// These functions are ignored because they are not marked as `pub`: `avif_dimensions`, `comic_info_xml`, `escape_xml_text`, `export_from_archive`, `export_from_directory`, `first_non_empty`, `image_dimensions`, `invalidate_archive_cache`, `is_image_entry`, `jpeg_dimensions`, `lock_cache`, `open_archive`, `paths_refer_to_same_file`, `recompress_cbz_file`, `replace_cbz_with_tmp`, `stored_options`, `unescape_xml_text`, `webp_dimensions`, `with_open_archive`, `write_recompressed_archive`, `xml_tag_text`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ArchiveCache`, `CachedArchive`, `RecompressCancelReset`, `RecompressOutcome`, `RecompressWrite`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `drop`
 
 Future<String> exportChapterAsCbz(
         {required String mangaSlug,
