@@ -85,6 +85,12 @@ class ReaderBookmarkService {
     }
   }
 
+  /// Every bookmark across all titles, newest first.
+  static Future<List<ReaderBookmark>> all() async {
+    final bookmarks = await load();
+    return bookmarks..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
   /// Bookmarks of one title, newest first.
   static Future<List<ReaderBookmark>> forManga(int mangaId) async {
     final all = await load();

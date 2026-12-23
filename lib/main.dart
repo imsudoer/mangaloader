@@ -24,6 +24,7 @@ import 'pages/login_webview_page.dart';
 import 'pages/achievements_page.dart';
 import 'pages/statistics_page.dart';
 import 'pages/history_page.dart';
+import 'pages/bookmarks_page.dart';
 import 'widgets/offline_banner.dart';
 import 'widgets/manga_card.dart' show CoverHeroScope;
 import 'l10n/strings/shell_strings.dart';
@@ -249,6 +250,11 @@ final _router = GoRouter(
       path: '/history',
       pageBuilder: (context, state) =>
           _adaptivePage(state, const HistoryPage()),
+    ),
+    GoRoute(
+      path: '/bookmarks',
+      pageBuilder: (context, state) =>
+          _adaptivePage(state, const BookmarksPage()),
     ),
     GoRoute(
       path: '/statistics',

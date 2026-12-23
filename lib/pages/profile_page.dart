@@ -421,7 +421,26 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             _buildQuickActionsGrid(context, isRu),
             const SizedBox(height: 18),
 
-            // 4. Data import from a MyAnimeList export link
+            // 4. Page bookmarks saved from the reader
+            Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppTokens.border),
+              ),
+              child: ListTile(
+                leading: const Icon(Icons.bookmarks_rounded, color: AppTokens.accent),
+                title: Text(s.bookmarks),
+                subtitle: Text(
+                  s.bookmarksSubtitle,
+                  style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/bookmarks'),
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            // 5. Data import from a MyAnimeList export link
             _buildSectionTitle(s.dataAndExport),
             Card(
               shape: RoundedRectangleBorder(
@@ -441,7 +460,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ),
             const SizedBox(height: 18),
 
-            // 5. Account Settings & MangaLib Actions
+            // 6. Account Settings & MangaLib Actions
             if (basicProfile != null) ...[
               _buildSectionTitle(s.accountManagement),
               Card(

@@ -52,6 +52,10 @@ class ProfileStrings extends AppStrings {
   String get view => isRu ? 'Открыть' : 'View';
   String get history => isRu ? 'История' : 'History';
   String get historySubtitle => isRu ? 'Прочитанное' : 'Recent reads';
+  String get bookmarks => isRu ? 'Закладки' : 'Bookmarks';
+  String get bookmarksSubtitle => isRu
+      ? 'Сохранённые страницы из всех тайтлов'
+      : 'Saved pages from all titles';
   String get awardsTitle => isRu ? 'Достижения' : 'Awards';
   String get awardsSubtitle => isRu ? 'Награды' : 'Levels & XP';
   String get statistics => isRu ? 'Статистика' : 'Statistics';

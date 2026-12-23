@@ -13,6 +13,7 @@ class ShellStrings extends AppStrings {
   String get library => isRu ? 'Библиотека' : 'Library';
   String get downloads => isRu ? 'Загрузки' : 'Downloads';
   String get history => isRu ? 'История' : 'History';
+  String get bookmarks => isRu ? 'Закладки' : 'Bookmarks';
   String get achievements => isRu ? 'Достижения' : 'Achievements';
   String get statistics => isRu ? 'Статистика' : 'Statistics';
   String get profile => isRu ? 'Профиль' : 'Profile';

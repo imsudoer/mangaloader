@@ -65,6 +65,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     if (location.startsWith('/library')) return s.library;
     if (location.startsWith('/downloads')) return s.downloads;
     if (location.startsWith('/history')) return s.history;
+    if (location.startsWith('/bookmarks')) return s.bookmarks;
     if (location.startsWith('/achievements')) return s.achievements;
     if (location.startsWith('/statistics')) return s.statistics;
     if (location.startsWith('/profile')) return s.profile;
@@ -273,6 +274,14 @@ class _DesktopRail extends StatelessWidget {
                               selected: _selected('/history'),
                               expanded: expanded,
                               onTap: () => onNavigate('/history'),
+                            ),
+                            _DesktopNavItem(
+                              label: shell.bookmarks,
+                              icon: Icons.bookmarks_outlined,
+                              selectedIcon: Icons.bookmarks_rounded,
+                              selected: _selected('/bookmarks'),
+                              expanded: expanded,
+                              onTap: () => onNavigate('/bookmarks'),
                             ),
                           ],
                         ),
