@@ -459,6 +459,9 @@ class ReaderPrefs {
   /// chapter opens, so switching back and forth does not hit the network.
   final bool prefetchNeighbours;
 
+  /// Keeps the display awake while the reader is open in the foreground.
+  final bool keepScreenOn;
+
   const ReaderPrefs({
     this.mode = 'vertical',
     this.background = 'black',
@@ -475,6 +478,7 @@ class ReaderPrefs {
     this.preloadRadius = 4,
     this.autoNextChapter = false,
     this.prefetchNeighbours = true,
+    this.keepScreenOn = false,
   });
 
   ReaderPrefs copyWith({
@@ -493,6 +497,7 @@ class ReaderPrefs {
     int? preloadRadius,
     bool? autoNextChapter,
     bool? prefetchNeighbours,
+    bool? keepScreenOn,
   }) {
     return ReaderPrefs(
       mode: mode ?? this.mode,
@@ -510,6 +515,7 @@ class ReaderPrefs {
       preloadRadius: preloadRadius ?? this.preloadRadius,
       autoNextChapter: autoNextChapter ?? this.autoNextChapter,
       prefetchNeighbours: prefetchNeighbours ?? this.prefetchNeighbours,
+      keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     );
   }
 
@@ -529,6 +535,7 @@ class ReaderPrefs {
         'preloadRadius': preloadRadius,
         'autoNextChapter': autoNextChapter,
         'prefetchNeighbours': prefetchNeighbours,
+        'keepScreenOn': keepScreenOn,
       };
 
   factory ReaderPrefs.fromJson(Map<String, dynamic> json) {
@@ -563,6 +570,7 @@ class ReaderPrefs {
           .clamp(1, 12),
       autoNextChapter: json['autoNextChapter'] == true,
       prefetchNeighbours: json['prefetchNeighbours'] != false,
+      keepScreenOn: json['keepScreenOn'] == true,
     );
   }
 }

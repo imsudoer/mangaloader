@@ -144,6 +144,12 @@ class ReaderStrings extends AppStrings {
   String get sectionImage => isRu ? 'Изображение' : 'Image';
   String get sectionScrolling => isRu ? 'Прокрутка' : 'Scrolling';
   String get sectionTransitions => isRu ? 'Переходы' : 'Transitions';
+  String get sectionScreen => isRu ? 'Экран' : 'Screen';
+  String get keepScreenOn =>
+      isRu ? 'Не выключать экран' : 'Keep screen on';
+  String get keepScreenOnSubtitle => isRu
+      ? 'Экран не гаснет, пока открыта читалка'
+      : 'The screen stays on while the reader is open';
   String get autoNextChapterTitle =>
       isRu ? 'Плавный переход к следующей главе' : 'Seamless next chapter';
   String get autoNextChapterSubtitle => isRu

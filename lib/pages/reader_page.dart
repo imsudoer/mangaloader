@@ -23,6 +23,7 @@ import 'package:mangaloader/services/streak_notification_service.dart';
 import 'package:mangaloader/services/content_filter.dart';
 import 'package:mangaloader/services/achievement_events.dart';
 import 'package:mangaloader/services/reader_bookmarks.dart';
+import 'package:mangaloader/services/screen_wake_lock.dart';
 import 'package:mangaloader/widgets/manga_comments_modal.dart';
 import 'package:mangaloader/widgets/error_placeholder.dart';
 import 'package:go_router/go_router.dart';
@@ -81,7 +82,8 @@ class ReaderPage extends ConsumerStatefulWidget {
   ConsumerState<ReaderPage> createState() => _ReaderPageState();
 }
 
-class _ReaderPageState extends ConsumerState<ReaderPage> {
+class _ReaderPageState extends ConsumerState<ReaderPage>
+    with WidgetsBindingObserver {
   static const ReaderPrefs _defaultReaderPrefs = ReaderPrefs(
     mode: 'vertical',
     background: 'black',
@@ -184,6 +186,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   int _nextChapterJob = 0;
   bool _prefetchNeighbours = true;
   int _neighbourJob = 0;
+  bool _keepScreenOn = false;
+  bool _wakeLockHeld = false;
+  bool _isAppForeground = true;
 
   bool? _appliedDualLayout;
   
@@ -203,6 +208,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _isAppForeground = WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     _restorePreferences();
     if (isDesktopPlatform) _showControlsNotifier.value = true;
     _sessionStartTime = DateTime.now();
@@ -317,6 +325,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _preloadRadius = prefs.preloadRadius.clamp(1, 12);
     _autoNextChapter = prefs.autoNextChapter;
     _prefetchNeighbours = prefs.prefetchNeighbours;
+    _keepScreenOn = prefs.keepScreenOn;
+    _syncWakeLock();
     AchievementEvents.instance.addToSet(
       '${_readMode.name}_days',
       achievementDayKey(DateTime.now()),
@@ -340,7 +350,29 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         preloadRadius: _preloadRadius,
         autoNextChapter: _autoNextChapter,
         prefetchNeighbours: _prefetchNeighbours,
+        keepScreenOn: _keepScreenOn,
       );
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground = state == AppLifecycleState.resumed;
+    if (foreground == _isAppForeground) return;
+    _isAppForeground = foreground;
+    _syncWakeLock();
+  }
+
+  /// The wake lock is attached to the foreground window, so it is dropped when
+  /// the app leaves the foreground and re-acquired when the reader returns.
+  void _syncWakeLock() {
+    final want = _keepScreenOn && _isAppForeground;
+    if (want == _wakeLockHeld) return;
+    _wakeLockHeld = want;
+    if (want) {
+      ScreenWakeLock.acquire();
+    } else {
+      ScreenWakeLock.release();
+    }
+  }
 
   /// Titles get their own override so manga (RTL) and webtoon entries can keep
   /// different profiles; locally opened CBZ files have no slug and only have the
@@ -662,6 +694,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   @override
   void dispose() {
     _sessionTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    if (_wakeLockHeld) {
+      _wakeLockHeld = false;
+      ScreenWakeLock.release();
+    }
     final now = DateTime.now();
     final elapsed = now.difference(_sessionStartTime).inSeconds;
     if (elapsed > 0 && _mangaId > 0) {
@@ -3871,6 +3908,21 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                                     current: _cropPercent,
                                     apply: (val) => _cropPercent = val,
                                   ),
+                              ],
+                            ),
+                            _ReaderSheetCard(
+                              icon: Icons.screen_lock_portrait_rounded,
+                              title: s.sectionScreen,
+                              children: [
+                                _ReaderSheetRow(
+                                  label: s.keepScreenOn,
+                                  subtitle: s.keepScreenOnSubtitle,
+                                  control: Switch(
+                                    value: _keepScreenOn,
+                                    onChanged: (val) =>
+                                        select(_currentPrefs.copyWith(keepScreenOn: val)),
+                                  ),
+                                ),
                               ],
                             ),
                             _ReaderSheetCard(
