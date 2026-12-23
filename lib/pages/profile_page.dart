@@ -13,6 +13,7 @@ import 'package:mangaloader/src/rust/api/mangalib_client.dart' as rust_api;
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/widgets/manga_recap_modal.dart';
 import 'package:mangaloader/widgets/user_search_modal.dart';
+import 'package:mangaloader/widgets/home_sections_sheet.dart';
 import 'package:mangaloader/utils/plural.dart';
 import 'package:mangaloader/desktop/desktop_layout.dart';
 import 'package:mangaloader/desktop/desktop_platform.dart';
@@ -436,6 +437,25 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => context.push('/bookmarks'),
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            // 4.1 Home tab blocks: order and visibility
+            Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppTokens.border),
+              ),
+              child: ListTile(
+                leading: const Icon(Icons.view_agenda_outlined, color: AppTokens.accent),
+                title: Text(s.homeSections),
+                subtitle: Text(
+                  s.homeSectionsSubtitle,
+                  style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => showHomeSectionsEditor(context),
               ),
             ),
             const SizedBox(height: 18),

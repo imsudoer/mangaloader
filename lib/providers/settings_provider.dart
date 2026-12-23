@@ -195,6 +195,13 @@ Future<void> loadPersistentSettings(WidgetRef ref) async {
           );
     }
 
+    // Home sections: order and visibility.
+    if (has(homeSectionsStorageKey)) {
+      ref.read(homeSectionsProvider.notifier).load(
+            HomeSectionsNotifier.decode(map[homeSectionsStorageKey]!),
+          );
+    }
+
     // 12.4 Automatic backup interval
     if (map.containsKey('auto_backup_interval_days')) {
       ref.read(autoBackupIntervalProvider.notifier).setDays(
@@ -934,5 +941,116 @@ class UiTextScaleNotifier extends PersistedSetting<int> {
     final steps = ((percent - kUiTextScaleMin) / kUiTextScaleStep).round();
     return (kUiTextScaleMin + steps * kUiTextScaleStep)
         .clamp(kUiTextScaleMin, kUiTextScaleMax);
+  }
+}
+
+/// Blocks of the home tab. [id] is the persisted identifier and must stay
+/// stable even if the enum entry is renamed.
+enum HomeSection {
+  continueReading('continue'),
+  recommendations('recommendations'),
+  popular('popular'),
+  topViews('topViews'),
+  latestUpdates('latestUpdates'),
+  newReleases('newReleases');
+
+  const HomeSection(this.id);
+
+  final String id;
+
+  static HomeSection? fromId(String id) {
+    for (final section in HomeSection.values) {
+      if (section.id == id) return section;
+    }
+    return null;
+  }
+}
+
+class HomeSectionPref {
+  const HomeSectionPref(this.section, {this.visible = true});
+
+  final HomeSection section;
+  final bool visible;
+
+  HomeSectionPref copyWith({bool? visible}) =>
+      HomeSectionPref(section, visible: visible ?? this.visible);
+}
+
+List<HomeSectionPref> defaultHomeSections() =>
+    [for (final section in HomeSection.values) HomeSectionPref(section)];
+
+const String homeSectionsStorageKey = 'home_sections';
+
+final homeSectionsProvider =
+    StateNotifierProvider<HomeSectionsNotifier, List<HomeSectionPref>>(
+  (ref) => HomeSectionsNotifier(),
+);
+
+class HomeSectionsNotifier extends StateNotifier<List<HomeSectionPref>> {
+  HomeSectionsNotifier() : super(defaultHomeSections());
+
+  void load(List<HomeSectionPref> prefs) {
+    state = prefs;
+  }
+
+  void toggle(HomeSection section) {
+    state = [
+      for (final pref in state)
+        pref.section == section ? pref.copyWith(visible: !pref.visible) : pref,
+    ];
+    _persist();
+  }
+
+  /// [newIndex] is the final position after the dragged item is removed.
+  void move(int oldIndex, int newIndex) {
+    if (oldIndex < 0 || oldIndex >= state.length) return;
+    final target = newIndex.clamp(0, state.length - 1);
+    if (target == oldIndex) return;
+    final list = [...state];
+    list.insert(target, list.removeAt(oldIndex));
+    state = list;
+    _persist();
+  }
+
+  void reset() {
+    state = defaultHomeSections();
+    _persist();
+  }
+
+  void _persist() {
+    final payload = jsonEncode({
+      'sections': [
+        for (final pref in state) {'id': pref.section.id, 'visible': pref.visible},
+      ],
+    });
+    rust_storage.setSetting(key: homeSectionsStorageKey, value: payload);
+  }
+
+  static List<HomeSectionPref> decode(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return defaultHomeSections();
+      final rawSections = decoded['sections'];
+      if (rawSections is! List) return defaultHomeSections();
+
+      final result = <HomeSectionPref>[];
+      final seen = <HomeSection>{};
+      for (final item in rawSections) {
+        if (item is! Map) continue;
+        final id = item['id'];
+        if (id is! String) continue;
+        final section = HomeSection.fromId(id);
+        if (section == null || !seen.add(section)) continue;
+        result.add(HomeSectionPref(section, visible: item['visible'] != false));
+      }
+      // A section added in a later version is appended visible instead of
+      // vanishing for users who saved an older layout.
+      for (final section in HomeSection.values) {
+        if (seen.add(section)) result.add(HomeSectionPref(section));
+      }
+      return result;
+    } catch (_) {
+      return defaultHomeSections();
+    }
   }
 }

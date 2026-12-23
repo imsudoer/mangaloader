@@ -14,6 +14,7 @@ import 'package:mangaloader/providers/continue_reading_provider.dart';
 import 'package:mangaloader/widgets/update_bottom_sheet.dart';
 import 'package:mangaloader/widgets/reading_streak_button.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
+import 'package:mangaloader/widgets/home_sections_sheet.dart';
 import 'package:mangaloader/widgets/continue_reading_section.dart';
 import 'package:mangaloader/services/streak_notification_service.dart';
 import 'package:mangaloader/services/content_filter.dart';
@@ -91,7 +92,19 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final homeAsync = ref.watch(homeDataProvider);
+    final sections = ref.watch(homeSectionsProvider);
+    // Continue Reading and Recommendations have their own providers. Only the
+    // four catalogue blocks come from the single homepage request, so it is
+    // skipped entirely when the user hides all of them.
+    final needsHomeData = sections.any(
+      (pref) =>
+          pref.visible &&
+          (pref.section == HomeSection.popular ||
+              pref.section == HomeSection.topViews ||
+              pref.section == HomeSection.latestUpdates ||
+              pref.section == HomeSection.newReleases),
+    );
+    final homeAsync = needsHomeData ? ref.watch(homeDataProvider) : null;
     final topPeriod = ref.watch(topViewsPeriodProvider);
     final availableUpdate = ref.watch(availableUpdateProvider);
     final isRu = Localizations.localeOf(context).languageCode == 'ru';
@@ -148,87 +161,30 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ],
       ),
-      body: homeAsync.when(
-        data: (data) => RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(homeDataProvider);
-            ref.invalidate(topViewsCustomProvider);
-            ref.invalidate(continueReadingProvider);
-            ref.read(streakProvider.notifier).loadStreak();
-          },
-child: DesktopWidthLimit(
-            child: GlassScrollbar(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                children: [
-              // Available Update Banner
-              if (availableUpdate != null && !_dismissedUpdate) ...[
-                _buildUpdateBanner(context, availableUpdate, isRu),
-                const SizedBox(height: 12),
-              ],
-
-              // Continue Reading (Always at the top)
-              ContinueReadingSection(isRu: isRu),
-              const SizedBox(height: 16),
-
-              // Recommendations Section
-              _buildRecommendationsSection(isRu),
-              const SizedBox(height: 20),
-
-              // Popular Section
-              if (data.popular.isNotEmpty) ...[
-                _buildSectionHeader(
-                  icon: Icons.local_fire_department_rounded,
-                  iconColor: Colors.orangeAccent,
-                  title: s.popular,
-                  subtitle: s.popularSubtitle,
-                  onSeeAll: () => context.go('/search'),
-                  isRu: isRu,
-                ),
-                const SizedBox(height: 12),
-                _buildHorizontalMangaList(data.popular),
-                const SizedBox(height: 24),
-              ],
-
-              // Top Views with Period Filter
-              _buildTopViewsSection(topPeriod, data.topViews, isRu),
-              const SizedBox(height: 24),
-
-              // Latest Updates
-              if (data.latestUpdates.isNotEmpty) ...[
-                _buildSectionHeader(
-                  icon: Icons.update_rounded,
-                  iconColor: Colors.lightBlueAccent,
-                  title: s.latestUpdates,
-                  subtitle: s.latestUpdatesSubtitle,
-                  onSeeAll: () => context.go('/search'),
-                  isRu: isRu,
-                ),
-                const SizedBox(height: 12),
-                _buildHorizontalMangaList(data.latestUpdates),
-                const SizedBox(height: 24),
-              ],
-
-              // New Releases
-              if (data.newest.isNotEmpty) ...[
-                _buildSectionHeader(
-                  icon: Icons.auto_awesome_rounded,
-                  iconColor: Colors.amberAccent,
-                  title: s.newReleases,
-                  subtitle: s.newReleasesSubtitle,
-                  onSeeAll: () => context.go('/search'),
-                  isRu: isRu,
-                ),
-                const SizedBox(height: 12),
-                _buildHorizontalMangaList(data.newest),
-                const SizedBox(height: 24),
-              ],
-            ],
-            ),
-          ),
-          ),
-        ),
-        loading: () => const Center(child: CircularProgressIndicator()),
+      body: homeAsync == null
+          ? _buildScrollBody(
+              data: const HomePageData(
+                popular: [],
+                newest: [],
+                latestUpdates: [],
+                topViews: [],
+              ),
+              sections: sections,
+              topPeriod: topPeriod,
+              isRu: isRu,
+              s: s,
+              availableUpdate: availableUpdate,
+            )
+          : homeAsync.when(
+              data: (data) => _buildScrollBody(
+                data: data,
+                sections: sections,
+                topPeriod: topPeriod,
+                isRu: isRu,
+                s: s,
+                availableUpdate: availableUpdate,
+              ),
+              loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -253,6 +209,160 @@ child: DesktopWidthLimit(
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildScrollBody({
+    required HomePageData data,
+    required List<HomeSectionPref> sections,
+    required String topPeriod,
+    required bool isRu,
+    required HomeStrings s,
+    required AppUpdateInfo? availableUpdate,
+  }) {
+    final sectionWidgets = _buildSections(sections, data, topPeriod, isRu);
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(homeDataProvider);
+        ref.invalidate(topViewsCustomProvider);
+        ref.invalidate(continueReadingProvider);
+        ref.read(streakProvider.notifier).loadStreak();
+      },
+      child: DesktopWidthLimit(
+        child: GlassScrollbar(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            children: [
+              // Available Update Banner
+              if (availableUpdate != null && !_dismissedUpdate) ...[
+                _buildUpdateBanner(context, availableUpdate, isRu),
+                const SizedBox(height: 12),
+              ],
+              if (sectionWidgets.isEmpty)
+                _buildNoSectionsState(s)
+              else
+                ...sectionWidgets,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Hidden blocks are skipped before they mount, so their providers never
+  /// start a request for a section the user turned off.
+  List<Widget> _buildSections(
+    List<HomeSectionPref> prefs,
+    HomePageData data,
+    String topPeriod,
+    bool isRu,
+  ) {
+    final s = HomeStrings(isRu);
+    final widgets = <Widget>[];
+    for (final pref in prefs) {
+      if (!pref.visible) continue;
+      switch (pref.section) {
+        case HomeSection.continueReading:
+          widgets.add(ContinueReadingSection(isRu: isRu));
+        case HomeSection.recommendations:
+          widgets.add(_buildRecommendationsSection(isRu));
+        case HomeSection.popular:
+          widgets.add(
+            _buildMangaRailSection(
+              icon: Icons.local_fire_department_rounded,
+              iconColor: Colors.orangeAccent,
+              title: s.popular,
+              subtitle: s.popularSubtitle,
+              items: data.popular,
+              isRu: isRu,
+            ),
+          );
+        case HomeSection.topViews:
+          widgets.add(_buildTopViewsSection(topPeriod, data.topViews, isRu));
+        case HomeSection.latestUpdates:
+          widgets.add(
+            _buildMangaRailSection(
+              icon: Icons.update_rounded,
+              iconColor: Colors.lightBlueAccent,
+              title: s.latestUpdates,
+              subtitle: s.latestUpdatesSubtitle,
+              items: data.latestUpdates,
+              isRu: isRu,
+            ),
+          );
+        case HomeSection.newReleases:
+          widgets.add(
+            _buildMangaRailSection(
+              icon: Icons.auto_awesome_rounded,
+              iconColor: Colors.amberAccent,
+              title: s.newReleases,
+              subtitle: s.newReleasesSubtitle,
+              items: data.newest,
+              isRu: isRu,
+            ),
+          );
+      }
+    }
+    return widgets;
+  }
+
+  Widget _buildMangaRailSection({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required List<MangaSearchResult> items,
+    required bool isRu,
+  }) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionHeader(
+          icon: icon,
+          iconColor: iconColor,
+          title: title,
+          subtitle: subtitle,
+          onSeeAll: () => context.go('/search'),
+          isRu: isRu,
+        ),
+        const SizedBox(height: 12),
+        _buildHorizontalMangaList(items),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _buildNoSectionsState(HomeStrings s) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      child: Column(
+        children: [
+          const Icon(Icons.view_agenda_outlined, size: 48, color: Colors.grey),
+          const SizedBox(height: 16),
+          Text(
+            s.allSectionsHiddenTitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            s.allSectionsHiddenSubtitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppTokens.textSecondary, fontSize: 13, height: 1.35),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTokens.accent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => showHomeSectionsEditor(context),
+            icon: const Icon(Icons.tune_rounded, size: 18),
+            label: Text(s.openSectionSettings),
+          ),
+        ],
       ),
     );
   }
@@ -329,6 +439,7 @@ child: DesktopWidthLimit(
           ),
           error: (_, __) => _buildHorizontalMangaList(defaultItems),
         ),
+        const SizedBox(height: 24),
       ],
     );
   }
@@ -639,6 +750,7 @@ child: DesktopWidthLimit(
                   )
                   .toList(),
             ),
+            const SizedBox(height: 20),
           ],
         );
       },

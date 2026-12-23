@@ -42,4 +42,18 @@ class HomeStrings extends AppStrings {
       isRu ? 'Нажмите, чтобы открыть список изменений' : 'Tap to see changelog & install';
   String get update => isRu ? 'Обновить' : 'Update';
   String get dismiss => isRu ? 'Скрыть' : 'Dismiss';
+
+  String get sectionsTitle => isRu ? 'Разделы главной' : 'Home Sections';
+  String get sectionsHint => isRu
+      ? 'Перетащите за ручку, чтобы изменить порядок. Скрытые разделы не загружаются.'
+      : 'Drag the handle to reorder. Hidden sections are not loaded.';
+  String get sectionsReset => isRu ? 'Сбросить' : 'Reset';
+  String get sectionsDone => isRu ? 'Готово' : 'Done';
+  String get allSectionsHiddenTitle =>
+      isRu ? 'Все разделы главной скрыты' : 'All home sections are hidden';
+  String get allSectionsHiddenSubtitle => isRu
+      ? 'Включите нужные блоки или верните порядок по умолчанию'
+      : 'Turn on the blocks you need or restore the default layout';
+  String get openSectionSettings =>
+      isRu ? 'Настроить разделы' : 'Customize sections';
 }

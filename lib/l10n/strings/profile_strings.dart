@@ -56,6 +56,10 @@ class ProfileStrings extends AppStrings {
   String get bookmarksSubtitle => isRu
       ? 'Сохранённые страницы из всех тайтлов'
       : 'Saved pages from all titles';
+  String get homeSections => isRu ? 'Разделы главной' : 'Home Sections';
+  String get homeSectionsSubtitle => isRu
+      ? 'Скрыть лишние блоки и изменить их порядок'
+      : 'Hide extra blocks and change their order';
   String get awardsTitle => isRu ? 'Достижения' : 'Awards';
   String get awardsSubtitle => isRu ? 'Награды' : 'Levels & XP';
   String get statistics => isRu ? 'Статистика' : 'Statistics';
