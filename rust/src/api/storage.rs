@@ -15,8 +15,9 @@ mod stats;
 use crate::api::models::{
     AppSettingItem, AchievementSnapshot, Chapter, ChapterHistory, ContinueReadingItem,
     CustomUserList, DownloadedChapterInfo, DownloadedMangaGroup, LibraryEntry, MalImportResult,
-    MangaDetails, MangaRecapData, MangaSearchResult, MangaUpdateMark, ReadingHistoryItem,
-    ReadingPosition, ReadingSessionInfo, ReadingStatistics, ReadingStreakInfo, RecommendedManga,
+    MangaDetails, MangaRecapData, MangaSearchResult, MangaUpdateMark, ReadingActivity,
+    ReadingHistoryItem, ReadingPosition, ReadingSessionInfo, ReadingStatistics,
+    ReadingStreakInfo, RecommendedManga,
 };
 use anyhow::{Context, Result};
 use once_cell::sync::Lazy;
@@ -470,6 +471,10 @@ pub async fn get_chapter_history(manga_id: i64) -> Result<Vec<ChapterHistory>> {
 
 pub async fn get_reading_statistics() -> Result<ReadingStatistics> {
     stats::get_reading_statistics()
+}
+
+pub async fn get_reading_activity(days: i64) -> Result<ReadingActivity> {
+    stats::get_reading_activity(days)
 }
 
 pub async fn get_manga_recap() -> Result<MangaRecapData> {

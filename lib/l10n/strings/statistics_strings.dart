@@ -44,4 +44,54 @@ class StatisticsStrings extends AppStrings {
       isRu ? '$hours ч $minutes м' : '${hours}h ${minutes}m';
   String durationMinutes(String minutes) =>
       isRu ? '$minutes м' : '${minutes}m';
+
+  String get activityCalendar =>
+      isRu ? 'Календарь активности' : 'Activity Calendar';
+  String get thisWeek => isRu ? 'Эта неделя' : 'This week';
+  String get lastWeek => isRu ? 'Прошлая неделя' : 'Last week';
+  String get chaptersUnit => isRu ? 'глав' : 'chapters';
+  String get less => isRu ? 'Меньше' : 'Less';
+  String get more => isRu ? 'Больше' : 'More';
+  String get noChange => isRu ? 'Без изменений' : 'No change';
+  String get activityLoadError =>
+      isRu ? 'Не удалось загрузить активность' : 'Could not load activity';
+  String get noActivityInPeriod => isRu
+      ? 'За последние 12 недель нет прочитанных глав'
+      : 'No chapters read in the last 12 weeks';
+  String percentDelta(int percent) => percent > 0 ? '+$percent%' : '$percent%';
+  List<String> get weekdayShort => isRu
+      ? const ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+      : const ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+  List<String> get monthShort => isRu
+      ? const [
+          'янв',
+          'фев',
+          'мар',
+          'апр',
+          'май',
+          'июн',
+          'июл',
+          'авг',
+          'сен',
+          'окт',
+          'ноя',
+          'дек',
+        ]
+      : const [
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec',
+        ];
+  String fullDate(int day, int month, int year) =>
+      isRu ? '$day ${monthShort[month - 1]} $year' : '${monthShort[month - 1]} $day, $year';
+  String dayActivityTooltip(String date, String chapters) => '$date: $chapters';
 }

@@ -209,6 +209,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<ReadingActivityDay> dco_decode_list_reading_activity_day(dynamic raw);
+
+  @protected
   List<ReadingHistoryItem> dco_decode_list_reading_history_item(dynamic raw);
 
   @protected
@@ -276,6 +279,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Person dco_decode_person(dynamic raw);
+
+  @protected
+  ReadingActivity dco_decode_reading_activity(dynamic raw);
+
+  @protected
+  ReadingActivityDay dco_decode_reading_activity_day(dynamic raw);
 
   @protected
   ReadingHistoryItem dco_decode_reading_history_item(dynamic raw);
@@ -530,6 +539,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<ReadingActivityDay> sse_decode_list_reading_activity_day(
+      SseDeserializer deserializer);
+
+  @protected
   List<ReadingHistoryItem> sse_decode_list_reading_history_item(
       SseDeserializer deserializer);
 
@@ -607,6 +620,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Person sse_decode_person(SseDeserializer deserializer);
+
+  @protected
+  ReadingActivity sse_decode_reading_activity(SseDeserializer deserializer);
+
+  @protected
+  ReadingActivityDay sse_decode_reading_activity_day(
+      SseDeserializer deserializer);
 
   @protected
   ReadingHistoryItem sse_decode_reading_history_item(
@@ -880,6 +900,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       Uint8List self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_reading_activity_day(
+      List<ReadingActivityDay> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_reading_history_item(
       List<ReadingHistoryItem> self, SseSerializer serializer);
 
@@ -965,6 +989,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_person(Person self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_reading_activity(
+      ReadingActivity self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_reading_activity_day(
+      ReadingActivityDay self, SseSerializer serializer);
 
   @protected
   void sse_encode_reading_history_item(

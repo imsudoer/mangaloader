@@ -370,6 +370,19 @@ pub struct TimeOfDayDistribution {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ReadingActivityDay {
+    pub date: String,
+    pub chapters: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ReadingActivity {
+    pub days: Vec<ReadingActivityDay>,
+    pub this_week_chapters: i64,
+    pub last_week_chapters: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ReadingStatistics {
     pub total_chapters_read: i64,
     pub total_pages_read: i64,

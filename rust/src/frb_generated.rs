@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 310704031;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1470156705;
 
 // Section: executor
 
@@ -2327,6 +2327,42 @@ fn wire__crate__api__mangalib_client__get_notification_count_impl(
                     (move || async move {
                         let output_ok =
                             crate::api::mangalib_client::get_notification_count().await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__storage__get_reading_activity_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_reading_activity",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_days = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::storage::get_reading_activity(api_days).await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -5014,6 +5050,20 @@ impl SseDecode for Vec<u8> {
     }
 }
 
+impl SseDecode for Vec<crate::api::models::ReadingActivityDay> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::models::ReadingActivityDay>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::models::ReadingHistoryItem> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5452,6 +5502,32 @@ impl SseDecode for crate::api::models::Person {
             id: var_id,
             name: var_name,
             slug: var_slug,
+        };
+    }
+}
+
+impl SseDecode for crate::api::models::ReadingActivity {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_days = <Vec<crate::api::models::ReadingActivityDay>>::sse_decode(deserializer);
+        let mut var_thisWeekChapters = <i64>::sse_decode(deserializer);
+        let mut var_lastWeekChapters = <i64>::sse_decode(deserializer);
+        return crate::api::models::ReadingActivity {
+            days: var_days,
+            this_week_chapters: var_thisWeekChapters,
+            last_week_chapters: var_lastWeekChapters,
+        };
+    }
+}
+
+impl SseDecode for crate::api::models::ReadingActivityDay {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_date = <String>::sse_decode(deserializer);
+        let mut var_chapters = <i64>::sse_decode(deserializer);
+        return crate::api::models::ReadingActivityDay {
+            date: var_date,
+            chapters: var_chapters,
         };
     }
 }
@@ -5990,152 +6066,155 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         62 => {
-            wire__crate__api__storage__get_reading_history_impl(port, ptr, rust_vec_len, data_len)
+            wire__crate__api__storage__get_reading_activity_impl(port, ptr, rust_vec_len, data_len)
         }
         63 => {
+            wire__crate__api__storage__get_reading_history_impl(port, ptr, rust_vec_len, data_len)
+        }
+        64 => {
             wire__crate__api__storage__get_reading_progress_impl(port, ptr, rust_vec_len, data_len)
         }
-        64 => wire__crate__api__storage__get_reading_session_stats_impl(
+        65 => wire__crate__api__storage__get_reading_session_stats_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        65 => wire__crate__api__storage__get_reading_statistics_impl(
+        66 => wire__crate__api__storage__get_reading_statistics_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        66 => wire__crate__api__storage__get_reading_streak_impl(port, ptr, rust_vec_len, data_len),
-        67 => {
+        67 => wire__crate__api__storage__get_reading_streak_impl(port, ptr, rust_vec_len, data_len),
+        68 => {
             wire__crate__api__storage__get_recommendations_impl(port, ptr, rust_vec_len, data_len)
         }
-        68 => wire__crate__api__storage__get_setting_impl(port, ptr, rust_vec_len, data_len),
-        69 => {
+        69 => wire__crate__api__storage__get_setting_impl(port, ptr, rust_vec_len, data_len),
+        70 => {
             wire__crate__api__mangalib_client__get_top_views_impl(port, ptr, rust_vec_len, data_len)
         }
-        70 => wire__crate__api__mangalib_client__get_user_bookmarks_impl(
+        71 => wire__crate__api__mangalib_client__get_user_bookmarks_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        71 => wire__crate__api__mangalib_client__get_user_bookmarks_page_impl(
+        72 => wire__crate__api__mangalib_client__get_user_bookmarks_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        72 => wire__crate__api__mangalib_client__get_user_detailed_profile_impl(
+        73 => wire__crate__api__mangalib_client__get_user_detailed_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        73 => wire__crate__api__mangalib_client__get_user_privacy_impl(
+        74 => wire__crate__api__mangalib_client__get_user_privacy_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        74 => wire__crate__api__mangalib_client__get_user_profile_impl(
+        75 => wire__crate__api__mangalib_client__get_user_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        75 => wire__crate__api__storage__import_backup_json_impl(port, ptr, rust_vec_len, data_len),
-        76 => wire__crate__api__storage__import_mal_xml_impl(port, ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__storage__init_database_impl(port, ptr, rust_vec_len, data_len),
-        78 => {
+        76 => wire__crate__api__storage__import_backup_json_impl(port, ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__storage__import_mal_xml_impl(port, ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__storage__init_database_impl(port, ptr, rust_vec_len, data_len),
+        79 => {
             wire__crate__api__storage__is_chapter_downloaded_impl(port, ptr, rust_vec_len, data_len)
         }
-        79 => wire__crate__api__models__list_type_as_str_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__models__list_type_from_str_impl(port, ptr, rust_vec_len, data_len),
-        81 => wire__crate__api__storage__mark_chapter_downloaded_impl(
+        80 => wire__crate__api__models__list_type_as_str_impl(port, ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__models__list_type_from_str_impl(port, ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__storage__mark_chapter_downloaded_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        82 => wire__crate__api__storage__mark_chapter_read_impl(port, ptr, rust_vec_len, data_len),
-        85 => wire__crate__api__cbz_export__read_cbz_page_impl(port, ptr, rust_vec_len, data_len),
-        86 => wire__crate__api__cbz_export__recompress_downloaded_chapters_impl(
+        83 => wire__crate__api__storage__mark_chapter_read_impl(port, ptr, rust_vec_len, data_len),
+        86 => wire__crate__api__cbz_export__read_cbz_page_impl(port, ptr, rust_vec_len, data_len),
+        87 => wire__crate__api__cbz_export__recompress_downloaded_chapters_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        87 => wire__crate__api__storage__record_chapter_read_for_streak_impl(
+        88 => wire__crate__api__storage__record_chapter_read_for_streak_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        88 => {
+        89 => {
             wire__crate__api__storage__record_manga_update_impl(port, ptr, rust_vec_len, data_len)
         }
-        89 => wire__crate__api__storage__record_reading_session_impl(
+        90 => wire__crate__api__storage__record_reading_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        90 => wire__crate__api__storage__remove_custom_tag_impl(port, ptr, rust_vec_len, data_len),
-        91 => wire__crate__api__storage__remove_from_custom_list_impl(
+        91 => wire__crate__api__storage__remove_custom_tag_impl(port, ptr, rust_vec_len, data_len),
+        92 => wire__crate__api__storage__remove_from_custom_list_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        92 => wire__crate__api__storage__remove_from_list_impl(port, ptr, rust_vec_len, data_len),
-        94 => wire__crate__api__storage__save_manga_impl(port, ptr, rust_vec_len, data_len),
-        95 => {
+        93 => wire__crate__api__storage__remove_from_list_impl(port, ptr, rust_vec_len, data_len),
+        95 => wire__crate__api__storage__save_manga_impl(port, ptr, rust_vec_len, data_len),
+        96 => {
             wire__crate__api__storage__save_reading_progress_impl(port, ptr, rust_vec_len, data_len)
         }
-        96 => wire__crate__api__storage__search_library_impl(port, ptr, rust_vec_len, data_len),
-        97 => {
+        97 => wire__crate__api__storage__search_library_impl(port, ptr, rust_vec_len, data_len),
+        98 => {
             wire__crate__api__mangalib_client__search_manga_impl(port, ptr, rust_vec_len, data_len)
         }
-        98 => {
+        99 => {
             wire__crate__api__mangalib_client__search_users_impl(port, ptr, rust_vec_len, data_len)
         }
-        100 => wire__crate__api__mangalib_client__set_manga_bookmark_impl(
+        101 => wire__crate__api__mangalib_client__set_manga_bookmark_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        101 => wire__crate__api__storage__set_setting_impl(port, ptr, rust_vec_len, data_len),
-        102 => wire__crate__api__download_engine__start_chapter_download_impl(
+        102 => wire__crate__api__storage__set_setting_impl(port, ptr, rust_vec_len, data_len),
+        103 => wire__crate__api__download_engine__start_chapter_download_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        103 => {
+        104 => {
             wire__crate__api__storage__sync_reading_streak_impl(port, ptr, rust_vec_len, data_len)
         }
-        104 => wire__crate__api__storage__update_manga_chapters_count_impl(
+        105 => wire__crate__api__storage__update_manga_chapters_count_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        105 => wire__crate__api__mangalib_client__update_user_privacy_impl(
+        106 => wire__crate__api__mangalib_client__update_user_privacy_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        106 => wire__crate__api__mangalib_client__update_user_profile_impl(
+        107 => wire__crate__api__mangalib_client__update_user_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        107 => {
+        108 => {
             wire__crate__api__mangalib_client__vote_comment_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -6157,10 +6236,10 @@ fn pde_ffi_dispatcher_sync_impl(
             rust_vec_len,
             data_len,
         ),
-        83 => wire__crate__api__mangalib_client__parse_manga_url_impl(ptr, rust_vec_len, data_len),
-        84 => wire__crate__api__download_engine__pause_downloads_impl(ptr, rust_vec_len, data_len),
-        93 => wire__crate__api__download_engine__resume_downloads_impl(ptr, rust_vec_len, data_len),
-        99 => wire__crate__api__mangalib_client__set_cookies_impl(ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__mangalib_client__parse_manga_url_impl(ptr, rust_vec_len, data_len),
+        85 => wire__crate__api__download_engine__pause_downloads_impl(ptr, rust_vec_len, data_len),
+        94 => wire__crate__api__download_engine__resume_downloads_impl(ptr, rust_vec_len, data_len),
+        100 => wire__crate__api__mangalib_client__set_cookies_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -7099,6 +7178,49 @@ impl flutter_rust_bridge::IntoDart for crate::api::models::Person {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::models::Person {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::models::Person> for crate::api::models::Person {
     fn into_into_dart(self) -> crate::api::models::Person {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::models::ReadingActivity {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.days.into_into_dart().into_dart(),
+            self.this_week_chapters.into_into_dart().into_dart(),
+            self.last_week_chapters.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::models::ReadingActivity
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::models::ReadingActivity>
+    for crate::api::models::ReadingActivity
+{
+    fn into_into_dart(self) -> crate::api::models::ReadingActivity {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::models::ReadingActivityDay {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.date.into_into_dart().into_dart(),
+            self.chapters.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::models::ReadingActivityDay
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::models::ReadingActivityDay>
+    for crate::api::models::ReadingActivityDay
+{
+    fn into_into_dart(self) -> crate::api::models::ReadingActivityDay {
         self
     }
 }
@@ -8059,6 +8181,16 @@ impl SseEncode for Vec<u8> {
     }
 }
 
+impl SseEncode for Vec<crate::api::models::ReadingActivityDay> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::models::ReadingActivityDay>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::models::ReadingHistoryItem> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8350,6 +8482,23 @@ impl SseEncode for crate::api::models::Person {
         <i64>::sse_encode(self.id, serializer);
         <String>::sse_encode(self.name, serializer);
         <String>::sse_encode(self.slug, serializer);
+    }
+}
+
+impl SseEncode for crate::api::models::ReadingActivity {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::models::ReadingActivityDay>>::sse_encode(self.days, serializer);
+        <i64>::sse_encode(self.this_week_chapters, serializer);
+        <i64>::sse_encode(self.last_week_chapters, serializer);
+    }
+}
+
+impl SseEncode for crate::api::models::ReadingActivityDay {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.date, serializer);
+        <i64>::sse_encode(self.chapters, serializer);
     }
 }
 

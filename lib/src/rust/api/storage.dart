@@ -197,6 +197,9 @@ Future<List<ChapterHistory>> getChapterHistory(
 Future<ReadingStatistics> getReadingStatistics() =>
     RustLib.instance.api.crateApiStorageGetReadingStatistics();
 
+Future<ReadingActivity> getReadingActivity({required PlatformInt64 days}) =>
+    RustLib.instance.api.crateApiStorageGetReadingActivity(days: days);
+
 Future<MangaRecapData> getMangaRecap() =>
     RustLib.instance.api.crateApiStorageGetMangaRecap();
 

@@ -9,3 +9,7 @@ final statisticsProvider = FutureProvider<ReadingStatistics>((ref) async {
 final readingSessionStatsProvider = FutureProvider<ReadingSessionInfo>((ref) async {
   return rust_storage.getReadingSessionStats();
 });
+
+final readingActivityProvider = FutureProvider<ReadingActivity>((ref) async {
+  return rust_storage.getReadingActivity(days: 84);
+});

@@ -2,12 +2,13 @@
 
 use crate::api::models::{
     AchievementMangaStat, AchievementSnapshot, ChapterHistory, ContinueReadingItem, Genre,
-    GenreCount, MangaRecapData, ReadingHistoryItem, ReadingPosition, ReadingSessionInfo,
-    ReadingStatistics, ReadingStreakInfo, RecapMangaItem, RecommendedManga,
-    TimeOfDayDistribution,
+    GenreCount, MangaRecapData, ReadingActivity, ReadingActivityDay, ReadingHistoryItem,
+    ReadingPosition, ReadingSessionInfo, ReadingStatistics, ReadingStreakInfo, RecapMangaItem,
+    RecommendedManga, TimeOfDayDistribution,
 };
 use crate::api::storage::with_conn;
 use anyhow::Result;
+use chrono::Datelike;
 use rusqlite::{params, OptionalExtension};
 
 pub(crate) fn save_reading_progress(progress: ReadingPosition) -> Result<()> {
@@ -428,6 +429,70 @@ pub(crate) fn get_reading_statistics() -> Result<ReadingStatistics> {
                 evening_count: evening,
             },
         })
+    })
+}
+
+pub(crate) fn get_reading_activity(days: i64) -> Result<ReadingActivity> {
+    with_conn(|conn| reading_activity_for_conn(conn, days))
+}
+
+fn reading_activity_for_conn(conn: &rusqlite::Connection, days: i64) -> Result<ReadingActivity> {
+    let window_days = days.clamp(1, 3650);
+    let today = chrono::Local::now().date_naive();
+    let requested_since = today - chrono::Duration::days(window_days - 1);
+
+    // Weeks in the grid are Monday-first. Totals are fetched from the previous
+    // Monday so they stay complete even when the caller asks for a short window.
+    let weekday_offset = today.weekday().num_days_from_monday() as i64;
+    let this_week_start = today - chrono::Duration::days(weekday_offset);
+    let last_week_start = this_week_start - chrono::Duration::days(7);
+    let fetch_since = requested_since.min(last_week_start);
+
+    let today_str = today.format("%Y-%m-%d").to_string();
+    let requested_since_str = requested_since.format("%Y-%m-%d").to_string();
+    let this_week_start_str = this_week_start.format("%Y-%m-%d").to_string();
+    let last_week_start_str = last_week_start.format("%Y-%m-%d").to_string();
+
+    let mut stmt = conn.prepare(
+        "SELECT date(last_read_at) AS d, COUNT(1)
+         FROM chapter_history
+         WHERE is_completed = 1 AND date(last_read_at) >= ?1 AND date(last_read_at) <= ?2
+         GROUP BY d
+         ORDER BY d",
+    )?;
+    let rows = stmt.query_map(
+        params![fetch_since.format("%Y-%m-%d").to_string(), today_str],
+        |row| {
+            Ok(ReadingActivityDay {
+                date: row.get(0)?,
+                chapters: row.get(1)?,
+            })
+        },
+    )?;
+
+    let mut activity_days = Vec::new();
+    let mut this_week_chapters = 0i64;
+    let mut last_week_chapters = 0i64;
+
+    for row in rows {
+        let day = row?;
+        if day.date.is_empty() {
+            continue;
+        }
+        if day.date >= last_week_start_str && day.date < this_week_start_str {
+            last_week_chapters += day.chapters;
+        } else if day.date >= this_week_start_str {
+            this_week_chapters += day.chapters;
+        }
+        if day.date >= requested_since_str {
+            activity_days.push(day);
+        }
+    }
+
+    Ok(ReadingActivity {
+        days: activity_days,
+        this_week_chapters,
+        last_week_chapters,
     })
 }
 
@@ -1075,4 +1140,158 @@ pub(crate) fn get_achievement_snapshot() -> Result<AchievementSnapshot> {
             manga,
         })
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::{Duration, Local, NaiveDate};
+    use rusqlite::Connection;
+
+    fn activity_connection() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE chapter_history (
+                manga_id INTEGER NOT NULL,
+                volume TEXT NOT NULL,
+                number TEXT NOT NULL,
+                page_index INTEGER DEFAULT 0,
+                total_pages INTEGER DEFAULT 0,
+                is_completed BOOLEAN DEFAULT 0,
+                last_read_at TEXT NOT NULL
+            );",
+        )
+        .unwrap();
+        conn
+    }
+
+    fn insert_read(conn: &Connection, number: &str, completed: bool, date: NaiveDate) {
+        conn.execute(
+            "INSERT INTO chapter_history (manga_id, volume, number, page_index, total_pages, is_completed, last_read_at)
+             VALUES (1, '1', ?1, 0, 20, ?2, ?3)",
+            params![
+                number,
+                completed,
+                format!("{} 12:00:00", date.format("%Y-%m-%d"))
+            ],
+        )
+        .unwrap();
+    }
+
+    fn date_key(date: NaiveDate) -> String {
+        date.format("%Y-%m-%d").to_string()
+    }
+
+    fn monday_of_week(date: NaiveDate) -> NaiveDate {
+        date - Duration::days(date.weekday().num_days_from_monday() as i64)
+    }
+
+    #[test]
+    fn aggregates_completed_chapters_per_day_and_ignores_incomplete() {
+        let conn = activity_connection();
+        let today = Local::now().date_naive();
+        let yesterday = today - Duration::days(1);
+        let old = today - Duration::days(40);
+
+        insert_read(&conn, "1", true, today);
+        insert_read(&conn, "2", true, today);
+        insert_read(&conn, "3", true, yesterday);
+        insert_read(&conn, "4", false, today);
+        insert_read(&conn, "5", true, old);
+
+        let activity = reading_activity_for_conn(&conn, 30).unwrap();
+        let counts: Vec<(String, i64)> = activity
+            .days
+            .iter()
+            .map(|d| (d.date.clone(), d.chapters))
+            .collect();
+        assert_eq!(
+            counts,
+            vec![(date_key(yesterday), 1), (date_key(today), 2)]
+        );
+
+        let yesterday_is_this_week = today.weekday().num_days_from_monday() > 0;
+        assert_eq!(
+            activity.this_week_chapters,
+            if yesterday_is_this_week { 3 } else { 2 }
+        );
+        assert_eq!(
+            activity.last_week_chapters,
+            if yesterday_is_this_week { 0 } else { 1 }
+        );
+    }
+
+    #[test]
+    fn splits_totals_on_monday_week_boundaries() {
+        let conn = activity_connection();
+        let today = Local::now().date_naive();
+        let this_monday = monday_of_week(today);
+        let last_monday = this_monday - Duration::days(7);
+        let before_last_monday = last_monday - Duration::days(1);
+
+        insert_read(&conn, "1", true, this_monday);
+        insert_read(&conn, "2", true, this_monday - Duration::days(1));
+        insert_read(&conn, "2b", true, this_monday - Duration::days(1));
+        insert_read(&conn, "3", true, last_monday);
+        insert_read(&conn, "3b", true, last_monday);
+        insert_read(&conn, "3c", true, last_monday);
+        insert_read(&conn, "4", true, before_last_monday);
+
+        let activity = reading_activity_for_conn(&conn, 84).unwrap();
+        assert_eq!(activity.this_week_chapters, 1);
+        assert_eq!(activity.last_week_chapters, 5);
+
+        let keys: Vec<String> = activity.days.iter().map(|d| d.date.clone()).collect();
+        assert_eq!(
+            keys,
+            vec![
+                date_key(before_last_monday),
+                date_key(last_monday),
+                date_key(this_monday - Duration::days(1)),
+                date_key(this_monday),
+            ]
+        );
+    }
+
+    #[test]
+    fn trims_days_to_requested_window() {
+        let conn = activity_connection();
+        let today = Local::now().date_naive();
+        let window_start = today - Duration::days(9);
+        let before_window = window_start - Duration::days(1);
+
+        insert_read(&conn, "1", true, window_start);
+        insert_read(&conn, "2", true, before_window);
+
+        let activity = reading_activity_for_conn(&conn, 10).unwrap();
+        assert_eq!(activity.days.len(), 1);
+        assert_eq!(activity.days[0].date, date_key(window_start));
+        assert_eq!(activity.days[0].chapters, 1);
+
+        let only_today = reading_activity_for_conn(&conn, 1).unwrap();
+        assert!(only_today.days.is_empty());
+    }
+
+    #[test]
+    fn short_window_still_reports_last_week_totals() {
+        let conn = activity_connection();
+        let today = Local::now().date_naive();
+        let last_week_day = monday_of_week(today) - Duration::days(1);
+
+        insert_read(&conn, "1", true, last_week_day);
+
+        let activity = reading_activity_for_conn(&conn, 1).unwrap();
+        assert!(activity.days.is_empty());
+        assert_eq!(activity.this_week_chapters, 0);
+        assert_eq!(activity.last_week_chapters, 1);
+    }
+
+    #[test]
+    fn empty_history_returns_zero_activity() {
+        let conn = activity_connection();
+        let activity = reading_activity_for_conn(&conn, 84).unwrap();
+        assert!(activity.days.is_empty());
+        assert_eq!(activity.this_week_chapters, 0);
+        assert_eq!(activity.last_week_chapters, 0);
+    }
 }
