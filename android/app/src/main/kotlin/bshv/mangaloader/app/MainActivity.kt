@@ -22,6 +22,9 @@ class MainActivity : FlutterActivity() {
     private var filesChannel: MethodChannel? = null
     private var filesDartReady = false
     private val pendingFiles = mutableListOf<String>()
+    private var widgetChannel: MethodChannel? = null
+    private var widgetDartReady = false
+    private var pendingWidgetOpen = false
     private val fileExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var suppressDeepLinkHandling = false
@@ -81,8 +84,33 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        val widgetChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGET_CHANNEL)
+        this.widgetChannel = widgetChannel
+        widgetChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "consumePendingOpen" -> {
+                    widgetDartReady = true
+                    val target = if (pendingWidgetOpen) {
+                        pendingWidgetOpen = false
+                        ContinueReadingWidgetStore.target(this)
+                    } else {
+                        null
+                    }
+                    result.success(target)
+                }
+                "updateContinueWidget" -> {
+                    val args = call.arguments as? Map<*, *>
+                    ContinueReadingWidgetStore.save(this, args)
+                    ContinueReadingWidgetProvider.updateAll(this)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         if (!skipInitialIntent) {
             handleFileIntent(intent)
+            handleWidgetIntent(intent)
         }
     }
 
@@ -101,6 +129,7 @@ class MainActivity : FlutterActivity() {
             return
         }
         super.onNewIntent(intent)
+        handleWidgetIntent(intent)
     }
 
     override fun shouldHandleDeeplinking(): Boolean {
@@ -122,6 +151,15 @@ class MainActivity : FlutterActivity() {
             return intent.hasExtra(Intent.EXTRA_STREAM) || (intent.clipData?.itemCount ?: 0) > 0
         }
         return false
+    }
+
+    private fun handleWidgetIntent(intent: Intent?) {
+        if (intent?.action != ACTION_OPEN_CONTINUE_READING) return
+        if (widgetDartReady) {
+            widgetChannel?.invokeMethod("openContinueReading", ContinueReadingWidgetStore.target(this))
+        } else {
+            pendingWidgetOpen = true
+        }
     }
 
     private fun handleFileIntent(intent: Intent?) {
@@ -256,8 +294,11 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        const val ACTION_OPEN_CONTINUE_READING = "bshv.mangaloader.app.action.OPEN_CONTINUE_READING"
+
         private const val TAG = "MainActivity"
         private const val FILES_CHANNEL = "bshv.mangaloader.app/files"
+        private const val WIDGET_CHANNEL = "bshv.mangaloader.app/continue_widget"
         private const val IMPORTED_DIR_NAME = "imported_cbz"
         private val STRICT_ARCHIVE_MIME_TYPES = setOf(
             "application/zip",

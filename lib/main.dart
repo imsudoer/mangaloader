@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -36,6 +37,7 @@ import 'services/download_queue_service.dart';
 import 'services/achievement_events.dart';
 import 'services/notification_navigation.dart';
 import 'services/local_file_open_service.dart';
+import 'services/continue_reading_widget_service.dart';
 import 'services/window_state_service.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 
@@ -71,8 +73,10 @@ Future<void> main() async {
   await ChapterTrackerService.initBackgroundWork();
 
   await LocalFileOpenService.init();
+  await ContinueReadingWidgetService.init();
   NotificationNavigation.attachRouter(_router);
   LocalFileOpenService.attachRouter(_router);
+  ContinueReadingWidgetService.attachRouter(_router);
 
   runApp(const ProviderScope(child: MangaLoaderApp()));
 }
@@ -94,10 +98,15 @@ class MangaLoaderApp extends ConsumerStatefulWidget {
   ConsumerState<MangaLoaderApp> createState() => _MangaLoaderAppState();
 }
 
-class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp> {
+class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp>
+    with WidgetsBindingObserver {
+  Timer? _widgetSyncTimer;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _router.routerDelegate.addListener(_scheduleWidgetSync);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await loadPersistentSettings(ref);
       final events = AchievementEvents.instance;
@@ -117,7 +126,43 @@ class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp> {
       ChapterTrackerService.checkLibraryUpdates(ref);
       ChapterTrackerService.startForegroundPeriodicTracking(ref);
       LocalFileOpenService.processPending();
+      ContinueReadingWidgetService.processPending();
+      await _syncContinueReadingWidget();
     });
+  }
+
+  @override
+  void dispose() {
+    _widgetSyncTimer?.cancel();
+    _router.routerDelegate.removeListener(_scheduleWidgetSync);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _scheduleWidgetSync();
+    } else if (state == AppLifecycleState.paused) {
+      unawaited(_syncContinueReadingWidget());
+    }
+  }
+
+  void _scheduleWidgetSync() {
+    if (!Platform.isAndroid) return;
+    _widgetSyncTimer?.cancel();
+    _widgetSyncTimer = Timer(
+      const Duration(milliseconds: 500),
+      () => unawaited(_syncContinueReadingWidget()),
+    );
+  }
+
+  Future<void> _syncContinueReadingWidget() async {
+    if (!Platform.isAndroid) return;
+    final isRu = StreakNotificationService.resolveIsRuFromCode(
+      ref.read(localeProvider)?.languageCode,
+    );
+    await ContinueReadingWidgetService.sync(isRu: isRu);
   }
 
   @override

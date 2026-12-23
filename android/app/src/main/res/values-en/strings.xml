@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MangaLoader</string>
+    <string name="widget_streak_name">Reading streak</string>
+    <string name="widget_streak_description">Shows your current reading streak and opens MangaLoader</string>
+    <string name="widget_continue_name">Continue reading</string>
+    <string name="widget_continue_description">Last read title with a shortcut to the chapter</string>
+    <string name="widget_continue_heading">CONTINUE READING</string>
+    <string name="widget_continue_empty_title">Nothing to continue</string>
+    <string name="widget_continue_empty_subtitle">Open MangaLoader and start reading</string>
+</resources>

@@ -3,4 +3,9 @@
     <string name="app_name">MangaLoader</string>
     <string name="widget_streak_name">Стрик чтения</string>
     <string name="widget_streak_description">Показывает текущий стрик чтения и быстрый переход в MangaLoader</string>
+    <string name="widget_continue_name">Продолжить чтение</string>
+    <string name="widget_continue_description">Последний читаемый тайтл и быстрый переход к нужной главе</string>
+    <string name="widget_continue_heading">ПРОДОЛЖИТЬ ЧТЕНИЕ</string>
+    <string name="widget_continue_empty_title">Нет недавних глав</string>
+    <string name="widget_continue_empty_subtitle">Откройте MangaLoader и начните читать</string>
 </resources>

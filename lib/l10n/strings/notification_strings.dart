@@ -56,4 +56,11 @@ class NotificationStrings extends AppStrings {
   String downloadBody(String volume, String number, int progress, int max) => isRu
       ? 'Том $volume Гл $number · стр. $progress из $max'
       : 'Vol $volume Ch $number · page $progress of $max';
+
+  String widgetChapterLabel(String volume, String number) {
+    final vol = volume.trim();
+    final ch = number.trim();
+    if (vol.isEmpty) return isRu ? 'Глава $ch' : 'Chapter $ch';
+    return isRu ? 'Том $vol · Глава $ch' : 'Vol. $vol · Ch. $ch';
+  }
 }
