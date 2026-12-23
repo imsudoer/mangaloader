@@ -28,13 +28,19 @@ class MainActivity : FlutterActivity() {
     private val fileExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var suppressDeepLinkHandling = false
-    private var skipInitialIntent = false
+    private var handledFileIntentKey: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // A recreated activity still carries the archive intent; the reader route is
-        // restored by Flutter, so importing the same file again would duplicate it.
-        skipInitialIntent = savedInstanceState != null
+        // A recreated activity restores the original launch intent. Remember which
+        // archive intent was already imported so it is not imported twice, while a
+        // fresh intent delivered before the process died is still handled.
+        handledFileIntentKey = savedInstanceState?.getString(STATE_HANDLED_FILE_INTENT)
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_HANDLED_FILE_INTENT, handledFileIntentKey)
+        super.onSaveInstanceState(outState)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -108,10 +114,14 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        if (!skipInitialIntent) {
-            handleFileIntent(intent)
-            handleWidgetIntent(intent)
+        if (isArchiveFileIntent(intent)) {
+            val key = fileIntentKey(intent)
+            if (key != handledFileIntentKey) {
+                handleFileIntent(intent)
+            }
         }
+        // Widget taps are idempotent and must still be handled after recreation.
+        handleWidgetIntent(intent)
     }
 
     override fun getInitialRoute(): String? {
@@ -153,6 +163,15 @@ class MainActivity : FlutterActivity() {
         return false
     }
 
+    private fun fileIntentKey(intent: Intent): String {
+        val source = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data?.toString() ?: ""
+            Intent.ACTION_SEND -> extractStreamUri(intent)?.toString() ?: ""
+            else -> ""
+        }
+        return "${intent.action}|${intent.type ?: ""}|$source"
+    }
+
     private fun handleWidgetIntent(intent: Intent?) {
         if (intent?.action != ACTION_OPEN_CONTINUE_READING) return
         if (widgetDartReady) {
@@ -178,6 +197,7 @@ class MainActivity : FlutterActivity() {
             else -> return
         }
         if (uri == null) return
+        handledFileIntentKey = fileIntentKey(intent)
 
         fileExecutor.execute {
             val imported = try {
@@ -297,6 +317,7 @@ class MainActivity : FlutterActivity() {
         const val ACTION_OPEN_CONTINUE_READING = "bshv.mangaloader.app.action.OPEN_CONTINUE_READING"
 
         private const val TAG = "MainActivity"
+        private const val STATE_HANDLED_FILE_INTENT = "handled_file_intent"
         private const val FILES_CHANNEL = "bshv.mangaloader.app/files"
         private const val WIDGET_CHANNEL = "bshv.mangaloader.app/continue_widget"
         private const val IMPORTED_DIR_NAME = "imported_cbz"
