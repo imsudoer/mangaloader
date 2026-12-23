@@ -185,6 +185,7 @@ Future<void> loadPersistentSettings(WidgetRef ref) async {
       } catch (_) {}
     }
     restoreBool('chapter_digest', chapterDigestProvider);
+    restoreBool('library_compact', libraryCompactProvider);
 
     // 12.4 Automatic backup interval
     if (map.containsKey('auto_backup_interval_days')) {
@@ -865,6 +866,21 @@ final recapStyleProvider = StateNotifierProvider<StringSettingNotifier, String>(
 final recapLayoutProvider = StateNotifierProvider<StringSettingNotifier, String>(
   (ref) => StringSettingNotifier(defaultValue: 'poster', storageKey: 'recap_layout'),
 );
+
+/// Compact library layout: four grid columns on phones and denser list rows.
+final libraryCompactProvider =
+    StateNotifierProvider<LibraryCompactNotifier, bool>(
+  (ref) => LibraryCompactNotifier(),
+);
+
+class LibraryCompactNotifier extends PersistedSetting<bool> {
+  LibraryCompactNotifier()
+      : super(defaultValue: false, storageKey: 'library_compact', encode: _boolText);
+
+  void setCompact(bool value, {bool persist = true}) => set(value, persist: persist);
+
+  void toggle() => set(!state);
+}
 
 class StringSettingNotifier extends PersistedSetting<String> {
   StringSettingNotifier({required super.defaultValue, required super.storageKey})

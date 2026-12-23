@@ -402,6 +402,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         : _selectedTags.where(tagIndex.tags.contains).toSet();
     final updateMarks = ref.watch(libraryUpdateMarksProvider).valueOrNull ??
         const <int, MangaUpdateMark>{};
+    final compact = ref.watch(libraryCompactProvider);
     final selectedEntries =
         allEntries.where((e) => _selectedMangaIds.contains(e.mangaId.toInt())).toList();
     final downloadedIds =
@@ -747,8 +748,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                 child: RefreshIndicator(
                 onRefresh: () => ref.read(libraryProvider.notifier).loadAll(),
                 child: _isGridView
-                  ? _buildGridView(filtered, isRu, tagIndex, updateMarks)
-                  : _buildListView(filtered, isRu, tagIndex, updateMarks),
+                  ? _buildGridView(filtered, isRu, tagIndex, updateMarks, compact)
+                  : _buildListView(filtered, isRu, tagIndex, updateMarks, compact),
               ),
               );
             }).toList(),
@@ -757,7 +758,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           if (_selectionMode) return content;
           return Column(
             children: [
-              _buildFilterBar(tagIndex, activeTags, s),
+              _buildFilterBar(tagIndex, activeTags, s, compact),
               Expanded(child: content),
             ],
           );
@@ -809,50 +810,72 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     LibraryTagIndex tagIndex,
     Set<String> activeTags,
     LibraryStrings s,
+    bool compact,
   ) {
     return Container(
       height: 46,
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppTokens.border)),
       ),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: _buildFilterChip(
-              label: s.newChaptersFilter,
-              icon: Icons.fiber_new_rounded,
-              selected: _onlyWithNew,
-              onSelected: (selected) =>
-                  setState(() => _onlyWithNew = selected),
+          Expanded(
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _buildFilterChip(
+                    label: s.newChaptersFilter,
+                    icon: Icons.fiber_new_rounded,
+                    selected: _onlyWithNew,
+                    onSelected: (selected) =>
+                        setState(() => _onlyWithNew = selected),
+                  ),
+                ),
+                for (final tag in tagIndex.tags)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _buildFilterChip(
+                      label: tag,
+                      selected: activeTags.contains(tag),
+                      onSelected: (selected) {
+                        setState(() {
+                          if (selected) {
+                            _selectedTags.add(tag);
+                          } else {
+                            _selectedTags.remove(tag);
+                          }
+                        });
+                      },
+                    ),
+                  ),
+              ],
             ),
           ),
-          for (final tag in tagIndex.tags)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: _buildFilterChip(
-                label: tag,
-                selected: activeTags.contains(tag),
-                onSelected: (selected) {
-                  setState(() {
-                    if (selected) {
-                      _selectedTags.add(tag);
-                    } else {
-                      _selectedTags.remove(tag);
-                    }
-                  });
-                },
-              ),
+          IconButton(
+            icon: Icon(
+              compact
+                  ? Icons.density_small_rounded
+                  : Icons.density_medium_rounded,
+              size: 20,
             ),
+            tooltip: compact ? s.comfortableView : s.compactView,
+            visualDensity: VisualDensity.compact,
+            onPressed: () => ref.read(libraryCompactProvider.notifier).toggle(),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTagLine(List<String> tags, {double fontSize = 9.5}) {
-    final visible = tags.take(2).toList();
+  Widget _buildTagLine(
+    List<String> tags, {
+    double fontSize = 9.5,
+    int maxTags = 2,
+  }) {
+    final visible = tags.take(maxTags).toList();
     final extra = tags.length - visible.length;
     final text = [
       for (final tag in visible) '#$tag',
@@ -870,13 +893,23 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     );
   }
 
+  int _mobileGridColumns(double width, bool compact) {
+    if (width >= 600) {
+      return (width / (compact ? 132 : 160)).floor().clamp(3, 8);
+    }
+    return compact ? 4 : 3;
+  }
+
   Widget _buildGridView(
     List<LibraryEntry> items,
     bool isRu,
     LibraryTagIndex tagIndex,
     Map<int, MangaUpdateMark> updateMarks,
+    bool compact,
   ) {
     final s = LibraryStrings(isRu);
+    // Desktop keeps its adaptive column calculation and card sizing.
+    final compactGrid = compact && !isDesktopPlatform;
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = isDesktopPlatform
@@ -885,17 +918,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                 minTileWidth: 184,
                 max: 12,
               )
-            : (constraints.maxWidth / 160).floor().clamp(2, 6);
+            : _mobileGridColumns(constraints.maxWidth, compactGrid);
         final grid = GridView.builder(
-          padding: EdgeInsets.all(isDesktopPlatform ? 24 : 12),
+          padding: EdgeInsets.all(
+            isDesktopPlatform ? 24 : (compactGrid ? 8 : 12),
+          ),
           // ignore: deprecated_member_use
           cacheExtent: 600.0,
           physics: const AlwaysScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            childAspectRatio: 0.65,
-            crossAxisSpacing: isDesktopPlatform ? 14 : 10,
-            mainAxisSpacing: isDesktopPlatform ? 14 : 10,
+            childAspectRatio: compactGrid ? 0.6 : 0.65,
+            crossAxisSpacing: isDesktopPlatform ? 14 : (compactGrid ? 6 : 10),
+            mainAxisSpacing: isDesktopPlatform ? 14 : (compactGrid ? 6 : 10),
           ),
           itemCount: items.length,
           itemBuilder: (ctx, i) {
@@ -912,7 +947,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
               elevation: 0,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(compactGrid ? 12 : 16),
                 side: BorderSide(
                   color: isSelected ? AppTokens.accent : const Color(0xFF333333),
                   width: isSelected ? 1.8 : 1,
@@ -962,45 +997,49 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                       ),
                     // Title and Progress Bar
                     Positioned(
-                      bottom: 8,
-                      left: 8,
-                      right: 8,
+                      bottom: compactGrid ? 5 : 8,
+                      left: compactGrid ? 5 : 8,
+                      right: compactGrid ? 5 : 8,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             title,
-                            maxLines: 2,
+                            maxLines: compactGrid ? 1 : 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
-                              fontSize: 12.5,
-                              shadows: [
+                              fontSize: compactGrid ? 10.5 : 12.5,
+                              shadows: const [
                                 Shadow(color: Colors.black, blurRadius: 3),
                               ],
                             ),
                           ),
                           if (entry.lastReadChapter != null) ...[
-                            const SizedBox(height: 4),
+                            SizedBox(height: compactGrid ? 2 : 4),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(3),
                               child: LinearProgressIndicator(
                                 value: _calculateProgress(entry),
-                                minHeight: 3.5,
+                                minHeight: compactGrid ? 2.5 : 3.5,
                                 backgroundColor: const Color(0xFF333333),
                                 valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            SizedBox(height: compactGrid ? 2 : 3),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Expanded(
                                   child: Text(
                                     'Т.${entry.lastReadVolume ?? "1"} Гл.${entry.lastReadChapter}',
-                                    style: const TextStyle(color: AppTokens.textPrimary, fontSize: 10, fontWeight: FontWeight.bold),
+                                    style: TextStyle(
+                                      color: AppTokens.textPrimary,
+                                      fontSize: compactGrid ? 9 : 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -1008,23 +1047,35 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                                 if (_calculateProgress(entry) > 0)
                                   Text(
                                     '${(_calculateProgress(entry) * 100).toInt()}%',
-                                    style: const TextStyle(color: AppTokens.accent, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                    style: TextStyle(
+                                      color: AppTokens.accent,
+                                      fontSize: compactGrid ? 8.5 : 9.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                               ],
                             ),
                           ],
                           if (unreadLabel.isNotEmpty) ...[
-                            const SizedBox(height: 3),
+                            SizedBox(height: compactGrid ? 2 : 3),
                             Text(
                               unreadLabel,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Color(0xFFFFB74D), fontSize: 9.5, fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                color: const Color(0xFFFFB74D),
+                                fontSize: compactGrid ? 8.5 : 9.5,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ],
                           if (tags.isNotEmpty) ...[
                             const SizedBox(height: 2),
-                            _buildTagLine(tags),
+                            _buildTagLine(
+                              tags,
+                              fontSize: compactGrid ? 8.5 : 9.5,
+                              maxTags: compactGrid ? 1 : 2,
+                            ),
                           ],
                         ],
                       ),
@@ -1032,37 +1083,44 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     // Three-Dots Menu (Top-Right)
                     if (!_selectionMode)
                       Positioned(
-                        top: 4,
-                        right: 4,
+                        top: compactGrid ? 2 : 4,
+                        right: compactGrid ? 2 : 4,
                         child: _buildEntryMenuButton(entry, isRu),
                       ),
                     // Quick Play Button (Center-Bottom)
                     if (!_selectionMode)
                       Positioned(
-                        bottom: 38,
-                        right: 8,
+                        bottom: compactGrid ? 28 : 38,
+                        right: compactGrid ? 5 : 8,
                         child: IconButton.filled(
                           onPressed: () => _startReadingEntry(entry),
                           style: IconButton.styleFrom(
                             backgroundColor: AppTokens.accent,
                             foregroundColor: Colors.white,
-                            minimumSize: const Size(34, 34),
+                            minimumSize: Size.square(compactGrid ? 26 : 34),
                             padding: EdgeInsets.zero,
                           ),
-                          icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                          icon: Icon(
+                            Icons.play_arrow_rounded,
+                            size: compactGrid ? 16 : 20,
+                          ),
                         ),
                       ),
                     if (_selectionMode)
                       Positioned(
-                        top: 6,
-                        left: 6,
+                        top: compactGrid ? 4 : 6,
+                        left: compactGrid ? 4 : 6,
                         child: _selectionIndicator(isSelected),
                       ),
                     if (!_selectionMode && newCount > 0)
                       Positioned(
-                        top: 6,
-                        left: 6,
-                        child: _newChaptersBadge(newCount, s),
+                        top: compactGrid ? 4 : 6,
+                        left: compactGrid ? 4 : 6,
+                        child: _newChaptersBadge(
+                          newCount,
+                          s,
+                          compact: compactGrid,
+                        ),
                       ),
                   ],
                 ),
@@ -1102,15 +1160,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     bool isRu,
     LibraryTagIndex tagIndex,
     Map<int, MangaUpdateMark> updateMarks,
+    bool compact,
   ) {
     final s = LibraryStrings(isRu);
+    final coverWidth = compact ? 38.0 : 50.0;
+    final coverHeight = compact ? 54.0 : 70.0;
+    final detailFontSize = compact ? 10.0 : 11.0;
     final list = ListView.separated(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(compact ? 8 : 12),
       // ignore: deprecated_member_use
       cacheExtent: 600.0,
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, __) => SizedBox(height: compact ? 4 : 8),
       itemBuilder: (ctx, i) {
         final entry = items[i];
         final title = entry.rusName.isNotEmpty ? entry.rusName : entry.name;
@@ -1122,16 +1184,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         final newCount =
             updateMarks[entry.mangaId.toInt()]?.newChaptersCount.toInt() ?? 0;
         final cover = ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(compact ? 6 : 8),
           child: CachedNetworkImage(
             imageUrl: entry.coverUrl,
-            memCacheWidth: 150,
-            memCacheHeight: 210,
+            memCacheWidth: compact ? 114 : 150,
+            memCacheHeight: compact ? 162 : 210,
             httpHeaders: const {'Referer': 'https://mangalib.org/'},
-            width: 50,
-            height: 70,
+            width: coverWidth,
+            height: coverHeight,
             fit: BoxFit.cover,
-            placeholder: (_, __) => Container(width: 50, height: 70, color: AppTokens.surfaceRaised),
+            placeholder: (_, __) => Container(
+              width: coverWidth,
+              height: coverHeight,
+              color: AppTokens.surfaceRaised,
+            ),
           ),
         );
 
@@ -1144,13 +1210,17 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
             ),
           ),
           child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            dense: compact,
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: compact ? 8 : 10,
+              vertical: compact ? 0 : 4,
+            ),
             leading: _selectionMode
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _selectionIndicator(isSelected),
-                    const SizedBox(width: 8),
+                    SizedBox(width: compact ? 6 : 8),
                     cover,
                   ],
                 )
@@ -1162,12 +1232,15 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: compact ? 13 : 14,
+                    ),
                   ),
                 ),
                 if (newCount > 0) ...[
                   const SizedBox(width: 6),
-                  _newChaptersBadge(newCount, s),
+                  _newChaptersBadge(newCount, s, compact: compact),
                 ],
               ],
             ),
@@ -1175,12 +1248,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (entry.lastReadChapter != null) ...[
-                  const SizedBox(height: 4),
+                  SizedBox(height: compact ? 2 : 4),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(2),
                     child: LinearProgressIndicator(
                       value: progressVal,
-                      minHeight: 3,
+                      minHeight: compact ? 2 : 3,
                       backgroundColor: AppTokens.border,
                       valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.accent),
                     ),
@@ -1193,21 +1266,31 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                           'Посл. чтение: Том ${entry.lastReadVolume ?? "1"} Гл ${entry.lastReadChapter}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: AppTokens.textPrimary),
+                          style: TextStyle(
+                            fontSize: detailFontSize,
+                            color: AppTokens.textPrimary,
+                          ),
                         ),
                       ),
                       if (entry.totalChapters > 0) ...[
                         const SizedBox(width: 6),
                         Text(
                           '${entry.readChapters}/${entry.totalChapters}',
-                          style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+                          style: TextStyle(
+                            fontSize: detailFontSize,
+                            color: AppTokens.textSecondary,
+                          ),
                         ),
                       ],
                       if (progressPercent > 0) ...[
                         const SizedBox(width: 6),
                         Text(
                           '$progressPercent%',
-                          style: const TextStyle(fontSize: 11, color: AppTokens.accent, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: detailFontSize,
+                            color: AppTokens.accent,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ],
@@ -1219,16 +1302,26 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     unreadLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFFFFB74D), fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: detailFontSize,
+                      color: const Color(0xFFFFB74D),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
                 Text(
                   _getListTypeName(entry.listType, isRu),
-                  style: TextStyle(fontSize: 11, color: _getListTypeColor(entry.listType)),
+                  style: TextStyle(
+                    fontSize: detailFontSize,
+                    color: _getListTypeColor(entry.listType),
+                  ),
                 ),
                 if (tags.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  _buildTagLine(tags, fontSize: 10.5),
+                  _buildTagLine(
+                    tags,
+                    fontSize: compact ? 9.5 : 10.5,
+                  ),
                 ],
               ],
             ),
@@ -1242,7 +1335,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                         backgroundColor: AppTokens.accent.withValues(alpha: 0.2),
                         foregroundColor: AppTokens.textPrimary,
                       ),
-                      icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                      icon: Icon(
+                        Icons.play_arrow_rounded,
+                        size: compact ? 17 : 20,
+                      ),
                       onPressed: () => _startReadingEntry(entry),
                     ),
                     _buildEntryMenuButton(entry, isRu),
@@ -1376,20 +1472,27 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     return s.unread(Plural.chapters(unread, isRu ? 'ru' : 'en'));
   }
 
-  Widget _newChaptersBadge(int count, LibraryStrings s) {
+  Widget _newChaptersBadge(
+    int count,
+    LibraryStrings s, {
+    bool compact = false,
+  }) {
     return Semantics(
       label: s.newChaptersLabel('$count'),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 4 : 6,
+          vertical: compact ? 1 : 2,
+        ),
         decoration: BoxDecoration(
           color: AppTokens.accent,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(compact ? 6 : 8),
         ),
         child: Text(
           s.newChaptersShort('$count'),
-          style: const TextStyle(
+          style: TextStyle(
             color: Colors.white,
-            fontSize: 9.5,
+            fontSize: compact ? 8.5 : 9.5,
             fontWeight: FontWeight.bold,
           ),
         ),

@@ -77,6 +77,10 @@ class LibraryStrings extends AppStrings {
       isRu ? 'Новых глав: $count' : 'New chapters: $count';
   String get checkUpdates =>
       isRu ? 'Проверить обновления' : 'Check for updates';
+  String get compactView =>
+      isRu ? 'Компактный вид' : 'Compact view';
+  String get comfortableView =>
+      isRu ? 'Обычный вид' : 'Comfortable view';
   String get updatesCheckInProgress =>
       isRu ? 'Проверка обновлений уже идёт' : 'Update check is already running';
   String get noNewChapters => isRu ? 'Новых глав нет' : 'No new chapters';
