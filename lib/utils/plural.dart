@@ -53,11 +53,15 @@ class Plural {
     return en(count, one: '$count minute', many: '$count minutes');
   }
 
-  static String chapters(int count, String languageCode) {
+  static String chapters(int count, String languageCode) =>
+      '$count ${chaptersUnit(count, languageCode)}';
+
+  /// Chapter noun on its own, for tiles that draw the number separately.
+  static String chaptersUnit(int count, String languageCode) {
     if (isRu(languageCode)) {
-      return ru(count, one: '$count глава', few: '$count главы', many: '$count глав');
+      return ru(count, one: 'глава', few: 'главы', many: 'глав');
     }
-    return en(count, one: '$count chapter', many: '$count chapters');
+    return en(count, one: 'chapter', many: 'chapters');
   }
 
   static String pages(int count, String languageCode) {
