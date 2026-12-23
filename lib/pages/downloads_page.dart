@@ -1,11 +1,17 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cached_network_image/cached_network_image.dart' hide DownloadProgress;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:mangaloader/l10n/strings/downloads_strings.dart';
 import 'package:mangaloader/providers/download_provider.dart';
 import 'package:mangaloader/providers/settings_provider.dart';
+import 'package:mangaloader/src/rust/api/cbz_export.dart' as rust_cbz;
 import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/services/content_filter.dart';
@@ -19,6 +25,8 @@ import 'package:mangaloader/l10n/strings/desktop_strings.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
 import 'package:mangaloader/utils/fuzzy_search.dart';
+
+typedef _ChapterEntry = ({DownloadedMangaGroup group, DownloadedChapterInfo chapter});
 
 class DownloadsPage extends ConsumerStatefulWidget {
   const DownloadsPage({super.key});
@@ -110,6 +118,174 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
     }
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _groupTitle(DownloadedMangaGroup group) =>
+      group.rusName.isNotEmpty ? group.rusName : group.name;
+
+  /// Groups come from a LEFT JOIN, so a chapter downloaded before the manga row
+  /// was cached has no slug; the folder name under `manga/` is the same slug.
+  String _chapterSlug(DownloadedMangaGroup group, DownloadedChapterInfo chapter) {
+    if (group.slugUrl.isNotEmpty) return group.slugUrl;
+    final parts = chapter.downloadPath.replaceAll('\\', '/').split('/');
+    return parts.length >= 2 ? parts[parts.length - 2] : '';
+  }
+
+  String _safeFileName(String raw) {
+    final cleaned = raw.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+    return cleaned.isEmpty ? 'chapter' : cleaned;
+  }
+
+  List<_ChapterEntry> _selectedChapterEntries() {
+    final entries = <_ChapterEntry>[];
+    for (final group in _mangaGroups) {
+      for (final chapter in group.chapters) {
+        if (_selectedChapterKeys.contains(_chapterKey(chapter))) {
+          entries.add((group: group, chapter: chapter));
+        }
+      }
+    }
+    return entries;
+  }
+
+  List<_ChapterEntry> _groupEntries(DownloadedMangaGroup group) =>
+      [for (final chapter in group.chapters) (group: group, chapter: chapter)];
+
+  Future<T?> _withProgressDialog<T>(
+    String message,
+    Future<T> Function() action,
+  ) async {
+    if (!mounted) return null;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    unawaited(showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: false,
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          backgroundColor: AppTokens.surfaceRaised,
+          content: Row(
+            children: [
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(color: AppTokens.textPrimary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ));
+    try {
+      return await action();
+    } finally {
+      if (navigator.mounted) navigator.pop();
+    }
+  }
+
+  Future<List<String>> _exportChaptersToDir(
+    List<_ChapterEntry> entries,
+    String targetDir,
+  ) async {
+    final appDir = await getApplicationDocumentsDirectory();
+    final dir = Directory(targetDir);
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    final exported = <String>[];
+    for (final entry in entries) {
+      final chapter = entry.chapter;
+      final slug = _chapterSlug(entry.group, chapter);
+      if (slug.isEmpty) continue;
+      final name =
+          '${_safeFileName(_groupTitle(entry.group))} - v${chapter.volume} c${chapter.number}.cbz';
+      final outputPath = '$targetDir${Platform.pathSeparator}$name';
+      try {
+        await rust_cbz.exportChapterAsCbz(
+          mangaSlug: slug,
+          volume: chapter.volume,
+          number: chapter.number,
+          appDir: appDir.path,
+          outputPath: outputPath,
+        );
+        exported.add(outputPath);
+      } catch (error) {
+        debugPrint('Unable to export chapter ${chapter.volume}/${chapter.number}: $error');
+      }
+    }
+    return exported;
+  }
+
+  Future<void> _shareChaptersAsCbz(List<_ChapterEntry> entries, bool isRu) async {
+    if (entries.isEmpty) return;
+    final s = DownloadsStrings(isRu);
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final exportDir = Directory('${tempDir.path}/cbz_share');
+      if (await exportDir.exists()) {
+        await exportDir.delete(recursive: true);
+      }
+      await exportDir.create(recursive: true);
+      final exported = await _withProgressDialog(
+        s.exportingCbz,
+        () => _exportChaptersToDir(entries, exportDir.path),
+      );
+      if (exported == null || exported.isEmpty) {
+        _showSnack(s.cbzExportFailed);
+        return;
+      }
+      await SharePlus.instance.share(ShareParams(
+        files: [for (final path in exported) XFile(path)],
+        text: entries.length == 1 ? _groupTitle(entries.first.group) : null,
+      ));
+      final failed = entries.length - exported.length;
+      if (failed > 0) {
+        _showSnack(s.cbzPartialFailed(failed));
+      }
+    } catch (error) {
+      debugPrint('Unable to share CBZ: $error');
+      _showSnack(s.cbzExportFailed);
+    }
+  }
+
+  Future<void> _saveChaptersAsCbz(List<_ChapterEntry> entries, bool isRu) async {
+    if (entries.isEmpty) return;
+    final s = DownloadsStrings(isRu);
+    try {
+      final targetDir = await FilePicker.platform.getDirectoryPath(
+        dialogTitle: s.saveCbz,
+      );
+      if (targetDir == null) return;
+      final exported = await _withProgressDialog(
+        s.exportingCbz,
+        () => _exportChaptersToDir(entries, targetDir),
+      );
+      if (exported == null || exported.isEmpty) {
+        _showSnack(s.cbzExportFailed);
+        return;
+      }
+      final failed = entries.length - exported.length;
+      final message = failed > 0
+          ? '${s.cbzSavedCount('${exported.length}')} · ${s.cbzPartialFailed(failed)}'
+          : s.cbzSavedCount('${exported.length}');
+      _showSnack(message);
+    } catch (error) {
+      debugPrint('Unable to save CBZ: $error');
+      _showSnack(s.cbzExportFailed);
+    }
   }
 
   /// Titles go through the fuzzy matcher (typos, Latin transliteration), while
@@ -790,6 +966,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                         : () => _toggleSelectAllVisible(filteredGroups),
                   ),
                   IconButton(
+                    icon: const Icon(Icons.ios_share_rounded),
+                    tooltip: s.shareCbz,
+                    onPressed: _selectedChapterKeys.isEmpty
+                        ? null
+                        : () => _shareChaptersAsCbz(_selectedChapterEntries(), isRu),
+                  ),
+                  IconButton(
                     icon: const Icon(
                       Icons.delete_outline_rounded,
                       color: Colors.redAccent,
@@ -1109,21 +1292,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                           ],
                         ),
                       ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
-                            tooltip: s.deleteAllChapters,
-                            onPressed: () => _deleteManga(group, isRu),
-                          ),
-                          if (group.slugUrl.isNotEmpty)
-                            IconButton(
-                              icon: const Icon(Icons.info_outline_rounded, size: 20),
-                              tooltip: s.openDetails,
-                              onPressed: () => context.push('/manga/${group.slugUrl}'),
-                            ),
-                        ],
+                      trailing: IconButton(
+                        icon: const Icon(Icons.more_vert_rounded, size: 20),
+                        tooltip: s.actions,
+                        onPressed: () => _showMobileGroupSheet(group, isRu),
                       ),
                       children: [
                         const Divider(height: 1),
@@ -1208,9 +1380,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                                       ),
                                       const SizedBox(width: 4),
                                       IconButton(
-                                        icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
-                                        tooltip: s.deleteChapter,
-                                        onPressed: () => _deleteChapter(group, ch, isRu),
+                                        icon: const Icon(Icons.more_vert_rounded, size: 18),
+                                        tooltip: s.actions,
+                                        onPressed: () =>
+                                            _showMobileChapterSheet(group, ch, isRu),
                                       ),
                                     ],
                                   ),
@@ -1634,6 +1807,18 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             icon: Icons.play_arrow_rounded,
             label: d.openReader,
           ),
+        if (chapters.isNotEmpty)
+          desktopMenuItem(
+            value: 'share',
+            icon: Icons.ios_share_rounded,
+            label: s.shareCbz,
+          ),
+        if (chapters.isNotEmpty)
+          desktopMenuItem(
+            value: 'save',
+            icon: Icons.save_alt_rounded,
+            label: s.saveCbz,
+          ),
         const PopupMenuDivider(),
         desktopMenuItem(
           value: 'delete',
@@ -1648,6 +1833,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       await context.push('/manga/${group.slugUrl}');
     } else if (action == 'read' && chapters.isNotEmpty) {
       _openLocalChapter(chapters.first);
+    } else if (action == 'share' && chapters.isNotEmpty) {
+      await _shareChaptersAsCbz(_groupEntries(group), isRu);
+    } else if (action == 'save' && chapters.isNotEmpty) {
+      await _saveChaptersAsCbz(_groupEntries(group), isRu);
     } else if (action == 'delete') {
       await _deleteManga(group, isRu);
     }
@@ -1676,6 +1865,16 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           label: s.selectChapters,
         ),
         desktopMenuItem(
+          value: 'share',
+          icon: Icons.ios_share_rounded,
+          label: s.shareCbz,
+        ),
+        desktopMenuItem(
+          value: 'save',
+          icon: Icons.save_alt_rounded,
+          label: s.saveCbz,
+        ),
+        desktopMenuItem(
           value: 'delete',
           icon: Icons.delete_outline_rounded,
           label: s.deleteChapter,
@@ -1684,10 +1883,140 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       ],
     );
     if (!mounted || action == null) return;
+    final entries = [(group: group, chapter: chapter)];
     if (action == 'read') {
       _openLocalChapter(chapter);
     } else if (action == 'select') {
       _enterSelectionMode(chapter);
+    } else if (action == 'share') {
+      await _shareChaptersAsCbz(entries, isRu);
+    } else if (action == 'save') {
+      await _saveChaptersAsCbz(entries, isRu);
+    } else if (action == 'delete') {
+      await _deleteChapter(group, chapter, isRu);
+    }
+  }
+
+  Future<String?> _showMobileSheet({
+    required String title,
+    required List<Widget> Function(BuildContext sheetContext) children,
+  }) {
+    return showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppTokens.surfaceRaised,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                ),
+              ),
+              ...children(ctx),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showMobileGroupSheet(
+    DownloadedMangaGroup group,
+    bool isRu,
+  ) async {
+    final s = DownloadsStrings(isRu);
+    final chapters = _sortedGroupChapters(group);
+    final action = await _showMobileSheet(
+      title: _groupTitle(group),
+      children: (ctx) => [
+        if (chapters.isNotEmpty)
+          ListTile(
+            leading: const Icon(Icons.ios_share_rounded),
+            title: Text(s.shareCbz),
+            onTap: () => Navigator.pop(ctx, 'share'),
+          ),
+        if (chapters.isNotEmpty)
+          ListTile(
+            leading: const Icon(Icons.save_alt_rounded),
+            title: Text(s.saveCbz),
+            onTap: () => Navigator.pop(ctx, 'save'),
+          ),
+        if (group.slugUrl.isNotEmpty)
+          ListTile(
+            leading: const Icon(Icons.info_outline_rounded),
+            title: Text(s.openDetails),
+            onTap: () => Navigator.pop(ctx, 'details'),
+          ),
+        ListTile(
+          leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+          title: Text(
+            s.deleteAllChapters,
+            style: const TextStyle(color: Colors.redAccent),
+          ),
+          onTap: () => Navigator.pop(ctx, 'delete'),
+        ),
+      ],
+    );
+    if (!mounted || action == null) return;
+    if (action == 'share') {
+      await _shareChaptersAsCbz(_groupEntries(group), isRu);
+    } else if (action == 'save') {
+      await _saveChaptersAsCbz(_groupEntries(group), isRu);
+    } else if (action == 'details') {
+      await context.push('/manga/${group.slugUrl}');
+    } else if (action == 'delete') {
+      await _deleteManga(group, isRu);
+    }
+  }
+
+  Future<void> _showMobileChapterSheet(
+    DownloadedMangaGroup group,
+    DownloadedChapterInfo chapter,
+    bool isRu,
+  ) async {
+    final s = DownloadsStrings(isRu);
+    final entries = [(group: group, chapter: chapter)];
+    final action = await _showMobileSheet(
+      title: s.chapterLabel(chapter.volume, chapter.number),
+      children: (ctx) => [
+        ListTile(
+          leading: const Icon(Icons.ios_share_rounded),
+          title: Text(s.shareCbz),
+          onTap: () => Navigator.pop(ctx, 'share'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.save_alt_rounded),
+          title: Text(s.saveCbz),
+          onTap: () => Navigator.pop(ctx, 'save'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+          title: Text(
+            s.deleteChapter,
+            style: const TextStyle(color: Colors.redAccent),
+          ),
+          onTap: () => Navigator.pop(ctx, 'delete'),
+        ),
+      ],
+    );
+    if (!mounted || action == null) return;
+    if (action == 'share') {
+      await _shareChaptersAsCbz(entries, isRu);
+    } else if (action == 'save') {
+      await _saveChaptersAsCbz(entries, isRu);
     } else if (action == 'delete') {
       await _deleteChapter(group, chapter, isRu);
     }

@@ -133,4 +133,15 @@ class DownloadsStrings extends AppStrings {
       : 'Delete $count selected chapters from storage?';
   String deletedSelectedCount(int count) =>
       isRu ? 'Удалено глав: $count' : 'Deleted chapters: $count';
+
+  String get actions => isRu ? 'Действия' : 'Actions';
+  String get shareCbz => isRu ? 'Поделиться как CBZ' : 'Share as CBZ';
+  String get saveCbz => isRu ? 'Сохранить CBZ' : 'Save CBZ';
+  String get exportingCbz => isRu ? 'Подготовка CBZ...' : 'Preparing CBZ...';
+  String get cbzExportFailed =>
+      isRu ? 'Не удалось экспортировать CBZ' : 'Failed to export CBZ';
+  String cbzSavedCount(String count) =>
+      isRu ? 'Сохранено файлов CBZ: $count' : 'Saved CBZ files: $count';
+  String cbzPartialFailed(int failed) =>
+      isRu ? 'не удалось: $failed' : 'failed: $failed';
 }
