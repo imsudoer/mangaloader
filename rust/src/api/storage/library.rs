@@ -1,6 +1,6 @@
 //! Library lists (built-in and custom) plus per-manga custom tags.
 
-use crate::api::models::{CustomUserList, LibraryEntry, ListType};
+use crate::api::models::{CustomUserList, LibraryEntry, ListType, MangaUpdateMark};
 use crate::api::storage::with_conn;
 use anyhow::Result;
 use rusqlite::{params, OptionalExtension};
@@ -21,6 +21,7 @@ pub(crate) fn remove_from_list(manga_id: i64, list_type: &str) -> Result<()> {
     with_conn(|conn| {
         if list_type == "all" || list_type.is_empty() {
             conn.execute("DELETE FROM user_lists WHERE manga_id = ?1", params![manga_id])?;
+            conn.execute("DELETE FROM manga_update_marks WHERE manga_id = ?1", params![manga_id])?;
         } else {
             conn.execute(
                 "DELETE FROM user_lists WHERE manga_id = ?1 AND list_type = ?2",
@@ -306,5 +307,60 @@ pub(crate) fn get_manga_ids_by_tag(tag_name: &str) -> Result<Vec<i64>> {
             list.push(id?);
         }
         Ok(list)
+    })
+}
+
+pub(crate) fn record_manga_update(
+    manga_id: i64,
+    new_chapters_count: i64,
+    latest_chapter: &str,
+) -> Result<()> {
+    if new_chapters_count <= 0 {
+        return Ok(());
+    }
+    with_conn(|conn| {
+        conn.execute(
+            "INSERT INTO manga_update_marks (manga_id, new_chapters_count, latest_chapter, updated_at)
+             VALUES (?1, ?2, ?3, datetime('now'))
+             ON CONFLICT(manga_id) DO UPDATE SET
+                new_chapters_count = manga_update_marks.new_chapters_count + excluded.new_chapters_count,
+                latest_chapter = excluded.latest_chapter,
+                updated_at = datetime('now')",
+            params![manga_id, new_chapters_count, latest_chapter.trim()],
+        )?;
+        Ok(())
+    })
+}
+
+pub(crate) fn get_manga_update_marks() -> Result<Vec<MangaUpdateMark>> {
+    with_conn(|conn| {
+        let mut stmt = conn.prepare(
+            "SELECT manga_id, new_chapters_count, latest_chapter
+             FROM manga_update_marks
+             WHERE new_chapters_count > 0
+             ORDER BY updated_at DESC",
+        )?;
+        let iter = stmt.query_map([], |row| {
+            Ok(MangaUpdateMark {
+                manga_id: row.get("manga_id")?,
+                new_chapters_count: row.get("new_chapters_count")?,
+                latest_chapter: row.get("latest_chapter")?,
+            })
+        })?;
+        let mut list = Vec::new();
+        for mark in iter {
+            list.push(mark?);
+        }
+        Ok(list)
+    })
+}
+
+pub(crate) fn clear_manga_update_mark(manga_id: i64) -> Result<()> {
+    with_conn(|conn| {
+        conn.execute(
+            "DELETE FROM manga_update_marks WHERE manga_id = ?1",
+            params![manga_id],
+        )?;
+        Ok(())
     })
 }

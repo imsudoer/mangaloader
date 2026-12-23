@@ -15,8 +15,8 @@ mod stats;
 use crate::api::models::{
     AppSettingItem, AchievementSnapshot, Chapter, ChapterHistory, ContinueReadingItem,
     CustomUserList, DownloadedChapterInfo, DownloadedMangaGroup, LibraryEntry, MalImportResult,
-    MangaDetails, MangaRecapData, MangaSearchResult, ReadingHistoryItem, ReadingPosition,
-    ReadingSessionInfo, ReadingStatistics, ReadingStreakInfo, RecommendedManga,
+    MangaDetails, MangaRecapData, MangaSearchResult, MangaUpdateMark, ReadingHistoryItem,
+    ReadingPosition, ReadingSessionInfo, ReadingStatistics, ReadingStreakInfo, RecommendedManga,
 };
 use anyhow::{Context, Result};
 use once_cell::sync::Lazy;
@@ -208,6 +208,14 @@ pub async fn init_database(app_dir: String) -> Result<()> {
             FOREIGN KEY(manga_id) REFERENCES manga(id)
         );
 
+        CREATE TABLE IF NOT EXISTS manga_update_marks (
+            manga_id INTEGER PRIMARY KEY,
+            new_chapters_count INTEGER NOT NULL DEFAULT 0,
+            latest_chapter TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY(manga_id) REFERENCES manga(id) ON DELETE CASCADE
+        );
+
         CREATE TABLE IF NOT EXISTS reading_sessions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             manga_id INTEGER NOT NULL,
@@ -361,6 +369,22 @@ pub async fn get_all_custom_tags() -> Result<Vec<String>> {
 
 pub async fn get_manga_ids_by_tag(tag_name: String) -> Result<Vec<i64>> {
     library::get_manga_ids_by_tag(&tag_name)
+}
+
+pub async fn record_manga_update(
+    manga_id: i64,
+    new_chapters_count: i64,
+    latest_chapter: String,
+) -> Result<()> {
+    library::record_manga_update(manga_id, new_chapters_count, &latest_chapter)
+}
+
+pub async fn get_manga_update_marks() -> Result<Vec<MangaUpdateMark>> {
+    library::get_manga_update_marks()
+}
+
+pub async fn clear_manga_update_mark(manga_id: i64) -> Result<()> {
+    library::clear_manga_update_mark(manga_id)
 }
 
 // Downloads

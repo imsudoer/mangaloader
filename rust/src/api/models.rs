@@ -259,6 +259,13 @@ pub struct LibraryEntry {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MangaUpdateMark {
+    pub manga_id: i64,
+    pub new_chapters_count: i64,
+    pub latest_chapter: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ReadingPosition {
     pub manga_id: i64,
     pub chapter_volume: String,

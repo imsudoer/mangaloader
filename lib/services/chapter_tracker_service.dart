@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workmanager/workmanager.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:mangaloader/providers/library_provider.dart';
 import 'package:mangaloader/providers/settings_provider.dart';
 import 'package:mangaloader/services/backup_service.dart';
 import 'package:mangaloader/services/content_filter.dart';
@@ -69,6 +70,8 @@ class LibraryUpdateInfo {
 class ChapterTrackerService {
   static bool _isChecking = false;
   static Timer? _periodicTimer;
+
+  static bool get isChecking => _isChecking;
 
   /// Initialize background periodic worker for Android and periodic timer for active app
   static Future<void> initBackgroundWork() async {
@@ -161,6 +164,11 @@ class ChapterTrackerService {
             final title = entry.rusName.isNotEmpty ? entry.rusName : entry.name;
 
             // Update database baseline so subsequent checks won't repeat this notification
+            await rust_storage.recordMangaUpdate(
+              mangaId: entry.mangaId.toInt(),
+              newChaptersCount: diff,
+              latestChapter: latest.number,
+            );
             await rust_storage.updateMangaChaptersCount(
               mangaId: entry.mangaId.toInt(),
               chaptersCount: remoteChapters.length,
@@ -202,6 +210,11 @@ class ChapterTrackerService {
       _isChecking = false;
     }
 
+    if (updates.isNotEmpty) {
+      ref.invalidate(libraryUpdateMarksProvider);
+      await ref.read(libraryProvider.notifier).loadAll();
+    }
+
     return updates;
   }
 
@@ -240,6 +253,11 @@ class ChapterTrackerService {
                 : 'Vol. ${latest.volume} Ch. ${latest.number}';
             final title = entry.rusName.isNotEmpty ? entry.rusName : entry.name;
 
+            await rust_storage.recordMangaUpdate(
+              mangaId: entry.mangaId.toInt(),
+              newChaptersCount: remoteChapters.length - currentKnownCount,
+              latestChapter: latest.number,
+            );
             await rust_storage.updateMangaChaptersCount(
               mangaId: entry.mangaId.toInt(),
               chaptersCount: remoteChapters.length,

@@ -3,8 +3,16 @@ import 'package:mangaloader/src/rust/api/mangalib_client.dart' as rust_api;
 import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
 import 'package:mangaloader/src/rust/api/models.dart';
 
+import 'package:mangaloader/providers/library_provider.dart';
 import 'package:mangaloader/services/content_filter.dart';
 import 'package:mangaloader/utils/title_match.dart';
+
+Future<void> _clearUpdateMark(Ref ref, int mangaId) async {
+  try {
+    await rust_storage.clearMangaUpdateMark(mangaId: mangaId);
+    ref.invalidate(libraryUpdateMarksProvider);
+  } catch (_) {}
+}
 
 final mangaDetailsProvider = FutureProvider.family<MangaDetails, String>((ref, slugUrl) async {
   if (ContentFilter.isBlockedText(slugUrl)) {
@@ -17,6 +25,7 @@ final mangaDetailsProvider = FutureProvider.family<MangaDetails, String>((ref, s
     }
     // Cache to SQLite for offline access
     await rust_storage.saveManga(manga: details);
+    await _clearUpdateMark(ref, details.id);
     return details;
   } catch (e) {
     if (ContentFilter.isBlockedText(slugUrl)) {
@@ -25,6 +34,7 @@ final mangaDetailsProvider = FutureProvider.family<MangaDetails, String>((ref, s
     // Fallback to SQLite cached manga when offline
     final cached = await rust_storage.getCachedManga(slugUrl: slugUrl);
     if (cached != null && !ContentFilter.isBlockedDetails(cached)) {
+      await _clearUpdateMark(ref, cached.id);
       return cached;
     }
     rethrow;

@@ -8,6 +8,7 @@ import 'package:mangaloader/providers/continue_reading_provider.dart';
 import 'package:mangaloader/providers/streak_provider.dart';
 import 'package:mangaloader/providers/custom_lists_provider.dart';
 import 'package:mangaloader/providers/settings_provider.dart';
+import 'package:mangaloader/services/chapter_tracker_service.dart';
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
 import 'package:mangaloader/src/rust/api/mangalib_client.dart' as rust_api;
@@ -42,6 +43,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
   bool _isGridView = true;
   LibrarySortMode _sortMode = LibrarySortMode.recent;
   final Set<String> _selectedTags = {};
+  bool _onlyWithNew = false;
+  bool _isCheckingUpdates = false;
   bool _isSyncingWithMangaLib = false;
 
   bool _selectionMode = false;
@@ -104,6 +107,40 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     }
   }
 
+  Future<void> _checkUpdates(bool isRu) async {
+    if (_isCheckingUpdates) return;
+    final s = LibraryStrings(isRu);
+    if (ChapterTrackerService.isChecking) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.updatesCheckInProgress)),
+      );
+      return;
+    }
+
+    setState(() => _isCheckingUpdates = true);
+    try {
+      final updates = await ChapterTrackerService.checkLibraryUpdates(ref);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            updates.isEmpty
+                ? s.noNewChapters
+                : s.updatesFound('${updates.length}'),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(s.checkUpdatesFailed('$e'))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCheckingUpdates = false);
+    }
+  }
+
   static const List<({ListType? type, IconData icon, Color? color})> _categoryTabs = [
     (type: null, icon: Icons.grid_view_rounded, color: null),
     (type: ListType.reading, icon: Icons.auto_stories_rounded, color: Color(0xFF64B5F6)),
@@ -133,6 +170,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     String query,
     LibraryTagIndex tagIndex,
     Set<String> activeTags,
+    Map<int, MangaUpdateMark> updateMarks,
+    bool onlyWithNew,
   ) {
     // Copy first: the provider state list must never be reordered in place.
     var list = List<LibraryEntry>.of(all);
@@ -142,6 +181,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     if (activeTags.isNotEmpty) {
       list = list
           .where((e) => tagIndex.matchesAny(e.mangaId.toInt(), activeTags))
+          .toList();
+    }
+    if (onlyWithNew) {
+      list = list
+          .where(
+            (e) =>
+                (updateMarks[e.mangaId.toInt()]?.newChaptersCount.toInt() ??
+                    0) >
+                0,
+          )
           .toList();
     }
     if (query.trim().isNotEmpty) {
@@ -351,6 +400,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     final activeTags = tagIndex.tags.isEmpty
         ? const <String>{}
         : _selectedTags.where(tagIndex.tags.contains).toSet();
+    final updateMarks = ref.watch(libraryUpdateMarksProvider).valueOrNull ??
+        const <int, MangaUpdateMark>{};
     final selectedEntries =
         allEntries.where((e) => _selectedMangaIds.contains(e.mangaId.toInt())).toList();
     final downloadedIds =
@@ -391,6 +442,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         actions: _selectionMode
           ? _buildSelectionActions(isRu, selectedEntries, hasSelectedDownloads)
           : [
+          IconButton(
+            icon: _isCheckingUpdates
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : const Icon(Icons.refresh_rounded),
+            tooltip: s.checkUpdates,
+            onPressed: _isCheckingUpdates ? null : () => _checkUpdates(isRu),
+          ),
           IconButton(
             icon: _isSyncingWithMangaLib
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
@@ -665,6 +723,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                 _searchController.text,
                 tagIndex,
                 activeTags,
+                updateMarks,
+                _onlyWithNew,
               );
 
               if (filtered.isEmpty) {
@@ -674,7 +734,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     child: Text(
                       activeTags.isNotEmpty
                           ? s.emptyTagFilter
-                          : s.emptyCategory,
+                          : (_onlyWithNew
+                              ? s.emptyNewChapters
+                              : s.emptyCategory),
                       style: const TextStyle(color: AppTokens.textSecondary),
                     ),
                   ),
@@ -685,17 +747,17 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                 child: RefreshIndicator(
                 onRefresh: () => ref.read(libraryProvider.notifier).loadAll(),
                 child: _isGridView
-                  ? _buildGridView(filtered, isRu, tagIndex)
-                  : _buildListView(filtered, isRu, tagIndex),
+                  ? _buildGridView(filtered, isRu, tagIndex, updateMarks)
+                  : _buildListView(filtered, isRu, tagIndex, updateMarks),
               ),
               );
             }).toList(),
           );
 
-          if (tagIndex.tags.isEmpty || _selectionMode) return content;
+          if (_selectionMode) return content;
           return Column(
             children: [
-              _buildTagFilterBar(tagIndex, activeTags),
+              _buildFilterBar(tagIndex, activeTags, s),
               Expanded(child: content),
             ],
           );
@@ -708,7 +770,46 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     );
   }
 
-  Widget _buildTagFilterBar(LibraryTagIndex tagIndex, Set<String> activeTags) {
+  Widget _buildFilterChip({
+    required String label,
+    required bool selected,
+    required ValueChanged<bool> onSelected,
+    IconData? icon,
+  }) {
+    return FilterChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          color: selected ? Colors.white : AppTokens.textPrimary,
+          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+      selected: selected,
+      showCheckmark: false,
+      avatar: icon == null
+          ? null
+          : Icon(
+              icon,
+              size: 15,
+              color: selected ? Colors.white : AppTokens.textSecondary,
+            ),
+      selectedColor: AppTokens.accent.withValues(alpha: 0.8),
+      backgroundColor: AppTokens.surfaceRaised,
+      side: BorderSide(
+        color: selected ? AppTokens.accent : AppTokens.borderStrong,
+      ),
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      onSelected: onSelected,
+    );
+  }
+
+  Widget _buildFilterBar(
+    LibraryTagIndex tagIndex,
+    Set<String> activeTags,
+    LibraryStrings s,
+  ) {
     return Container(
       height: 46,
       decoration: const BoxDecoration(
@@ -718,33 +819,22 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: _buildFilterChip(
+              label: s.newChaptersFilter,
+              icon: Icons.fiber_new_rounded,
+              selected: _onlyWithNew,
+              onSelected: (selected) =>
+                  setState(() => _onlyWithNew = selected),
+            ),
+          ),
           for (final tag in tagIndex.tags)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: FilterChip(
-                label: Text(
-                  tag,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: activeTags.contains(tag)
-                        ? Colors.white
-                        : AppTokens.textPrimary,
-                    fontWeight: activeTags.contains(tag)
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                ),
+              child: _buildFilterChip(
+                label: tag,
                 selected: activeTags.contains(tag),
-                showCheckmark: false,
-                selectedColor: AppTokens.accent.withValues(alpha: 0.8),
-                backgroundColor: AppTokens.surfaceRaised,
-                side: BorderSide(
-                  color: activeTags.contains(tag)
-                      ? AppTokens.accent
-                      : AppTokens.borderStrong,
-                ),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 onSelected: (selected) {
                   setState(() {
                     if (selected) {
@@ -784,7 +874,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     List<LibraryEntry> items,
     bool isRu,
     LibraryTagIndex tagIndex,
+    Map<int, MangaUpdateMark> updateMarks,
   ) {
+    final s = LibraryStrings(isRu);
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = isDesktopPlatform
@@ -812,6 +904,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
             final isSelected = _selectedMangaIds.contains(entry.mangaId.toInt());
             final unreadLabel = _unreadLabel(entry, isRu);
             final tags = tagIndex.tagsFor(entry.mangaId.toInt());
+            final newCount =
+                updateMarks[entry.mangaId.toInt()]?.newChaptersCount.toInt() ??
+                    0;
 
             final card = Card(
               elevation: 0,
@@ -963,6 +1058,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                         left: 6,
                         child: _selectionIndicator(isSelected),
                       ),
+                    if (!_selectionMode && newCount > 0)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: _newChaptersBadge(newCount, s),
+                      ),
                   ],
                 ),
               ),
@@ -1000,7 +1101,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     List<LibraryEntry> items,
     bool isRu,
     LibraryTagIndex tagIndex,
+    Map<int, MangaUpdateMark> updateMarks,
   ) {
+    final s = LibraryStrings(isRu);
     final list = ListView.separated(
       padding: const EdgeInsets.all(12),
       // ignore: deprecated_member_use
@@ -1016,6 +1119,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         final isSelected = _selectedMangaIds.contains(entry.mangaId.toInt());
         final unreadLabel = _unreadLabel(entry, isRu);
         final tags = tagIndex.tagsFor(entry.mangaId.toInt());
+        final newCount =
+            updateMarks[entry.mangaId.toInt()]?.newChaptersCount.toInt() ?? 0;
         final cover = ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: CachedNetworkImage(
@@ -1050,11 +1155,21 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                   ],
                 )
               : cover,
-            title: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            title: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                ),
+                if (newCount > 0) ...[
+                  const SizedBox(width: 6),
+                  _newChaptersBadge(newCount, s),
+                ],
+              ],
             ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1181,6 +1296,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
   }
 
   Future<void> _startReadingEntry(LibraryEntry entry) async {
+    try {
+      await rust_storage.clearMangaUpdateMark(mangaId: entry.mangaId);
+      ref.invalidate(libraryUpdateMarksProvider);
+    } catch (_) {}
+    if (!mounted) return;
     if (entry.lastReadChapter != null && entry.lastReadVolume != null) {
       await context.push('/read/${entry.slugUrl}/${entry.lastReadVolume}/${entry.lastReadChapter}');
     } else {
@@ -1254,6 +1374,27 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     if (unread <= 0) return '';
     final s = LibraryStrings(isRu);
     return s.unread(Plural.chapters(unread, isRu ? 'ru' : 'en'));
+  }
+
+  Widget _newChaptersBadge(int count, LibraryStrings s) {
+    return Semantics(
+      label: s.newChaptersLabel('$count'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: AppTokens.accent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          s.newChaptersShort('$count'),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 9.5,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _selectionIndicator(bool selected) {

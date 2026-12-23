@@ -67,6 +67,24 @@ class LibraryStrings extends AppStrings {
   String get emptyTagFilter => isRu
       ? 'Нет тайтлов с выбранными тегами'
       : 'No titles with selected tags';
+  String get emptyNewChapters => isRu
+      ? 'Нет тайтлов с новыми главами'
+      : 'No titles with new chapters';
+  String get newChaptersFilter => isRu ? 'Есть новые' : 'Has new';
+  String newChaptersShort(String count) =>
+      isRu ? '+$count гл.' : '+$count ch.';
+  String newChaptersLabel(String count) =>
+      isRu ? 'Новых глав: $count' : 'New chapters: $count';
+  String get checkUpdates =>
+      isRu ? 'Проверить обновления' : 'Check for updates';
+  String get updatesCheckInProgress =>
+      isRu ? 'Проверка обновлений уже идёт' : 'Update check is already running';
+  String get noNewChapters => isRu ? 'Новых глав нет' : 'No new chapters';
+  String updatesFound(String count) =>
+      isRu ? 'Найдено обновлений: $count' : 'Updates found: $count';
+  String checkUpdatesFailed(String error) => isRu
+      ? 'Не удалось проверить обновления: $error'
+      : 'Could not check for updates: $error';
   String unread(String chapters) =>
       isRu ? '$chapters не прочитано' : '$chapters unread';
 

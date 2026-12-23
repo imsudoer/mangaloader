@@ -190,6 +190,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MangaSimilarItem> dco_decode_list_manga_similar_item(dynamic raw);
 
   @protected
+  List<MangaUpdateMark> dco_decode_list_manga_update_mark(dynamic raw);
+
+  @protected
   List<Person> dco_decode_list_person(dynamic raw);
 
   @protected
@@ -242,6 +245,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MangaSimilarItem dco_decode_manga_similar_item(dynamic raw);
+
+  @protected
+  MangaUpdateMark dco_decode_manga_update_mark(dynamic raw);
 
   @protected
   NotificationCountInfo dco_decode_notification_count_info(dynamic raw);
@@ -493,6 +499,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<MangaUpdateMark> sse_decode_list_manga_update_mark(
+      SseDeserializer deserializer);
+
+  @protected
   List<Person> sse_decode_list_person(SseDeserializer deserializer);
 
   @protected
@@ -552,6 +562,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MangaSimilarItem sse_decode_manga_similar_item(SseDeserializer deserializer);
+
+  @protected
+  MangaUpdateMark sse_decode_manga_update_mark(SseDeserializer deserializer);
 
   @protected
   NotificationCountInfo sse_decode_notification_count_info(
@@ -823,6 +836,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<MangaSimilarItem> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_manga_update_mark(
+      List<MangaUpdateMark> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_person(List<Person> self, SseSerializer serializer);
 
   @protected
@@ -889,6 +906,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_manga_similar_item(
       MangaSimilarItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_manga_update_mark(
+      MangaUpdateMark self, SseSerializer serializer);
 
   @protected
   void sse_encode_notification_count_info(

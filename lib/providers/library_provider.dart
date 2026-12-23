@@ -110,6 +110,19 @@ final libraryTagsProvider = FutureProvider<LibraryTagIndex>((ref) async {
   );
 });
 
+/// Chapters released since the last library check, keyed by manga id.
+/// Marks live in SQLite so they survive restarts until the title is opened.
+final libraryUpdateMarksProvider =
+    FutureProvider<Map<int, MangaUpdateMark>>((ref) async {
+  ref.watch(libraryProvider);
+  final marks = await rust_storage.getMangaUpdateMarks();
+  return {
+    for (final mark in marks)
+      if (mark.newChaptersCount.toInt() > 0)
+        mark.mangaId.toInt(): mark,
+  };
+});
+
 class LibraryNotifier extends StateNotifier<AsyncValue<List<LibraryEntry>>> {
   LibraryNotifier() : super(const AsyncValue.loading());
 
