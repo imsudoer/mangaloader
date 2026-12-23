@@ -22,6 +22,7 @@ import 'pages/settings_page.dart';
 import 'pages/manga_details_page.dart';
 import 'pages/reader_page.dart';
 import 'pages/login_webview_page.dart';
+import 'pages/onboarding_page.dart';
 import 'pages/achievements_page.dart';
 import 'pages/statistics_page.dart';
 import 'pages/history_page.dart';
@@ -38,6 +39,7 @@ import 'services/achievement_events.dart';
 import 'services/notification_navigation.dart';
 import 'services/local_file_open_service.dart';
 import 'services/continue_reading_widget_service.dart';
+import 'services/onboarding_service.dart';
 import 'services/window_state_service.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 
@@ -48,6 +50,11 @@ Future<void> main() async {
   // Initialize database first: the saved window geometry lives in the settings table.
   final appDir = await getApplicationDocumentsDirectory();
   await rust_storage.initDatabase(appDir: appDir.path);
+
+  // Decided before the router exists so a fresh install never mounts the home
+  // tab (and fires its network loads) behind the onboarding flow.
+  final showOnboarding = await OnboardingService.shouldShowOnboarding();
+  _router = _buildRouter(showOnboarding ? '/onboarding' : '/');
 
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     await windowManager.ensureInitialized();
@@ -254,9 +261,17 @@ Page<void> _adaptivePage(
   );
 }
 
-final _router = GoRouter(
+late final GoRouter _router;
+
+GoRouter _buildRouter(String initialLocation) => GoRouter(
+  initialLocation: initialLocation,
   restorationScopeId: 'manga-loader-router',
   routes: [
+    GoRoute(
+      path: '/onboarding',
+      pageBuilder: (context, state) =>
+          const NoTransitionPage(child: OnboardingPage()),
+    ),
     ShellRoute(
       builder: (context, state, child) => AppShell(location: state.uri.path),
       routes: [
