@@ -1392,10 +1392,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
   }
 
   Future<void> _startReadingEntry(LibraryEntry entry) async {
-    try {
-      await rust_storage.clearMangaUpdateMark(mangaId: entry.mangaId);
-      ref.invalidate(libraryUpdateMarksProvider);
-    } catch (_) {}
     if (!mounted) return;
     if (entry.lastReadChapter != null && entry.lastReadVolume != null) {
       await context.push('/read/${entry.slugUrl}/${entry.lastReadVolume}/${entry.lastReadChapter}');

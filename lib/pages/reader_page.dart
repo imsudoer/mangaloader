@@ -14,6 +14,7 @@ import 'package:mangaloader/l10n/strings/reader_strings.dart';
 import 'package:mangaloader/l10n/strings/error_strings.dart';
 import 'package:mangaloader/providers/settings_provider.dart';
 import 'package:mangaloader/providers/download_provider.dart';
+import 'package:mangaloader/providers/library_provider.dart';
 import 'package:mangaloader/src/rust/api/download_engine.dart' as rust_download;
 import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
 import 'package:mangaloader/src/rust/api/mangalib_client.dart' as rust_api;
@@ -195,6 +196,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   
   Timer? _saveTimer;
   int _mangaId = 0;
+  bool _updateMarkCleared = false;
   String _chapterTitle = "";
   
   // Chapter info for navigation & seamless transition
@@ -748,6 +750,20 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     super.dispose();
   }
 
+  /// Opening the reader counts as seeing the new chapters of a title, whichever
+  /// screen led here (home, history, bookmarks, notifications, widget, deep link).
+  Future<void> _clearUpdateMark() async {
+    final mangaId = _mangaId;
+    if (_updateMarkCleared || mangaId <= 0 || !mounted) return;
+    try {
+      await rust_storage.clearMangaUpdateMark(mangaId: mangaId);
+    } catch (_) {
+      return;
+    }
+    _updateMarkCleared = true;
+    if (mounted) ref.invalidate(libraryUpdateMarksProvider);
+  }
+
   Future<void> _loadChapter() async {
     if (ContentFilter.isBlockedText(widget.slugUrl) ||
         (widget.localCbzPath != null && ContentFilter.isBlockedText(widget.localCbzPath))) {
@@ -793,6 +809,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           }
 
           if (_mangaId > 0) {
+            unawaited(_clearUpdateMark());
             // Auto-enroll into library as reading if not already in any category
             try {
               final existingType = await rust_storage.getMangaListType(mangaId: _mangaId);
@@ -1237,6 +1254,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           } catch (_) {}
         }
       }
+      if (_mangaId > 0) unawaited(_clearUpdateMark());
       if (_mangaId == 0) {
         if (widget.localCbzPath != null &&
             widget.localCbzPath!.isNotEmpty &&
