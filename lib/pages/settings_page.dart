@@ -398,7 +398,39 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       );
                     },
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s.uiTextScale,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                        ),
+                      ),
+                      Text(
+                        s.uiTextScaleValue(ref.watch(uiTextScaleProvider)),
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppTokens.accent),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    s.uiTextScaleSubtitle,
+                    style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                  ),
+                  Slider(
+                    value: ref.watch(uiTextScaleProvider).toDouble(),
+                    min: kUiTextScaleMin.toDouble(),
+                    max: kUiTextScaleMax.toDouble(),
+                    divisions:
+                        (kUiTextScaleMax - kUiTextScaleMin) ~/ kUiTextScaleStep,
+                    activeColor: AppTokens.accent,
+                    label: s.uiTextScaleValue(ref.watch(uiTextScaleProvider)),
+                    onChanged: (value) => ref
+                        .read(uiTextScaleProvider.notifier)
+                        .setPercent(value.round()),
+                  ),
+                  const SizedBox(height: 8),
                   const Divider(height: 1),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

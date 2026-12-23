@@ -24,6 +24,12 @@ class SettingsStrings extends AppStrings {
   String get amoledSubtitle => isRu
       ? 'Глубокий черный фон для OLED экранов'
       : 'Pitch black background for OLED screens';
+  String get uiTextScale =>
+      isRu ? 'Масштаб текста интерфейса' : 'Interface Text Scale';
+  String get uiTextScaleSubtitle => isRu
+      ? 'Размер подписей, кнопок и списков; страницы манги не меняются'
+      : 'Size of labels, buttons and lists; manga pages stay untouched';
+  String uiTextScaleValue(int percent) => '$percent %';
   String get streakReminders =>
       isRu ? 'Напоминания об огоньке' : 'Daily Streak Reminders';
   String get streakRemindersSubtitle => isRu

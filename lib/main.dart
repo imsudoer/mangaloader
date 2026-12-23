@@ -170,6 +170,7 @@ class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp>
     final themeMode = ref.watch(themeModeProvider);
     final isAmoled = ref.watch(amoledModeProvider);
     final locale = ref.watch(localeProvider);
+    final textScalePercent = ref.watch(uiTextScaleProvider);
 
     return DynamicColorBuilder(
       builder: (ColorScheme? lightDynamic, ColorScheme? darkDynamic) {
@@ -208,6 +209,17 @@ class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp>
           scrollBehavior: AppScrollBehavior(),
           debugShowCheckedModeBanner: false,
           routerConfig: _router,
+          builder: (context, child) {
+            final mediaQuery = MediaQuery.of(context);
+            final systemScale = mediaQuery.textScaler.scale(14) / 14;
+            // The OS accessibility size and the app slider multiply; the cap
+            // keeps dense lists from overflowing when both are raised.
+            final combined = (systemScale * textScalePercent / 100).clamp(0.8, 2.0);
+            return MediaQuery(
+              data: mediaQuery.copyWith(textScaler: TextScaler.linear(combined)),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
         );
         return app;
       },

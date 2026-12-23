@@ -121,6 +121,12 @@ class RecapCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The recap card is a fixed-layout image rendered for sharing; keep its
+    // typography independent of the UI text scale.
+    return MediaQuery.withNoTextScaling(child: _buildCard(context));
+  }
+
+  Widget _buildCard(BuildContext context) {
     final s = RecapStrings(isRu);
     final palette = RecapPalette.of(style);
     final year = DateTime.now().year;

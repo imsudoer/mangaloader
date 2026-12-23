@@ -109,6 +109,12 @@ class AchievementCardFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A card face has a fixed 5:7 aspect and is exported as an image, so UI
+    // text scaling must not reflow it.
+    return MediaQuery.withNoTextScaling(child: _buildFace(context));
+  }
+
+  Widget _buildFace(BuildContext context) {
     final s = AchievementsStrings(isRu);
     final skin = _CardSkin.of(achievement.material);
     final hidden = achievement.isSecret && !achievement.isUnlocked;

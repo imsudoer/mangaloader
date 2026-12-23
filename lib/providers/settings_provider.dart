@@ -187,6 +187,14 @@ Future<void> loadPersistentSettings(WidgetRef ref) async {
     restoreBool('chapter_digest', chapterDigestProvider);
     restoreBool('library_compact', libraryCompactProvider);
 
+    // UI text scale; values outside the offered range fall back to 100%.
+    if (has(uiTextScaleStorageKey)) {
+      ref.read(uiTextScaleProvider.notifier).setPercent(
+            intOr(uiTextScaleStorageKey, kUiTextScaleDefault),
+            persist: false,
+          );
+    }
+
     // 12.4 Automatic backup interval
     if (map.containsKey('auto_backup_interval_days')) {
       ref.read(autoBackupIntervalProvider.notifier).setDays(
@@ -893,4 +901,38 @@ class LibraryCompactNotifier extends PersistedSetting<bool> {
 class StringSettingNotifier extends PersistedSetting<String> {
   StringSettingNotifier({required super.defaultValue, required super.storageKey})
       : super(encode: _stringText);
+}
+
+const String uiTextScaleStorageKey = 'ui_text_scale';
+const int kUiTextScaleMin = 90;
+const int kUiTextScaleMax = 130;
+const int kUiTextScaleStep = 5;
+const int kUiTextScaleDefault = 100;
+
+/// UI text scale in percent for labels, buttons and lists. Manga pages keep
+/// their own zoom and are rendered from images, so they are not affected.
+final uiTextScaleProvider =
+    StateNotifierProvider<UiTextScaleNotifier, int>(
+  (ref) => UiTextScaleNotifier(),
+);
+
+class UiTextScaleNotifier extends PersistedSetting<int> {
+  UiTextScaleNotifier()
+      : super(
+          defaultValue: kUiTextScaleDefault,
+          storageKey: uiTextScaleStorageKey,
+          encode: _intText,
+        );
+
+  void setPercent(int percent, {bool persist = true}) =>
+      set(_sanitize(percent), persist: persist);
+
+  static int _sanitize(int percent) {
+    if (percent < kUiTextScaleMin || percent > kUiTextScaleMax) {
+      return kUiTextScaleDefault;
+    }
+    final steps = ((percent - kUiTextScaleMin) / kUiTextScaleStep).round();
+    return (kUiTextScaleMin + steps * kUiTextScaleStep)
+        .clamp(kUiTextScaleMin, kUiTextScaleMax);
+  }
 }
