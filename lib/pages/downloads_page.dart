@@ -404,7 +404,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       }
       final failed = entries.length - exported.length;
       final message = failed > 0
-          ? '${s.cbzSavedCount('${exported.length}')} · ${s.cbzPartialFailed(failed)}'
+          ? s.cbzSavedWithFailures('${exported.length}', failed)
           : s.cbzSavedCount('${exported.length}');
       _showSnack(message);
     } catch (error) {

@@ -10,7 +10,7 @@ class BookmarksStrings extends AppStrings {
   String get title => isRu ? 'Все закладки' : 'All Bookmarks';
   String get emptyTitle => isRu ? 'Закладок пока нет' : 'No bookmarks yet';
   String get emptySubtitle => isRu
-      ? 'Откройте главу и нажмите «Закладка» на нужной странице — она появится здесь'
+      ? 'Откройте главу и нажмите «Добавить закладку» на нужной странице — она появится здесь'
       : 'Open a chapter and bookmark the page you want — it will appear here';
   String get goToLibrary => isRu ? 'Открыть библиотеку' : 'Open library';
   String get retry => isRu ? 'Повторить' : 'Retry';
@@ -22,7 +22,8 @@ class BookmarksStrings extends AppStrings {
   String get bookmarkRemoved => isRu ? 'Закладка удалена' : 'Bookmark removed';
   String get undo => isRu ? 'Вернуть' : 'Undo';
   String get openPage => isRu ? 'Открыть страницу' : 'Open page';
-  String get openTitle => isRu ? 'Открыть тайтл' : 'Open title';
+  String get openTitle =>
+      isRu ? 'Открыть страницу тайтла' : 'Open title page';
   String get unknownTitle => isRu ? 'Без названия' : 'Untitled';
 
   String get columnTitle => isRu ? 'Название' : 'Title';

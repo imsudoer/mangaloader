@@ -16,7 +16,7 @@ class OnboardingStrings extends AppStrings {
 
   // Language and theme
   String get welcomeTitle =>
-      isRu ? 'Добро пожаловать в Manga Loader' : 'Welcome to Manga Loader';
+      isRu ? 'Добро пожаловать в MangaLoader' : 'Welcome to MangaLoader';
   String get welcomeSubtitle => isRu
       ? 'Выберите язык и тему. Всё это можно поменять позже в настройках.'
       : 'Pick a language and theme. Both can be changed later in settings.';
@@ -63,7 +63,7 @@ class OnboardingStrings extends AppStrings {
       ? 'Если вы раньше экспортировали базу в JSON, можно сразу вернуть библиотеку, историю и закладки.'
       : 'If you exported the database as JSON before, you can bring back the library, history and bookmarks right away.';
   String get restoreBackup =>
-      isRu ? 'Выбрать файл копии' : 'Choose backup file';
+      isRu ? 'Выбрать файл резервной копии' : 'Choose backup file';
   String get backupRestored =>
       isRu ? 'Библиотека восстановлена' : 'Library restored';
   String get backupFailed => isRu

@@ -49,7 +49,6 @@ class StatisticsStrings extends AppStrings {
       isRu ? 'Календарь активности' : 'Activity Calendar';
   String get thisWeek => isRu ? 'Эта неделя' : 'This week';
   String get lastWeek => isRu ? 'Прошлая неделя' : 'Last week';
-  String get chaptersUnit => isRu ? 'глав' : 'chapters';
   String get less => isRu ? 'Меньше' : 'Less';
   String get more => isRu ? 'Больше' : 'More';
   String get noChange => isRu ? 'Без изменений' : 'No change';

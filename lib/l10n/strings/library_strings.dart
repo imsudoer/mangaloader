@@ -74,7 +74,7 @@ class LibraryStrings extends AppStrings {
   String get emptyNewChapters => isRu
       ? 'Нет тайтлов с новыми главами'
       : 'No titles with new chapters';
-  String get newChaptersFilter => isRu ? 'Есть новые' : 'Has new';
+  String get newChaptersFilter => isRu ? 'Есть новые' : 'Has new chapters';
   String newChaptersShort(String count) =>
       isRu ? '+$count гл.' : '+$count ch.';
   String newChaptersLabel(String count) =>

@@ -155,8 +155,11 @@ class DownloadsStrings extends AppStrings {
       isRu ? 'Не удалось экспортировать CBZ' : 'Failed to export CBZ';
   String cbzSavedCount(String count) =>
       isRu ? 'Сохранено файлов CBZ: $count' : 'Saved CBZ files: $count';
+  String cbzSavedWithFailures(String count, int failed) => isRu
+      ? 'Сохранено файлов CBZ: $count · не удалось: $failed'
+      : 'Saved CBZ files: $count · failed: $failed';
   String cbzPartialFailed(int failed) =>
-      isRu ? 'не удалось: $failed' : 'failed: $failed';
+      isRu ? 'Не удалось экспортировать: $failed' : 'Failed to export: $failed';
 
   String get checkFiles => isRu ? 'Проверить файлы' : 'Check files';
   String integrityAllOk(int checked) => isRu
@@ -173,7 +176,8 @@ class DownloadsStrings extends AppStrings {
   String get redownloadFailed =>
       isRu ? 'Не удалось поставить главу в очередь' : 'Could not queue the chapter';
 
-  String get recompressAction => isRu ? 'Освободить место' : 'Free up space';
+  String get recompressAction =>
+      isRu ? 'Пережать главы' : 'Recompress chapters';
   String get recompressTitle => isRu ? 'Пережать главы?' : 'Recompress chapters?';
   String get recompressMessage => isRu
       ? 'Страницы будут перекодированы с потерей качества. Файлы, которые не станут меньше, останутся как были.'
@@ -209,8 +213,8 @@ class DownloadsStrings extends AppStrings {
       ? 'Файлы уже сжаты, экономии нет'
       : 'Files are already compressed, nothing saved';
   String recompressSkippedCount(int count) => isRu
-      ? 'пропущено активных: $count'
-      : 'skipped active: $count';
+      ? 'пропущено (ещё загружаются): $count'
+      : 'skipped (still downloading): $count';
   String get recompressNothingActive => isRu
       ? 'Все выбранные главы ещё загружаются'
       : 'All selected chapters are still downloading';

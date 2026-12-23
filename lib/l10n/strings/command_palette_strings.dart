@@ -19,7 +19,7 @@ class CommandPaletteStrings extends AppStrings {
   String get groupRecentSearches =>
       isRu ? 'Недавние запросы' : 'Recent searches';
   String get groupLibrary => isRu ? 'Библиотека' : 'Library';
-  String get groupDownloads => isRu ? 'Скачанное' : 'Downloaded';
+  String get groupDownloads => isRu ? 'Загрузки' : 'Downloads';
   String get groupCatalog => isRu ? 'Каталог' : 'Catalog';
   String get groupScreens => isRu ? 'Разделы' : 'Screens';
   String get groupActions => isRu ? 'Действия' : 'Actions';
@@ -40,7 +40,7 @@ class CommandPaletteStrings extends AppStrings {
       ? 'Найти новые главы в библиотеке'
       : 'Look for new chapters in the library';
   String get actionCheckingUpdates =>
-      isRu ? 'Проверяем новые главы…' : 'Checking for new chapters…';
+      isRu ? 'Проверяем новые главы...' : 'Checking for new chapters...';
   String get actionReaderSettings =>
       isRu ? 'Открыть настройки читалки' : 'Open reader settings';
   String get actionReaderSettingsSubtitle =>

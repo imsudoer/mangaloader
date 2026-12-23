@@ -574,7 +574,13 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         Row(
           children: [
             Expanded(
-              child: _buildWeekStat(context, s.thisWeek, thisWeek, s.chaptersUnit, emphasize: true),
+              child: _buildWeekStat(
+                context,
+                s.thisWeek,
+                thisWeek,
+                Plural.chapters(thisWeek, isRu ? 'ru' : 'en'),
+                emphasize: true,
+              ),
             ),
             Container(
               width: 1,
@@ -583,7 +589,13 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
               color: scheme.onSurface.withValues(alpha: 0.12),
             ),
             Expanded(
-              child: _buildWeekStat(context, s.lastWeek, lastWeek, s.chaptersUnit, emphasize: false),
+              child: _buildWeekStat(
+                context,
+                s.lastWeek,
+                lastWeek,
+                Plural.chapters(lastWeek, isRu ? 'ru' : 'en'),
+                emphasize: false,
+              ),
             ),
           ],
         ),

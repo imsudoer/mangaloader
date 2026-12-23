@@ -12,8 +12,8 @@ class SettingsStrings extends AppStrings {
   // Settings search
   String get searchHint => isRu ? 'Поиск по настройкам' : 'Search settings';
   String get searchHintExamples => isRu
-      ? 'Например: оффлайн, дайджест, резервная копия'
-      : 'For example: offline, digest, backup';
+      ? 'Например: оффлайн, дайджест, экспорт'
+      : 'For example: offline, digest, export';
   String get searchClear => isRu ? 'Очистить поиск' : 'Clear search';
   String get searchNoResultsTitle =>
       isRu ? 'Ничего не найдено' : 'Nothing found';
@@ -44,7 +44,7 @@ class SettingsStrings extends AppStrings {
   String get uiTextScaleSubtitle => isRu
       ? 'Размер подписей, кнопок и списков; страницы манги не меняются'
       : 'Size of labels, buttons and lists; manga pages stay untouched';
-  String uiTextScaleValue(int percent) => '$percent %';
+  String uiTextScaleValue(int percent) => '$percent%';
   String get streakReminders =>
       isRu ? 'Напоминания об огоньке' : 'Daily Streak Reminders';
   String get streakRemindersSubtitle => isRu
