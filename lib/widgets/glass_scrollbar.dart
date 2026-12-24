@@ -6,9 +6,13 @@ import 'package:flutter/material.dart';
 /// Floating scrollbar with a frosted glass thumb. It stays hidden until the list
 /// moves, follows fingers on the thumb and fades out shortly after scrolling stops.
 ///
-/// When no controller is available the thumb still tracks the content, but the
-/// drag handle is disabled; this keeps the indicator useful in nested scroll
-/// views that own their controllers.
+/// The thumb and drag handle follow the scroll view that actually dispatched
+/// the scroll notifications, so the widget never reads an ambiguous shared
+/// [PrimaryScrollController].
+///
+/// Pass [controller] only when the scroll view is driven programmatically as
+/// well; otherwise dragging still works from the position captured through
+/// scroll notifications.
 class GlassScrollbar extends StatefulWidget {
   const GlassScrollbar({
     super.key,
@@ -34,31 +38,31 @@ class _GlassScrollbarState extends State<GlassScrollbar> {
 
   ScrollController? _controller;
   ScrollMetrics? _metrics;
+  ScrollPosition? _position;
   Timer? _hideTimer;
   bool _visible = false;
   bool _dragging = false;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final controller = widget.controller ?? PrimaryScrollController.maybeOf(context);
-    if (!identical(controller, _controller)) {
-      _controller?.removeListener(_onControllerChanged);
-      _controller = controller;
-      _controller?.addListener(_onControllerChanged);
-    }
-    if (_metrics == null && controller != null && controller.hasClients) {
-      _metrics = controller.position;
-    }
+  void initState() {
+    super.initState();
+    _bindController(widget.controller);
+  }
+
+  void _bindController(ScrollController? controller) {
+    if (identical(controller, _controller)) return;
+    _controller?.removeListener(_onControllerChanged);
+    _controller = controller;
+    _controller?.addListener(_onControllerChanged);
   }
 
   @override
   void didUpdateWidget(covariant GlassScrollbar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(widget.controller, oldWidget.controller) && widget.controller != null) {
-      _controller?.removeListener(_onControllerChanged);
-      _controller = widget.controller;
-      _controller?.addListener(_onControllerChanged);
+    if (!identical(widget.controller, oldWidget.controller)) {
+      _bindController(widget.controller);
+      _metrics = null;
+      _position = null;
     }
   }
 
@@ -71,14 +75,21 @@ class _GlassScrollbarState extends State<GlassScrollbar> {
 
   void _onControllerChanged() {
     final controller = _controller;
-    if (controller == null || !controller.hasClients) return;
-    _metrics = controller.position;
+    if (controller == null) return;
+    final positions = controller.positions;
+    // A shared controller can own several scroll views (for example tabs kept
+    // alive by an IndexedStack); reading `.position` there throws.
+    if (positions.length != 1) return;
+    _position = positions.single;
+    _metrics = _position;
     _show();
   }
 
   bool _onScrollNotification(ScrollNotification notification) {
     if (notification.metrics.axis != Axis.vertical) return false;
-    _metrics = notification.metrics;
+    _position =
+        notification.context?.findAncestorStateOfType<ScrollableState>()?.position;
+    _metrics = _position ?? notification.metrics;
     _show();
     return false;
   }
@@ -108,14 +119,13 @@ class _GlassScrollbarState extends State<GlassScrollbar> {
   }
 
   void _handleDragUpdate(DragUpdateDetails details, double trackLength, double thumbLength) {
-    final controller = _controller;
-    final metrics = _metrics;
-    if (controller == null || metrics == null || !controller.hasClients) return;
-    final range = metrics.maxScrollExtent;
+    final position = _position;
+    if (position == null || !position.hasPixels) return;
+    final range = position.maxScrollExtent;
     if (range <= 0) return;
     final travel = (trackLength - thumbLength).clamp(1.0, double.infinity);
-    final next = controller.offset + details.delta.dy / travel * range;
-    controller.jumpTo(next.clamp(0.0, range));
+    final next = position.pixels + details.delta.dy / travel * range;
+    position.jumpTo(next.clamp(0.0, range));
   }
 
   void _handleDragEnd(DragEndDetails details) {
