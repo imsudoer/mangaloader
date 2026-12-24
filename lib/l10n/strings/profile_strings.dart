@@ -101,6 +101,12 @@ class ProfileStrings extends AppStrings {
       : 'Synced $count titles from MangaLib';
   String syncError(String error) =>
       isRu ? 'Ошибка синхронизации: $error' : 'Sync error: $error';
+  String get syncFailed => isRu
+      ? 'Не удалось синхронизировать с MangaLib'
+      : 'Could not sync with MangaLib';
+  String get syncCancelled =>
+      isRu ? 'Синхронизация отменена' : 'Sync cancelled';
+  String get retry => isRu ? 'Повторить' : 'Retry';
 
   String get pasteLinkError =>
       isRu ? 'Вставьте ссылку на XML-экспорт' : 'Paste a link to the XML export';

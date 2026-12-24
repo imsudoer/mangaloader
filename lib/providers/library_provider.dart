@@ -124,15 +124,28 @@ final libraryUpdateMarksProvider =
 });
 
 class LibraryNotifier extends StateNotifier<AsyncValue<List<LibraryEntry>>> {
-  LibraryNotifier() : super(const AsyncValue.loading());
+  LibraryNotifier({Future<List<LibraryEntry>> Function()? loader})
+      : _loader = loader ?? rust_storage.getAllLibraryManga,
+        super(const AsyncValue.loading());
+
+  final Future<List<LibraryEntry>> Function() _loader;
+  int _loadGeneration = 0;
 
   Future<void> loadAll() async {
-    state = const AsyncValue.loading();
+    final generation = ++_loadGeneration;
+    final previous = state.valueOrNull;
+    if (previous == null) {
+      state = const AsyncValue.loading();
+    }
     try {
-      final entries = await rust_storage.getAllLibraryManga();
+      final entries = await _loader();
+      if (!mounted || generation != _loadGeneration) return;
       state = AsyncValue.data(ContentFilter.filterLibraryEntries(entries));
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      if (!mounted || generation != _loadGeneration) return;
+      state = previous != null
+          ? AsyncValue.data(previous)
+          : AsyncValue.error(e, st);
     }
   }
 

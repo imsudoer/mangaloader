@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangaloader/l10n/strings/library_strings.dart';
@@ -10,15 +12,16 @@ import 'package:mangaloader/providers/custom_lists_provider.dart';
 import 'package:mangaloader/providers/settings_provider.dart';
 import 'package:mangaloader/services/chapter_tracker_service.dart';
 import 'package:mangaloader/services/local_file_shelf.dart';
+import 'package:mangaloader/services/mangalib_sync_service.dart';
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
-import 'package:mangaloader/src/rust/api/mangalib_client.dart' as rust_api;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mangaloader/utils/plural.dart';
-import 'package:mangaloader/utils/fuzzy_search.dart';
+import 'package:mangaloader/utils/library_filter.dart';
+import 'package:mangaloader/utils/tab_reselect.dart';
 import 'package:mangaloader/desktop/desktop_layout.dart';
 import 'package:mangaloader/desktop/desktop_platform.dart';
 import 'package:mangaloader/desktop/desktop_providers.dart';
@@ -28,20 +31,68 @@ import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/widgets/skeleton.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
 import 'package:mangaloader/widgets/empty_state.dart';
-
-enum LibrarySortMode { recent, title, rating, progress, chapters }
+import 'package:mangaloader/widgets/error_placeholder.dart';
 
 class LibraryPage extends ConsumerStatefulWidget {
-  const LibraryPage({super.key});
+  const LibraryPage({super.key, this.reselect});
+
+  final TabReselectSignal? reselect;
 
   @override
   ConsumerState<LibraryPage> createState() => _LibraryPageState();
 }
 
+class _CachedLibraryFilter {
+  const _CachedLibraryFilter({
+    required this.allEntries,
+    required this.query,
+    required this.tagIndex,
+    required this.activeTags,
+    required this.updateMarks,
+    required this.onlyWithNew,
+    required this.sortMode,
+    required this.result,
+  });
+
+  final List<LibraryEntry> allEntries;
+  final String query;
+  final LibraryTagIndex tagIndex;
+  final Set<String> activeTags;
+  final Map<int, MangaUpdateMark> updateMarks;
+  final bool onlyWithNew;
+  final LibrarySortMode sortMode;
+  final List<LibraryEntry> result;
+
+  bool matches({
+    required List<LibraryEntry> allEntries,
+    required String query,
+    required LibraryTagIndex tagIndex,
+    required Set<String> activeTags,
+    required Map<int, MangaUpdateMark> updateMarks,
+    required bool onlyWithNew,
+    required LibrarySortMode sortMode,
+  }) {
+    return identical(this.allEntries, allEntries) &&
+        this.query == query &&
+        identical(this.tagIndex, tagIndex) &&
+        setEquals(this.activeTags, activeTags) &&
+        identical(this.updateMarks, updateMarks) &&
+        this.onlyWithNew == onlyWithNew &&
+        this.sortMode == sortMode;
+  }
+}
+
 class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
+  final List<ScrollController> _tabScrollControllers = List.generate(
+    _categoryTabs.length,
+    (_) => ScrollController(),
+  );
+  final Map<ListType?, _CachedLibraryFilter> _filterCache = {};
   bool _isSearchOpen = false;
+  String _appliedQuery = '';
+  Timer? _searchDebounce;
   bool _isGridView = true;
   LibrarySortMode _sortMode = LibrarySortMode.recent;
   final Set<String> _selectedTags = {};
@@ -52,7 +103,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
   bool _selectionMode = false;
   final Set<int> _selectedMangaIds = {};
 
-  Future<void> _syncWithMangaLib(BuildContext context, bool isRu) async {
+  Future<void> _syncWithMangaLib(bool isRu) async {
+    if (_isSyncingWithMangaLib) return;
     final s = LibraryStrings(isRu);
     final profile = ref.read(currentUserProfileProvider);
     if (profile == null) {
@@ -70,38 +122,42 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
 
     setState(() => _isSyncingWithMangaLib = true);
     try {
-      int imported = 0;
-      final statusMap = {
-        1: 'reading',
-        2: 'plan_to_read',
-        3: 'dropped',
-        4: 'completed',
-        5: 'favorites',
-        6: 'on_hold',
-      };
-
-      for (final entry in statusMap.entries) {
-        final bookmarks = await rust_api.getUserBookmarks(userId: profile.id, status: entry.key);
-        if (bookmarks.isNotEmpty) {
-          final count = await rust_storage.bulkImportBookmarks(items: bookmarks, listType: entry.value);
-          imported += count.toInt();
-        }
+      final result = await runMangaLibBookmarkSync(
+        context: context,
+        userId: profile.id.toInt(),
+        isRu: isRu,
+      );
+      if (!mounted) return;
+      if (result.cancelled) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(s.syncCancelled)),
+        );
+        return;
+      }
+      if (result.error != null) {
+        debugPrint('MangaLib sync failed: ${result.error}');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(s.syncFailed),
+            action: SnackBarAction(
+              label: s.retry,
+              onPressed: () {
+                if (mounted) _syncWithMangaLib(isRu);
+              },
+            ),
+          ),
+        );
+        return;
       }
 
       await ref.read(libraryProvider.notifier).loadAll();
 
-      if (context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(s.titlesSynced('$imported')),
+            content: Text(s.titlesSynced('${result.imported}')),
             backgroundColor: Colors.green.shade800,
           ),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка синхронизации: $e')),
         );
       }
     } finally {
@@ -157,80 +213,106 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
   void initState() {
     super.initState();
     _tabController = TabController(length: _categoryTabs.length, vsync: this);
+    widget.reselect?.addListener(_onReselect);
+  }
+
+  @override
+  void didUpdateWidget(covariant LibraryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.reselect, oldWidget.reselect)) {
+      oldWidget.reselect?.removeListener(_onReselect);
+      widget.reselect?.addListener(_onReselect);
+    }
   }
 
   @override
   void dispose() {
+    widget.reselect?.removeListener(_onReselect);
+    _searchDebounce?.cancel();
     _tabController.dispose();
     _searchController.dispose();
+    for (final controller in _tabScrollControllers) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
-  List<LibraryEntry> _filterAndSort(
-    List<LibraryEntry> all,
-    ListType? filterType,
-    String query,
-    LibraryTagIndex tagIndex,
-    Set<String> activeTags,
-    Map<int, MangaUpdateMark> updateMarks,
-    bool onlyWithNew,
-  ) {
-    // Copy first: the provider state list must never be reordered in place.
-    var list = List<LibraryEntry>.of(all);
-    if (filterType != null) {
-      list = list.where((e) => e.listType == filterType).toList();
-    }
-    if (activeTags.isNotEmpty) {
-      list = list
-          .where((e) => tagIndex.matchesAny(e.mangaId.toInt(), activeTags))
-          .toList();
-    }
-    if (onlyWithNew) {
-      list = list
-          .where(
-            (e) =>
-                (updateMarks[e.mangaId.toInt()]?.newChaptersCount.toInt() ??
-                    0) >
-                0,
-          )
-          .toList();
-    }
-    if (query.trim().isNotEmpty) {
-      final q = query.trim();
-      list = list
-          .where((e) => fuzzyScore(e.name, q) > 0 || fuzzyScore(e.rusName, q) > 0)
-          .toList();
-    }
+  void _onReselect() {
+    final controller = _tabScrollControllers[_tabController.index];
+    unawaited(reselectOrRefresh(controller, _refreshLibrary));
+  }
 
-    switch (_sortMode) {
-      case LibrarySortMode.recent:
-        break;
-      case LibrarySortMode.title:
-        list.sort((a, b) {
-          final tA = a.rusName.isNotEmpty ? a.rusName : a.name;
-          final tB = b.rusName.isNotEmpty ? b.rusName : b.name;
-          return tA.compareTo(tB);
-        });
-        break;
-      case LibrarySortMode.rating:
-        list.sort((a, b) {
-          final rA = double.tryParse(a.ratingAverage) ?? 0.0;
-          final rB = double.tryParse(b.ratingAverage) ?? 0.0;
-          return rB.compareTo(rA);
-        });
-        break;
-      case LibrarySortMode.progress:
-        list.sort((a, b) {
-          final pA = a.totalChapters > 0 ? a.readChapters / a.totalChapters : 0.0;
-          final pB = b.totalChapters > 0 ? b.readChapters / b.totalChapters : 0.0;
-          return pB.compareTo(pA);
-        });
-        break;
-      case LibrarySortMode.chapters:
-        list.sort((a, b) => b.totalChapters.compareTo(a.totalChapters));
-        break;
+  Future<void> _refreshLibrary() async {
+    await ref.read(libraryProvider.notifier).loadAll();
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      if (_appliedQuery.isNotEmpty) setState(() => _appliedQuery = '');
+      return;
     }
-    return list;
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (!mounted) return;
+      final next = _searchController.text.trim();
+      if (next != _appliedQuery) setState(() => _appliedQuery = next);
+    });
+  }
+
+  void _resetFilters() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() {
+      _appliedQuery = '';
+      _selectedTags.clear();
+      _onlyWithNew = false;
+    });
+  }
+
+  List<LibraryEntry> _filteredFor({
+    required List<LibraryEntry> allEntries,
+    required ListType? filterType,
+    required String query,
+    required LibraryTagIndex tagIndex,
+    required Set<String> activeTags,
+    required Map<int, MangaUpdateMark> updateMarks,
+    required bool onlyWithNew,
+  }) {
+    final cached = _filterCache[filterType];
+    if (cached != null &&
+        cached.matches(
+          allEntries: allEntries,
+          query: query,
+          tagIndex: tagIndex,
+          activeTags: activeTags,
+          updateMarks: updateMarks,
+          onlyWithNew: onlyWithNew,
+          sortMode: _sortMode,
+        )) {
+      return cached.result;
+    }
+    final result = filterAndSortLibrary(
+      allEntries: allEntries,
+      filterType: filterType,
+      query: query,
+      tagIndex: tagIndex,
+      activeTags: activeTags,
+      updateMarks: updateMarks,
+      onlyWithNew: onlyWithNew,
+      sortMode: _sortMode,
+    );
+    _filterCache[filterType] = _CachedLibraryFilter(
+      allEntries: allEntries,
+      query: query,
+      tagIndex: tagIndex,
+      activeTags: Set<String>.of(activeTags),
+      updateMarks: updateMarks,
+      onlyWithNew: onlyWithNew,
+      sortMode: _sortMode,
+      result: result,
+    );
+    return result;
   }
 
   Future<void> _exportBackup(bool isRu) async {
@@ -249,9 +331,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         ));
       }
     } catch (e) {
+      debugPrint('Backup export failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка экспорта: $e')),
+          SnackBar(content: Text(s.exportFailed)),
         );
       }
     }
@@ -278,9 +361,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         }
       }
     } catch (e) {
+      debugPrint('Backup restore failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка восстановления: $e')),
+          SnackBar(content: Text(s.restoreFailed)),
         );
       }
     }
@@ -302,9 +386,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         ));
       }
     } catch (e) {
+      debugPrint('MAL export failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка экспорта MAL: $e')),
+          SnackBar(content: Text(s.malExportFailed)),
         );
       }
     }
@@ -336,11 +421,31 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         }
       }
     } catch (e) {
+      debugPrint('MAL import failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка импорта MAL: $e')),
+          SnackBar(content: Text(s.malImportFailed)),
         );
       }
+    }
+  }
+
+  Future<void> _openLocalFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['cbz', 'zip'],
+    );
+    final path = result != null && result.files.isNotEmpty
+        ? result.files.first.path
+        : null;
+    if (path == null) return;
+    try {
+      final file = await LocalFileShelf.registerOpen(path);
+      if (mounted) {
+        context.push(LocalFileShelf.routeFor(file));
+      }
+    } catch (error) {
+      debugPrint('Unable to open local archive $path: $error');
     }
   }
 
@@ -428,7 +533,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
             )
           : null,
         title: _selectionMode
-          ? Text(s.selectedCount('${_selectedMangaIds.length}'))
+          ? Text(
+              s.selectedCount('${_selectedMangaIds.length}'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            )
           : _isSearchOpen
           ? TextField(
               controller: _searchController,
@@ -439,33 +548,27 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                 hintStyle: TextStyle(color: context.tokens.textSecondary),
               ),
               style: TextStyle(color: context.tokens.textStrong),
-              onChanged: (_) => setState(() {}),
+              onChanged: _onSearchChanged,
             )
-          : Text(s.title),
+          : Text(
+              s.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
         actions: _selectionMode
           ? _buildSelectionActions(isRu, selectedEntries, hasSelectedDownloads)
           : [
           IconButton(
-            icon: _isCheckingUpdates
-              ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.accent))
-              : const Icon(Icons.refresh_rounded),
-            tooltip: s.checkUpdates,
-            onPressed: _isCheckingUpdates ? null : () => _checkUpdates(isRu),
-          ),
-          IconButton(
-            icon: _isSyncingWithMangaLib
-              ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.accent))
-              : const Icon(Icons.sync_rounded),
-            tooltip: s.syncWithMangalib,
-            onPressed: _isSyncingWithMangaLib ? null : () => _syncWithMangaLib(context, isRu),
-          ),
-          IconButton(
             icon: Icon(_isSearchOpen ? Icons.close_rounded : Icons.search_rounded),
             tooltip: s.search,
             onPressed: () {
+              _searchDebounce?.cancel();
               setState(() {
                 _isSearchOpen = !_isSearchOpen;
-                if (!_isSearchOpen) _searchController.clear();
+                if (!_isSearchOpen) {
+                  _searchController.clear();
+                  _appliedQuery = '';
+                }
               });
             },
           ),
@@ -553,24 +656,98 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
               ),
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.bar_chart_rounded),
-            tooltip: s.readingStatistics,
-            onPressed: () => context.push('/statistics'),
-          ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
             tooltip: s.actions,
             color: context.tokens.surfaceRaised,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             onSelected: (action) {
-              if (action == 'new_list') _showCreateListDialog(isRu);
-              if (action == 'export') _exportBackup(isRu);
-              if (action == 'import') _importBackup(isRu);
-              if (action == 'export_mal') _exportMalXml(isRu);
-              if (action == 'import_mal') _importMalXml(isRu);
+              switch (action) {
+                case 'check_updates':
+                  _checkUpdates(isRu);
+                case 'sync':
+                  _syncWithMangaLib(isRu);
+                case 'stats':
+                  context.push('/statistics');
+                case 'open_local':
+                  _openLocalFile();
+                case 'new_list':
+                  _showCreateListDialog(isRu);
+                case 'export':
+                  _exportBackup(isRu);
+                case 'import':
+                  _importBackup(isRu);
+                case 'export_mal':
+                  _exportMalXml(isRu);
+                case 'import_mal':
+                  _importMalXml(isRu);
+              }
             },
             itemBuilder: (ctx) => [
+              PopupMenuItem(
+                value: 'check_updates',
+                enabled: !_isCheckingUpdates,
+                child: Row(
+                  children: [
+                    if (_isCheckingUpdates)
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: context.tokens.accent,
+                        ),
+                      )
+                    else
+                      Icon(Icons.refresh_rounded, size: 18, color: context.tokens.accent),
+                    const SizedBox(width: 8),
+                    Text(s.checkUpdates),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'sync',
+                enabled: !_isSyncingWithMangaLib,
+                child: Row(
+                  children: [
+                    if (_isSyncingWithMangaLib)
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: context.tokens.accent,
+                        ),
+                      )
+                    else
+                      Icon(Icons.sync_rounded, size: 18, color: context.tokens.accent),
+                    const SizedBox(width: 8),
+                    Text(s.syncWithMangalib),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'stats',
+                child: Row(
+                  children: [
+                    Icon(Icons.bar_chart_rounded, size: 18, color: context.tokens.accent),
+                    const SizedBox(width: 8),
+                    Text(s.readingStatistics),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'open_local',
+                child: Row(
+                  children: [
+                    Icon(Icons.folder_open_rounded, size: 18, color: context.tokens.accent),
+                    const SizedBox(width: 8),
+                    Text(s.openLocalFile),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
               PopupMenuItem(
                 value: 'new_list',
                 child: Row(
@@ -625,27 +802,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
               ),
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.folder_open_rounded),
-            tooltip: s.openLocalFile,
-            onPressed: () async {
-              final result = await FilePicker.platform.pickFiles(
-                type: FileType.custom,
-                allowedExtensions: ['cbz', 'zip'],
-              );
-              if (result != null && result.files.single.path != null) {
-                final path = result.files.single.path!;
-                try {
-                  final file = await LocalFileShelf.registerOpen(path);
-                  if (context.mounted) {
-                    context.push(LocalFileShelf.routeFor(file));
-                  }
-                } catch (error) {
-                  debugPrint('Unable to open local archive $path: $error');
-                }
-              }
-            },
-          ),
         ],
         bottom: _selectionMode
           ? null
@@ -666,7 +822,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           tabs: _categoryTabs.map((tab) {
-            final entries = libState.value ?? [];
+            final entries = libState.valueOrNull ?? const <LibraryEntry>[];
             final count = tab.type == null
               ? entries.length
               : entries.where((e) => e.listType == tab.type).length;
@@ -702,22 +858,25 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
 
           final content = TabBarView(
             controller: _tabController,
-            children: _categoryTabs.map((tab) {
+            children: _categoryTabs.asMap().entries.map((entry) {
+              final tabIndex = entry.key;
+              final tab = entry.value;
               final listType = tab.type;
-              final filtered = _filterAndSort(
-                allEntries,
-                listType,
-                _searchController.text,
-                tagIndex,
-                activeTags,
-                updateMarks,
-                _onlyWithNew,
+              final scrollController = _tabScrollControllers[tabIndex];
+              final filtered = _filteredFor(
+                allEntries: allEntries,
+                filterType: listType,
+                query: _appliedQuery,
+                tagIndex: tagIndex,
+                activeTags: activeTags,
+                updateMarks: updateMarks,
+                onlyWithNew: _onlyWithNew,
               );
 
               if (filtered.isEmpty) {
                 final hasActiveFilters = activeTags.isNotEmpty ||
                     _onlyWithNew ||
-                    _searchController.text.trim().isNotEmpty;
+                    _appliedQuery.isNotEmpty;
                 return EmptyState(
                   icon: Icons.filter_alt_off_outlined,
                   title: activeTags.isNotEmpty
@@ -730,11 +889,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                       : Icons.explore_rounded,
                   onAction: () {
                     if (hasActiveFilters) {
-                      setState(() {
-                        _searchController.clear();
-                        _selectedTags.clear();
-                        _onlyWithNew = false;
-                      });
+                      _resetFilters();
                     } else {
                       context.go('/search');
                     }
@@ -743,12 +898,27 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
               }
 
               return GlassScrollbar(
+                controller: scrollController,
                 child: RefreshIndicator(
-                onRefresh: () => ref.read(libraryProvider.notifier).loadAll(),
-                child: _isGridView
-                  ? _buildGridView(filtered, isRu, tagIndex, updateMarks, compact)
-                  : _buildListView(filtered, isRu, tagIndex, updateMarks, compact),
-              ),
+                  onRefresh: _refreshLibrary,
+                  child: _isGridView
+                      ? _buildGridView(
+                          filtered,
+                          isRu,
+                          tagIndex,
+                          updateMarks,
+                          compact,
+                          scrollController,
+                        )
+                      : _buildListView(
+                          filtered,
+                          isRu,
+                          tagIndex,
+                          updateMarks,
+                          compact,
+                          scrollController,
+                        ),
+                ),
               );
             }).toList(),
           );
@@ -764,7 +934,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
         loading: () => _isGridView
             ? const SkeletonMangaGrid()
             : const SkeletonList(),
-        error: (e, _) => Center(child: Text('Ошибка загрузки библиотеки: $e')),
+        error: (e, _) => ErrorPlaceholder(
+          icon: Icons.error_outline_rounded,
+          title: s.loadErrorTitle,
+          message: s.loadErrorMessage,
+          log: '$e',
+          retryLabel: s.retry,
+          copyLabel: s.copyError,
+          copiedLabel: s.errorCopied,
+          onRetry: () => ref.read(libraryProvider.notifier).loadAll(),
+        ),
       ),
     );
   }
@@ -905,6 +1084,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     LibraryTagIndex tagIndex,
     Map<int, MangaUpdateMark> updateMarks,
     bool compact,
+    ScrollController scrollController,
   ) {
     final s = LibraryStrings(isRu);
     // Desktop keeps its adaptive column calculation and card sizing.
@@ -919,6 +1099,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
               )
             : _mobileGridColumns(constraints.maxWidth, compactGrid);
         final grid = GridView.builder(
+          controller: scrollController,
           padding: EdgeInsets.all(
             isDesktopPlatform ? 24 : (compactGrid ? 8 : 12),
           ),
@@ -1033,7 +1214,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'Т.${entry.lastReadVolume ?? "1"} Гл.${entry.lastReadChapter}',
+                                    s.chapterProgress(
+                                      entry.lastReadVolume ?? '1',
+                                      entry.lastReadChapter ?? '',
+                                    ),
                                     style: TextStyle(
                                       color: context.tokens.onCover,
                                       fontSize: compactGrid ? 9 : 10,
@@ -1161,12 +1345,14 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     LibraryTagIndex tagIndex,
     Map<int, MangaUpdateMark> updateMarks,
     bool compact,
+    ScrollController scrollController,
   ) {
     final s = LibraryStrings(isRu);
     final coverWidth = compact ? 38.0 : 50.0;
     final coverHeight = compact ? 54.0 : 70.0;
     final detailFontSize = compact ? 10.0 : 11.0;
     final list = ListView.separated(
+      controller: scrollController,
       padding: EdgeInsets.all(compact ? 8 : 12),
       // ignore: deprecated_member_use
       cacheExtent: 600.0,
@@ -1263,7 +1449,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                     children: [
                       Expanded(
                         child: Text(
-                          'Посл. чтение: Том ${entry.lastReadVolume ?? "1"} Гл ${entry.lastReadChapter}',
+                          s.lastReadProgress(
+                            entry.lastReadVolume ?? '1',
+                            entry.lastReadChapter ?? '',
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

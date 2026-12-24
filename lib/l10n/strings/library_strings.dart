@@ -152,6 +152,42 @@ class LibraryStrings extends AppStrings {
       ? 'Войдите в аккаунт MangaLib для синхронизации'
       : 'Sign in to MangaLib to sync';
   String get signIn => isRu ? 'Войти' : 'Sign In';
+  String syncStage(String current, String total, String label) => isRu
+      ? 'Синхронизация: $label ($current/$total)'
+      : 'Syncing: $label ($current/$total)';
+  String get syncFailed => isRu
+      ? 'Не удалось синхронизировать с MangaLib'
+      : 'Could not sync with MangaLib';
+  String get syncCancelled => isRu
+      ? 'Синхронизация отменена'
+      : 'Sync cancelled';
+  String get retry => isRu ? 'Повторить' : 'Retry';
+  String get exportFailed => isRu
+      ? 'Не удалось экспортировать резервную копию'
+      : 'Could not export backup';
+  String get restoreFailed => isRu
+      ? 'Не удалось восстановить резервную копию'
+      : 'Could not restore backup';
+  String get malExportFailed => isRu
+      ? 'Не удалось экспортировать в MyAnimeList'
+      : 'Could not export to MyAnimeList';
+  String get malImportFailed => isRu
+      ? 'Не удалось импортировать из MyAnimeList'
+      : 'Could not import from MyAnimeList';
+  String get loadErrorTitle => isRu
+      ? 'Не удалось загрузить библиотеку'
+      : 'Could not load library';
+  String get loadErrorMessage => isRu
+      ? 'Проверьте доступ к хранилищу и попробуйте ещё раз.'
+      : 'Check storage access and try again.';
+  String get copyError => isRu ? 'Скопировать текст ошибки' : 'Copy error';
+  String get errorCopied => isRu ? 'Текст ошибки скопирован' : 'Error copied';
+  String chapterProgress(String volume, String chapter) => isRu
+      ? 'Т.$volume Гл.$chapter'
+      : 'Vol. $volume Ch. $chapter';
+  String lastReadProgress(String volume, String chapter) => isRu
+      ? 'Посл. чтение: Том $volume Гл $chapter'
+      : 'Last read: Vol. $volume Ch. $chapter';
   String get backupShareText => isRu
       ? 'Резервная копия библиотеки MangaLoader'
       : 'MangaLoader Backup';

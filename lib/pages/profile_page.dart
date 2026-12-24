@@ -1,4 +1,5 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -8,13 +9,14 @@ import 'package:mangaloader/providers/settings_provider.dart';
 import 'package:mangaloader/providers/library_provider.dart';
 import 'package:mangaloader/providers/streak_provider.dart';
 import 'package:mangaloader/services/backup_service.dart';
-import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
+import 'package:mangaloader/services/mangalib_sync_service.dart';
 import 'package:mangaloader/src/rust/api/mangalib_client.dart' as rust_api;
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/widgets/manga_recap_modal.dart';
 import 'package:mangaloader/widgets/user_search_modal.dart';
 import 'package:mangaloader/widgets/home_sections_sheet.dart';
 import 'package:mangaloader/utils/plural.dart';
+import 'package:mangaloader/utils/tab_reselect.dart';
 import 'package:mangaloader/desktop/desktop_layout.dart';
 import 'package:mangaloader/desktop/desktop_platform.dart';
 import 'package:mangaloader/desktop/desktop_providers.dart';
@@ -22,13 +24,16 @@ import 'package:mangaloader/desktop/desktop_widgets.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({super.key, this.reselect});
+
+  final TabReselectSignal? reselect;
 
   @override
   ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
+  final ScrollController _scrollController = ScrollController();
   UserDetailedProfile? _detailedProfile;
   bool _isSyncing = false;
   int _unreadNotifications = 0;
@@ -36,8 +41,34 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   @override
   void initState() {
     super.initState();
+    widget.reselect?.addListener(_onReselect);
     _loadProfileDetails();
     _checkNotifications();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfilePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.reselect, oldWidget.reselect)) {
+      oldWidget.reselect?.removeListener(_onReselect);
+      widget.reselect?.addListener(_onReselect);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.reselect?.removeListener(_onReselect);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onReselect() {
+    unawaited(reselectOrRefresh(_scrollController, _refreshProfile));
+  }
+
+  Future<void> _refreshProfile() async {
+    await _loadProfileDetails();
+    await _checkNotifications();
   }
 
   Future<void> _loadProfileDetails() async {
@@ -66,44 +97,49 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _syncMangaLibBookmarks(bool isRu) async {
+    if (_isSyncing) return;
     final profile = ref.read(currentUserProfileProvider);
     if (profile == null) return;
 
     final s = ProfileStrings(isRu);
     setState(() => _isSyncing = true);
     try {
-      int imported = 0;
-      final statusMap = {
-        1: 'reading',
-        2: 'plan_to_read',
-        3: 'dropped',
-        4: 'completed',
-        5: 'favorites',
-        6: 'on_hold',
-      };
-
-      for (final entry in statusMap.entries) {
-        final bookmarks = await rust_api.getUserBookmarks(userId: profile.id, status: entry.key);
-        if (bookmarks.isNotEmpty) {
-          final count = await rust_storage.bulkImportBookmarks(items: bookmarks, listType: entry.value);
-          imported += count.toInt();
-        }
+      final result = await runMangaLibBookmarkSync(
+        context: context,
+        userId: profile.id.toInt(),
+        isRu: isRu,
+      );
+      if (!mounted) return;
+      if (result.cancelled) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(s.syncCancelled)),
+        );
+        return;
+      }
+      if (result.error != null) {
+        debugPrint('MangaLib profile sync failed: ${result.error}');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(s.syncFailed),
+            action: SnackBarAction(
+              label: s.retry,
+              onPressed: () {
+                if (mounted) _syncMangaLibBookmarks(isRu);
+              },
+            ),
+          ),
+        );
+        return;
       }
 
-      ref.read(libraryProvider.notifier).loadAll();
+      await ref.read(libraryProvider.notifier).loadAll();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(s.syncedTitles('$imported')),
+            content: Text(s.syncedTitles('${result.imported}')),
             backgroundColor: Colors.green.shade800,
           ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ProfileStrings.of(context).syncError('$e'))),
         );
       }
     } finally {
@@ -401,13 +437,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await _loadProfileDetails();
-          await _checkNotifications();
-        },
+        onRefresh: _refreshProfile,
         child: DesktopWidthLimit(
           maxWidth: DesktopLayout.formMaxWidth,
           child: ListView(
+              controller: _scrollController,
               padding: EdgeInsets.all(isDesktopPlatform ? 24 : 16),
               children: [
             // 1. User Profile Header Card
