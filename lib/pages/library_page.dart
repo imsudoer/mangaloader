@@ -32,6 +32,7 @@ import 'package:mangaloader/widgets/skeleton.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
 import 'package:mangaloader/widgets/empty_state.dart';
 import 'package:mangaloader/widgets/error_placeholder.dart';
+import 'package:mangaloader/widgets/shell_back_scope.dart';
 
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key, this.reselect});
@@ -82,7 +83,8 @@ class _CachedLibraryFilter {
   }
 }
 
-class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProviderStateMixin {
+class _LibraryPageState extends ConsumerState<LibraryPage>
+    with SingleTickerProviderStateMixin, ShellBackHandler {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   final List<ScrollController> _tabScrollControllers = List.generate(
@@ -487,14 +489,18 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
   }
 
   @override
+  String get shellBackRoute => '/library';
+
+  @override
+  bool handleShellBack() {
+    if (!_selectionMode) return false;
+    _exitSelectionMode();
+    return true;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !_selectionMode,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _selectionMode) _exitSelectionMode();
-      },
-      child: _buildScaffold(context),
-    );
+    return _buildScaffold(context);
   }
 
   Widget _buildScaffold(BuildContext context) {
@@ -1171,10 +1177,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                       ),
                     ),
                     // Dim unselected covers while picking a bulk action.
-                    if (_selectionMode && !isSelected)
-                      Positioned.fill(
-                        child: ColoredBox(color: Colors.black.withValues(alpha: 0.38)),
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: _selectionMode && !isSelected ? 1 : 0,
+                          duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          curve: Curves.easeOut,
+                          child: ColoredBox(
+                            color: Colors.black.withValues(alpha: 0.38),
+                          ),
+                        ),
                       ),
+                    ),
                     // Title and Progress Bar
                     Positioned(
                       bottom: compactGrid ? 5 : 8,

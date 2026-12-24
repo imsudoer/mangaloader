@@ -28,6 +28,7 @@ import 'package:mangaloader/widgets/glass_scrollbar.dart';
 import 'package:mangaloader/widgets/empty_state.dart';
 import 'package:mangaloader/utils/fuzzy_search.dart';
 import 'package:mangaloader/utils/tab_reselect.dart';
+import 'package:mangaloader/widgets/shell_back_scope.dart';
 
 typedef _ChapterEntry = ({DownloadedMangaGroup group, DownloadedChapterInfo chapter});
 
@@ -40,7 +41,8 @@ class DownloadsPage extends ConsumerStatefulWidget {
   ConsumerState<DownloadsPage> createState() => _DownloadsPageState();
 }
 
-class _DownloadsPageState extends ConsumerState<DownloadsPage> {
+class _DownloadsPageState extends ConsumerState<DownloadsPage>
+    with ShellBackHandler {
   List<DownloadedMangaGroup> _mangaGroups = [];
   List<LocalCbzFile> _localFiles = const [];
   bool _loading = true;
@@ -1340,6 +1342,16 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   }
 
   @override
+  String get shellBackRoute => '/downloads';
+
+  @override
+  bool handleShellBack() {
+    if (!_selectionMode) return false;
+    _exitSelectionMode();
+    return true;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final downloads = ref.watch(downloadProvider);
     final isRu = Localizations.localeOf(context).languageCode == 'ru';
@@ -1394,14 +1406,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
 
     final allVisibleSelected = _areAllVisibleSelected(filteredGroups);
 
-    return PopScope(
-      canPop: !_selectionMode,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _selectionMode) {
-          _exitSelectionMode();
-        }
-      },
-      child: Scaffold(
+    return Scaffold(
         appBar: _selectionMode
             ? AppBar(
                 leading: IconButton(
@@ -1859,7 +1864,6 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           ),
         ),
       ),
-    ),
     );
   }
 

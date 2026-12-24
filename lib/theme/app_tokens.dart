@@ -57,8 +57,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     surfaceChrome: Color(0xFF171717),
     surfaceCard: Color(0xFF242424),
     surfaceRaised: Color(0xFF2C2C2C),
-    border: Color(0xFF353535),
-    borderStrong: Color(0xFF3E3E3E),
+    border: Color(0xFF2B2B2B),
+    borderStrong: Color(0xFF343434),
     textPrimary: Color(0xFFD2D7DF),
     textSecondary: Color(0xFFBDBBB0),
     textStrong: Color(0xFFFFFFFF),
@@ -80,8 +80,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     surfaceChrome: Color(0xFFF8F9FA),
     surfaceCard: Color(0xFFFFFFFF),
     surfaceRaised: Color(0xFFEDEFE4),
-    border: Color(0xFFD9DDE3),
-    borderStrong: Color(0xFFC4C8CE),
+    border: Color(0xFFE9ECF0),
+    borderStrong: Color(0xFFD6DAE0),
     textPrimary: Color(0xFF222222),
     textSecondary: Color(0xFF6B6A62),
     textStrong: Color(0xFF222222),
@@ -103,8 +103,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     surfaceChrome: Color(0xFF000000),
     surfaceCard: Color(0xFF0A0A0A),
     surfaceRaised: Color(0xFF141414),
-    border: Color(0xFF222222),
-    borderStrong: Color(0xFF2A2A2A),
+    border: Color(0xFF1B1B1B),
+    borderStrong: Color(0xFF242424),
     textPrimary: Color(0xFFD2D7DF),
     textSecondary: Color(0xFFBDBBB0),
     textStrong: Color(0xFFFFFFFF),
@@ -212,8 +212,8 @@ class AppTokens {
   static const Color surfaceDeep = Color(0xFF181818);
   static const Color surfaceCard = Color(0xFF242424);
   static const Color surfaceRaised = Color(0xFF2C2C2C);
-  static const Color border = Color(0xFF353535);
-  static const Color borderStrong = Color(0xFF3E3E3E);
+  static const Color border = Color(0xFF2B2B2B);
+  static const Color borderStrong = Color(0xFF343434);
   static const Color textPrimary = Color(0xFFD2D7DF);
   static const Color textSecondary = Color(0xFFBDBBB0);
   static const Color warning = Color(0xFFE65100);

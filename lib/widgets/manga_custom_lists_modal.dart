@@ -186,7 +186,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
                         ),
                         selectedColor: col.withValues(alpha: 0.8),
                         backgroundColor: const Color(0xFF2A2A2A),
-                        side: BorderSide(color: isSelected ? col : const Color(0xFF3A3A3A)),
+                        side: BorderSide(color: isSelected ? col : const Color(0xFF2F2F2F)),
                         onSelected: (val) async {
                           if (val) {
                             await ref.read(customListsProvider.notifier).addMangaToList(listId, widget.mangaId);

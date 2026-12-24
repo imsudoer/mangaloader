@@ -28,6 +28,8 @@ import 'package:mangaloader/services/local_file_shelf.dart';
 import 'package:mangaloader/services/screen_wake_lock.dart';
 import 'package:mangaloader/widgets/manga_comments_modal.dart';
 import 'package:mangaloader/widgets/error_placeholder.dart';
+import 'package:mangaloader/widgets/reader_tiled_page.dart';
+import 'package:mangaloader/utils/reader_metrics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
@@ -154,6 +156,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   
   // Memory cache for CBZ page bytes
   final Map<int, Uint8List> _pageCache = {};
+  final Map<int, rust_cbz.CbzPageSlices> _pageSliceCache = {};
+  int get _maxPageSliceHeight => Platform.isAndroid ? 4096 : 8192;
 
   // Exact page geometry: the reader reserves every page height from the image
   // aspect ratio before the first decode, so scrolling and jumping never depend
@@ -166,6 +170,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   int _metricsPageCount = -1;
   double _metricsWidth = -1;
   double _metricsZoom = -1;
+  double _metricsTopInset = 0;
 
   int _currentPageIndex = 0;
   PageController? _pageController;
@@ -195,6 +200,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   bool? _appliedDualLayout;
   
   Timer? _saveTimer;
+  Future<void> _progressSave = Future<void>.value();
+  bool _isExiting = false;
+  bool _progressFlushed = false;
   int _mangaId = 0;
   bool _updateMarkCleared = false;
   String _chapterTitle = "";
@@ -581,27 +589,27 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   /// The result is what the vertical sliver uses for layout, so page offsets and
   /// the current page index are always exact instead of being guessed from the
   /// items that happen to be mounted.
-  void _ensureVerticalMetrics(double width) {
+  void _ensureVerticalMetrics(double width, double topInset) {
     if (_metricsWidth == width &&
         _metricsZoom == _zoomLevel &&
         _metricsPageCount == _totalPages &&
-        _metricsAspectVersion == _aspectVersion) {
+        _metricsAspectVersion == _aspectVersion &&
+        _metricsTopInset == topInset) {
       return;
     }
     _metricsWidth = width;
     _metricsZoom = _zoomLevel;
     _metricsPageCount = _totalPages;
     _metricsAspectVersion = _aspectVersion;
+    _metricsTopInset = topInset;
 
     _pageExtents = List<double>.generate(_totalPages, (index) {
       return width * _zoomLevel / _aspectFor(index) + _pageGap;
     });
-    _pageStarts = List<double>.filled(_totalPages, 0);
-    var offset = 0.0;
-    for (var i = 0; i < _totalPages; i++) {
-      _pageStarts[i] = offset;
-      offset += _pageExtents[i];
-    }
+    _pageStarts = computeReaderPageStarts(
+      extents: _pageExtents,
+      topInset: topInset,
+    );
   }
 
   int _pageIndexAtOffset(double offset) {
@@ -635,8 +643,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   }
 
   double _pageOffsetFor(int index) {
-    if (_pageStarts.isEmpty) return 0;
-    return _pageStarts[index.clamp(0, _pageStarts.length - 1)];
+    return readerPageOffset(
+      starts: _pageStarts,
+      topInset: _metricsTopInset,
+      index: index,
+    );
   }
 
   int _slideForPageIndex(int pageIndex, bool isDual) =>
@@ -715,7 +726,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _saveTimer?.cancel();
     _showControlsNotifier.dispose();
     _pageIndexNotifier.dispose();
-    if (_mangaId > 0 && _totalPages > 0) {
+    if (!_progressFlushed && _mangaId > 0 && _totalPages > 0) {
       rust_storage.saveReadingProgress(
         progress: ReadingPosition(
           mangaId: _mangaId,
@@ -781,6 +792,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _pinchPointers.clear();
     _pinching = false;
     _pageCache.clear();
+    _pageSliceCache.clear();
     _onlinePages = [];
     _pageAspects = [];
     _aspectVersion++;
@@ -930,7 +942,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         controller.jumpToPage(slide.clamp(0, _slideCount(_appliedDualLayout ?? false) - 1));
       }
     } else if (_scrollController.hasClients) {
-      _ensureVerticalMetrics(_verticalContentWidth(context));
+      _ensureVerticalMetrics(
+        _verticalContentWidth(context),
+        _verticalTopInset(context),
+      );
       final maxExtent = _scrollController.position.maxScrollExtent;
       _scrollController.jumpTo(_pageOffsetFor(targetIndex).clamp(0.0, maxExtent));
     }
@@ -1223,6 +1238,24 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
   }
 
+  Future<rust_cbz.CbzPageSlices?> _getCbzPageSlices(int index) async {
+    final cached = _pageSliceCache[index];
+    if (cached != null) return cached;
+    try {
+      final slices = await rust_cbz.readCbzPageForDisplay(
+        cbzPath: _cbzPath,
+        pageIndex: index,
+        maxSliceHeight: _maxPageSliceHeight,
+      );
+      _pageSliceCache[index] = slices;
+      _pageSliceCache.removeWhere((k, _) => (k - index).abs() > 2);
+      return slices;
+    } catch (e) {
+      debugPrint("Error splitting CBZ page $index: $e");
+      return null;
+    }
+  }
+
   void _onPageChanged(int index) {
     _currentPageIndex = index.clamp(0, _totalPages > 0 ? _totalPages - 1 : 0);
     _pageIndexNotifier.value = _currentPageIndex;
@@ -1241,82 +1274,131 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void _scheduleSaveProgress() {
     if (_totalPages <= 0) return;
     _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(seconds: 1), () async {
-      if (_mangaId == 0 && widget.slugUrl.isNotEmpty) {
-        final cached = await rust_storage.getCachedManga(slugUrl: widget.slugUrl);
-        if (cached != null) {
-          _mangaId = cached.id;
-        } else {
-          try {
-            final remote = await rust_api.getMangaDetails(slugUrl: widget.slugUrl);
-            _mangaId = remote.id;
-            await rust_storage.saveManga(manga: remote);
-          } catch (_) {}
-        }
-      }
-      if (_mangaId > 0) unawaited(_clearUpdateMark());
-      if (_mangaId == 0) {
-        if (widget.localCbzPath != null &&
-            widget.localCbzPath!.isNotEmpty &&
-            _totalPages > 0) {
-          await LocalFileShelf.saveProgress(
-            widget.localCbzPath!,
-            _currentPageIndex,
-            _totalPages,
-          );
-        }
-        return;
-      }
-
-      try {
-        final existingType = await rust_storage.getMangaListType(mangaId: _mangaId);
-        if (existingType == null || existingType.isEmpty) {
-          await rust_storage.addToList(mangaId: _mangaId, listType: "reading");
-        }
-      } catch (_) {}
-
-      await rust_storage.saveReadingProgress(
-        progress: ReadingPosition(
-          mangaId: _mangaId,
-          chapterVolume: widget.volume,
-          chapterNumber: widget.number,
-          pageIndex: _currentPageIndex,
-          scrollPosition: 0.0,
-          lastReadAt: DateTime.now().toIso8601String(),
-        )
-      );
-      // A chapter counts as read once the reader reached 90% of the pages, so the
-      // last spread does not have to be opened for the chapter to be marked read.
-      final threshold = _totalPages <= 1 ? 1 : (_totalPages * 0.9).ceil();
-      final isCompleted = _totalPages > 0 && (_currentPageIndex + 1) >= threshold;
-      await rust_storage.markChapterRead(
-        mangaId: _mangaId, 
-        volume: widget.volume, 
-        number: widget.number, 
-        pageIndex: _currentPageIndex, 
-        totalPages: _totalPages, 
-        isCompleted: isCompleted,
-      );
-      if (isCompleted) {
-        if (mounted) {
-          StreakNotificationService.scheduleDailyStreakReminder(
-            isRu: Localizations.localeOf(context).languageCode == 'ru',
-          );
-        }
-        if (ref.read(autoDeleteReadChaptersProvider) && _isDownloaded) {
-          try {
-            await rust_storage.deleteDownloadedChapter(
-              mangaId: _mangaId,
-              volume: widget.volume,
-              number: widget.number,
-            );
-            _isDownloaded = false;
-          } catch (e) {
-            debugPrint("Auto-delete read chapter error: $e");
-          }
-        }
-      }
+    _saveTimer = Timer(const Duration(seconds: 1), () {
+      _progressSave = _progressSave
+          .then((_) => _persistProgress())
+          .catchError((Object e) {
+        debugPrint("Error saving reading progress: $e");
+      });
     });
+  }
+
+  Future<void> _flushProgress() async {
+    _saveTimer?.cancel();
+    await _progressSave;
+    await _persistProgress();
+  }
+
+  Future<void> _persistProgress() async {
+    if (_totalPages <= 0) return;
+    if (_mangaId == 0 && widget.slugUrl.isNotEmpty) {
+      final cached = await rust_storage.getCachedManga(slugUrl: widget.slugUrl);
+      if (cached != null) {
+        _mangaId = cached.id;
+      } else {
+        try {
+          final remote = await rust_api.getMangaDetails(slugUrl: widget.slugUrl);
+          _mangaId = remote.id;
+          await rust_storage.saveManga(manga: remote);
+        } catch (_) {}
+      }
+    }
+    if (_mangaId > 0) unawaited(_clearUpdateMark());
+    if (_mangaId == 0) {
+      if (widget.localCbzPath != null &&
+          widget.localCbzPath!.isNotEmpty &&
+          _totalPages > 0) {
+        await LocalFileShelf.saveProgress(
+          widget.localCbzPath!,
+          _currentPageIndex,
+          _totalPages,
+        );
+      }
+      return;
+    }
+
+    try {
+      final existingType = await rust_storage.getMangaListType(mangaId: _mangaId);
+      if (existingType == null || existingType.isEmpty) {
+        await rust_storage.addToList(mangaId: _mangaId, listType: "reading");
+      }
+    } catch (_) {}
+
+    await rust_storage.saveReadingProgress(
+      progress: ReadingPosition(
+        mangaId: _mangaId,
+        chapterVolume: widget.volume,
+        chapterNumber: widget.number,
+        pageIndex: _currentPageIndex,
+        scrollPosition: 0.0,
+        lastReadAt: DateTime.now().toIso8601String(),
+      )
+    );
+    // A chapter counts as read once the reader reached 90% of the pages, so the
+    // last spread does not have to be opened for the chapter to be marked read.
+    final threshold = _totalPages <= 1 ? 1 : (_totalPages * 0.9).ceil();
+    final isCompleted = _totalPages > 0 && (_currentPageIndex + 1) >= threshold;
+    await rust_storage.markChapterRead(
+      mangaId: _mangaId,
+      volume: widget.volume,
+      number: widget.number,
+      pageIndex: _currentPageIndex,
+      totalPages: _totalPages,
+      isCompleted: isCompleted,
+    );
+    if (isCompleted) {
+      if (mounted) {
+        StreakNotificationService.scheduleDailyStreakReminder(
+          isRu: Localizations.localeOf(context).languageCode == 'ru',
+        );
+      }
+      if (ref.read(autoDeleteReadChaptersProvider) && _isDownloaded) {
+        try {
+          await rust_storage.deleteDownloadedChapter(
+            mangaId: _mangaId,
+            volume: widget.volume,
+            number: widget.number,
+          );
+          _isDownloaded = false;
+        } catch (e) {
+          debugPrint("Auto-delete read chapter error: $e");
+        }
+      }
+    }
+  }
+
+  Future<void> _handleExit() async {
+    if (_isExiting) return;
+    _isExiting = true;
+    try {
+      await _flushProgress();
+      _progressFlushed = true;
+    } catch (e) {
+      debugPrint("Error flushing reading progress: $e");
+    } finally {
+      if (mounted) Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _replaceChapter(String location) async {
+    try {
+      await _flushProgress();
+      _progressFlushed = true;
+    } catch (e) {
+      debugPrint("Error flushing reading progress: $e");
+    }
+    if (!mounted) return;
+    context.pushReplacement(location);
+  }
+
+  Widget _guardExit(Widget child) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_handleExit());
+      },
+      child: child,
+    );
   }
 
   bool _isDualPageActive(BuildContext context) {
@@ -1335,6 +1417,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     return width > DesktopLayout.readerVerticalMaxWidth
         ? DesktopLayout.readerVerticalMaxWidth
         : width;
+  }
+
+  double _verticalTopInset(BuildContext context) {
+    if (isDesktopPlatform) return 0;
+    return readerVerticalTopInset(MediaQuery.paddingOf(context));
   }
 
   void _setDesktopPageLayout({required bool dual}) {
@@ -1368,7 +1455,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           selectedBackgroundColor: AppTokens.accent,
           selectedForegroundColor: Colors.white,
           foregroundColor: Colors.white70,
-          side: const BorderSide(color: Colors.white24),
+          side: const BorderSide(color: Colors.white12),
           textStyle: const TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
@@ -1819,7 +1906,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
             label: s.read,
             onPressed: () {
               final branchQ = _nextChapter!.branchId != null ? "?branchId=${_nextChapter!.branchId}" : "";
-              context.pushReplacement('/read/${widget.slugUrl}/${_nextChapter!.volume}/${_nextChapter!.number}$branchQ');
+              unawaited(_replaceChapter('/read/${widget.slugUrl}/${_nextChapter!.volume}/${_nextChapter!.number}$branchQ'));
             },
           ),
           duration: const Duration(seconds: 4),
@@ -1856,7 +1943,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
-      _ensureVerticalMetrics(_verticalContentWidth(context));
+      _ensureVerticalMetrics(
+        _verticalContentWidth(context),
+        _verticalTopInset(context),
+      );
       final target = _pageStarts[visiblePage] +
           fraction * _pageExtents[visiblePage] -
           focusY;
@@ -1960,6 +2050,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
   Future<void> _reloadCurrentChapter() async {
     _pageCache.clear();
+    _pageSliceCache.clear();
     for (final p in _onlinePages) {
       final url = _resolveImageUrl(p.url);
       try {
@@ -2181,7 +2272,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final s = ReaderStrings(isRu);
 
     if (_isLoading) {
-      return Scaffold(
+      return _guardExit(
+        Scaffold(
         backgroundColor: _resolvedBgColor,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
@@ -2223,6 +2315,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
             ),
           ),
         ),
+        ),
       );
     }
 
@@ -2233,7 +2326,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       );
       final isLocked =
           rawError.contains('заблокирована') || rawError.contains('доступ');
-      return Scaffold(
+      return _guardExit(
+        Scaffold(
         backgroundColor: AppTokens.surfaceBase,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
@@ -2296,10 +2390,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
               ),
           ],
         ),
+        ),
       );
     }
 
-    return KeyboardListener(
+    return _guardExit(
+      KeyboardListener(
       focusNode: _focusNode,
       autofocus: true,
       onKeyEvent: _handleKeyEvent,
@@ -2489,7 +2585,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.8),
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: Colors.white24),
+                        border: Border.all(color: Colors.white12),
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
                       child: Column(
@@ -2743,6 +2839,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -2770,9 +2867,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       );
     } else if (_readMode == ReadMode.vertical) {
       final previousWidth = _metricsWidth;
+      final previousTopInset = _metricsTopInset;
       final width = _verticalContentWidth(context);
-      _ensureVerticalMetrics(width);
-      if (previousWidth > 0 && previousWidth != width) {
+      final topInset = _verticalTopInset(context);
+      _ensureVerticalMetrics(width, topInset);
+      if (previousWidth > 0 &&
+          (previousWidth != width || previousTopInset != topInset)) {
         // Rotation changes every extent, so keep the page that was being read at
         // the top instead of leaving the old pixel offset in place.
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2817,6 +2917,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                     ? const NeverScrollableScrollPhysics()
                     : const ClampingScrollPhysics(),
                 slivers: [
+                SliverToBoxAdapter(child: SizedBox(height: topInset)),
                 SliverVariedExtentList.builder(
                   itemCount: _totalPages,
                   itemExtentBuilder: (index, dimensions) =>
@@ -2827,11 +2928,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                       index: i,
                       extent: _pageExtents[i],
                       aspect: i < _pageAspects.length ? _pageAspects[i] : 0.0,
-                      cachedBytes: _pageCache[i],
+                      cachedSlices: _pageSliceCache[i],
                       isDownloaded: _isDownloaded,
                       onlinePages: _onlinePages,
                       resolveImageUrl: _resolveImageUrl,
-                      getCbzPage: _getCbzPage,
+                      getCbzPageSlices: _getCbzPageSlices,
                       reloadImage: _reloadImage,
                       zoomLevel: _zoomLevel,
                       upscale: _upscaleEnabled,
@@ -2964,10 +3065,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           );
         },
       );
-      if (!isDesktopPlatform) return pageView;
+      final horizontal = SafeArea(
+        top: true,
+        bottom: false,
+        child: pageView,
+      );
+      if (!isDesktopPlatform) return horizontal;
       return Listener(
         onPointerSignal: _handleDesktopPagePointerSignal,
-        child: pageView,
+        child: horizontal,
       );
     }
   }
@@ -2975,18 +3081,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void _navigateToPrevChapter() {
     if (_prevChapter != null) {
       final branchQ = _prevChapter!.branchId != null ? "?branchId=${_prevChapter!.branchId}" : "";
-      context.pushReplacement('/read/${widget.slugUrl}/${_prevChapter!.volume}/${_prevChapter!.number}$branchQ');
+      unawaited(_replaceChapter('/read/${widget.slugUrl}/${_prevChapter!.volume}/${_prevChapter!.number}$branchQ'));
     } else if (_prevLocalCbzPath != null) {
-      context.pushReplacement('/read-local?path=${Uri.encodeComponent(_prevLocalCbzPath!)}');
+      unawaited(_replaceChapter('/read-local?path=${Uri.encodeComponent(_prevLocalCbzPath!)}'));
     }
   }
 
   void _navigateToNextChapter() {
     if (_nextChapter != null) {
       final branchQ = _nextChapter!.branchId != null ? "?branchId=${_nextChapter!.branchId}" : "";
-      context.pushReplacement('/read/${widget.slugUrl}/${_nextChapter!.volume}/${_nextChapter!.number}$branchQ');
+      unawaited(_replaceChapter('/read/${widget.slugUrl}/${_nextChapter!.volume}/${_nextChapter!.number}$branchQ'));
     } else if (_nextLocalCbzPath != null) {
-      context.pushReplacement('/read-local?path=${Uri.encodeComponent(_nextLocalCbzPath!)}');
+      unawaited(_replaceChapter('/read-local?path=${Uri.encodeComponent(_nextLocalCbzPath!)}'));
     }
   }
 
@@ -3178,9 +3284,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       Navigator.pop(context);
       return;
     }
-    context.pushReplacement(
+    unawaited(_replaceChapter(
       '/read/${bookmark.slugUrl}/${bookmark.volume}/${bookmark.number}?page=${bookmark.pageIndex}',
-    );
+    ));
   }
 
   void _showBookmarksSheet() {
@@ -3498,7 +3604,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                               Navigator.pop(ctx);
                               if (!isCurrent) {
                                 final branchQ = c.branchId != null ? "?branchId=${c.branchId}" : "";
-                                context.pushReplacement('/read/${widget.slugUrl}/${c.volume}/${c.number}$branchQ');
+                                unawaited(_replaceChapter('/read/${widget.slugUrl}/${c.volume}/${c.number}$branchQ'));
                               }
                             },
                           );
@@ -4080,7 +4186,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         decoration: BoxDecoration(
           color: AppTokens.surfaceCard,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF383838)),
+          border: Border.all(color: const Color(0xFF2F2F2F)),
         ),
         child: Column(
           children: [
@@ -4102,7 +4208,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white70,
-                  side: const BorderSide(color: Color(0xFF484848)),
+                  side: const BorderSide(color: Color(0xFF3A3A3A)),
                   minimumSize: const Size.fromHeight(42),
                 ),
                 onPressed: _navigateToPrevChapter,
@@ -4220,7 +4326,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white70,
-                side: const BorderSide(color: Color(0xFF484848)),
+                side: const BorderSide(color: Color(0xFF3A3A3A)),
                 minimumSize: const Size.fromHeight(42),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -4258,11 +4364,11 @@ class _VerticalReaderPageItem extends StatefulWidget {
   final int index;
   final double extent;
   final double aspect;
-  final Uint8List? cachedBytes;
+  final rust_cbz.CbzPageSlices? cachedSlices;
   final bool isDownloaded;
   final List<ChapterPage> onlinePages;
   final String Function(String) resolveImageUrl;
-  final Future<Uint8List?> Function(int) getCbzPage;
+  final Future<rust_cbz.CbzPageSlices?> Function(int) getCbzPageSlices;
   final Future<void> Function(String) reloadImage;
   final double zoomLevel;
   final bool upscale;
@@ -4276,11 +4382,11 @@ class _VerticalReaderPageItem extends StatefulWidget {
     required this.index,
     required this.extent,
     required this.aspect,
-    required this.cachedBytes,
+    required this.cachedSlices,
     required this.isDownloaded,
     required this.onlinePages,
     required this.resolveImageUrl,
-    required this.getCbzPage,
+    required this.getCbzPageSlices,
     required this.reloadImage,
     required this.zoomLevel,
     required this.upscale,
@@ -4298,7 +4404,7 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
   static const double _minAspect = 0.005;
   static const double _maxAspect = 50.0;
 
-  Uint8List? _cbzBytes;
+  rust_cbz.CbzPageSlices? _cbzSlices;
   bool _isLoadingCbz = false;
   bool _cbzError = false;
   bool _aspectReported = false;
@@ -4326,12 +4432,24 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
     stream.addListener(listener);
   }
 
+  void _reportKnownAspect(double aspect) {
+    if (_aspectReported) return;
+    if (!aspect.isFinite || aspect <= _minAspect || aspect >= _maxAspect) return;
+    _aspectReported = true;
+    if (widget.aspect > _minAspect && (aspect - widget.aspect).abs() <= 0.005) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onMeasuredAspect(widget.index, aspect);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
-    _cbzBytes = widget.cachedBytes;
-    if (widget.isDownloaded && _cbzBytes == null) {
-      _loadCbzBytes();
+    _cbzSlices = widget.cachedSlices;
+    if (widget.isDownloaded && _cbzSlices == null) {
+      _loadCbzSlices();
     }
   }
 
@@ -4343,23 +4461,23 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
     }
     // The chapter can be downloaded (or auto-deleted) while it is open.
     if (widget.isDownloaded && !oldWidget.isDownloaded) {
-      _cbzBytes = widget.cachedBytes;
+      _cbzSlices = widget.cachedSlices;
       _cbzError = false;
-      if (_cbzBytes == null) _loadCbzBytes();
-    } else if (_cbzBytes == null && widget.cachedBytes != null) {
-      _cbzBytes = widget.cachedBytes;
+      if (_cbzSlices == null) _loadCbzSlices();
+    } else if (_cbzSlices == null && widget.cachedSlices != null) {
+      _cbzSlices = widget.cachedSlices;
     }
   }
 
-  void _loadCbzBytes() async {
+  void _loadCbzSlices() async {
     if (_isLoadingCbz) return;
     _isLoadingCbz = true;
     try {
-      final bytes = await widget.getCbzPage(widget.index);
+      final slices = await widget.getCbzPageSlices(widget.index);
       if (mounted) {
         setState(() {
-          _cbzBytes = bytes;
-          _cbzError = bytes == null;
+          _cbzSlices = slices;
+          _cbzError = slices == null;
           _isLoadingCbz = false;
         });
       }
@@ -4398,23 +4516,50 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
 
     Widget content;
     if (widget.isDownloaded) {
-      if (_cbzBytes != null) {
-        final provider = MemoryImage(_cbzBytes!);
-        _reportAspect(provider, context);
-        content = Image(
-          image: ResizeImage(
-            provider,
-            width: cacheWidth,
-            height: maxTextureHeight,
-            policy: ResizeImagePolicy.fit,
-          ),
-          width: itemWidth,
-          height: boxHeight,
-          fit: fit,
-          alignment: Alignment.topCenter,
-          filterQuality: FilterQuality.high,
-          gaplessPlayback: true,
-        );
+      final slices = _cbzSlices;
+      if (slices != null) {
+        final pageWidth = slices.width;
+        final pageHeight = slices.height;
+        if (pageWidth > 0 && pageHeight > 0) {
+          _reportKnownAspect(pageWidth / pageHeight);
+        }
+        final tiles = slices.slices;
+        if (tiles.length == 1) {
+          final provider = MemoryImage(tiles.first.bytes);
+          if (pageWidth <= 0 || pageHeight <= 0) {
+            _reportAspect(provider, context);
+          }
+          content = Image(
+            image: ResizeImage(
+              provider,
+              width: cacheWidth,
+              height: maxTextureHeight,
+              policy: ResizeImagePolicy.fit,
+            ),
+            width: itemWidth,
+            height: boxHeight,
+            fit: fit,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.high,
+            gaplessPlayback: true,
+          );
+        } else if (tiles.isNotEmpty) {
+          final aspect = pageWidth > 0 && pageHeight > 0
+              ? pageWidth / pageHeight
+              : (knownAspect ? widget.aspect : 0.72);
+          content = ReaderTiledPage(
+            slices: slices,
+            width: width,
+            aspect: aspect,
+            cacheWidth: cacheWidth,
+          );
+        } else {
+          content = Container(
+            color: AppTokens.surfaceDeep,
+            alignment: Alignment.center,
+            child: const Icon(Icons.broken_image, color: Colors.white54),
+          );
+        }
       } else if (_cbzError) {
         content = Container(
           color: AppTokens.surfaceDeep,

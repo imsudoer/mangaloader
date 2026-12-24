@@ -402,6 +402,103 @@ pub fn read_cbz_page(cbz_path: String, page_index: i64) -> Result<Vec<u8>> {
     })
 }
 
+pub struct CbzPageSlice {
+    pub bytes: Vec<u8>,
+    pub height: i64,
+}
+
+pub struct CbzPageSlices {
+    pub width: i64,
+    pub height: i64,
+    pub slices: Vec<CbzPageSlice>,
+}
+
+/// Splits a tall page into vertical strips at original resolution. Android GPU
+/// textures cap around 4096 px, so decoding the full strip scales its width down
+/// to fit and makes downloaded pages look compressed. Lossless WebP keeps every
+/// pixel while each strip stays inside the texture limit.
+fn split_page_for_display(data: Vec<u8>, max_slice_height: i64) -> CbzPageSlices {
+    let (header_width, header_height) = image_dimensions(&data).unwrap_or((0, 0));
+    let max_height = max_slice_height.clamp(256, 16384) as u32;
+
+    let fallback = || CbzPageSlices {
+        width: header_width as i64,
+        height: header_height as i64,
+        slices: vec![CbzPageSlice {
+            bytes: data.clone(),
+            height: header_height as i64,
+        }],
+    };
+
+    if header_width == 0 || header_height <= max_height {
+        return fallback();
+    }
+
+    let Ok(image) = image::load_from_memory(&data) else {
+        return fallback();
+    };
+    let width = image.width();
+    let height = image.height();
+    if width == 0 || height <= max_height {
+        return CbzPageSlices {
+            width: width as i64,
+            height: height as i64,
+            slices: vec![CbzPageSlice {
+                bytes: data,
+                height: height as i64,
+            }],
+        };
+    }
+
+    let mut slices = Vec::new();
+    let mut top = 0;
+    while top < height {
+        let slice_height = max_height.min(height - top);
+        let crop = image.crop_imm(0, top, width, slice_height);
+        let mut encoded = Vec::new();
+        if encode_lossless_webp(&crop, &mut encoded).is_err() {
+            return fallback();
+        }
+        slices.push(CbzPageSlice {
+            bytes: encoded,
+            height: slice_height as i64,
+        });
+        top += slice_height;
+    }
+
+    CbzPageSlices {
+        width: width as i64,
+        height: height as i64,
+        slices,
+    }
+}
+
+pub fn read_cbz_page_for_display(
+    cbz_path: String,
+    page_index: i64,
+    max_slice_height: i64,
+) -> Result<CbzPageSlices> {
+    let bytes = read_cbz_page(cbz_path, page_index)?;
+    Ok(split_page_for_display(bytes, max_slice_height))
+}
+
+fn encode_lossless_webp(image: &image::DynamicImage, out: &mut Vec<u8>) -> Result<()> {
+    use image::ImageEncoder;
+    let encoder = image::codecs::webp::WebPEncoder::new_lossless(out);
+    if image.color().has_alpha() {
+        let rgba = image.to_rgba8();
+        encoder
+            .write_image(rgba.as_raw(), rgba.width(), rgba.height(), image::ExtendedColorType::Rgba8)
+            .context("Failed to encode lossless WebP page slice")?;
+    } else {
+        let rgb = image.to_rgb8();
+        encoder
+            .write_image(rgb.as_raw(), rgb.width(), rgb.height(), image::ExtendedColorType::Rgb8)
+            .context("Failed to encode lossless WebP page slice")?;
+    }
+    Ok(())
+}
+
 fn lock_cache() -> std::sync::MutexGuard<'static, ArchiveCache> {
     ARCHIVE_CACHE.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
@@ -1034,6 +1131,71 @@ mod page_size_tests {
     #[test]
     fn rejects_unknown_headers() {
         assert_eq!(image_dimensions(b"not an image at all"), None);
+    }
+}
+
+#[cfg(test)]
+mod page_slice_tests {
+    use super::split_page_for_display;
+
+    fn sample_png(width: u32, height: u32) -> Vec<u8> {
+        let mut image = image::RgbImage::new(width, height);
+        for (x, y, pixel) in image.enumerate_pixels_mut() {
+            *pixel = image::Rgb([
+                ((x * 3 + y) % 251) as u8,
+                ((y * 5 + x) % 241) as u8,
+                ((x * 7 + y * 11) % 239) as u8,
+            ]);
+        }
+        let mut out = Vec::new();
+        image::DynamicImage::ImageRgb8(image)
+            .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
+            .expect("encode sample png");
+        out
+    }
+
+    #[test]
+    fn short_pages_keep_original_bytes() {
+        let source = sample_png(64, 120);
+        let slices = split_page_for_display(source.clone(), 256);
+        assert_eq!(slices.slices.len(), 1);
+        assert_eq!(slices.slices[0].bytes, source);
+        assert_eq!(slices.width, 64);
+        assert_eq!(slices.height, 120);
+    }
+
+    #[test]
+    fn tall_pages_split_without_losing_pixels() {
+        let slices = split_page_for_display(sample_png(96, 700), 256);
+        assert_eq!(slices.width, 96);
+        assert_eq!(slices.height, 700);
+        assert_eq!(slices.slices.len(), 3);
+        assert_eq!(
+            slices.slices.iter().map(|slice| slice.height).sum::<i64>(),
+            700
+        );
+        for slice in &slices.slices {
+            let decoded = image::load_from_memory(&slice.bytes).expect("decode slice");
+            assert_eq!(decoded.width(), 96);
+            assert_eq!(decoded.height(), slice.height as u32);
+        }
+    }
+
+    #[test]
+    fn undecodable_tall_data_falls_back_to_original() {
+        let header_only = {
+            let mut bytes = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+            bytes.extend_from_slice(&13u32.to_be_bytes());
+            bytes.extend_from_slice(b"IHDR");
+            bytes.extend_from_slice(&760u32.to_be_bytes());
+            bytes.extend_from_slice(&9000u32.to_be_bytes());
+            bytes
+        };
+        let slices = split_page_for_display(header_only.clone(), 256);
+        assert_eq!(slices.slices.len(), 1);
+        assert_eq!(slices.slices[0].bytes, header_only);
+        assert_eq!(slices.width, 760);
+        assert_eq!(slices.height, 9000);
     }
 }
 

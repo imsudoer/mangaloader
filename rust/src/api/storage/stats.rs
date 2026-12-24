@@ -9,7 +9,7 @@ use crate::api::models::{
 use crate::api::storage::with_conn;
 use anyhow::Result;
 use chrono::Datelike;
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension};
 
 pub(crate) fn save_reading_progress(progress: ReadingPosition) -> Result<()> {
     with_conn(|conn| {
@@ -289,27 +289,35 @@ pub(crate) fn sync_reading_streak(days: i64) -> Result<ReadingStreakInfo> {
     })
 }
 
-pub(crate) fn get_chapter_history(manga_id: i64) -> Result<Vec<ChapterHistory>> {
-    with_conn(|conn| {
-        let mut stmt = conn.prepare("SELECT * FROM chapter_history WHERE manga_id = ?1")?;
-        let iter = stmt.query_map(params![manga_id], |row| {
-            Ok(ChapterHistory {
-                manga_id: row.get("manga_id")?,
-                volume: row.get("volume")?,
-                number: row.get("number")?,
-                page_index: row.get("page_index")?,
-                total_pages: row.get("total_pages")?,
-                is_completed: row.get("is_completed")?,
-                last_read_at: row.get("last_read_at")?,
-            })
-        })?;
+fn chapter_history_for_conn(conn: &Connection, manga_id: i64) -> Result<Vec<ChapterHistory>> {
+    // chapter_history stores one row per chapter; callers take the first row as
+    // "where to continue", so the newest read must come first. The rowid tie-break
+    // decides chapters touched within the same second.
+    let mut stmt = conn.prepare(
+        "SELECT * FROM chapter_history WHERE manga_id = ?1
+         ORDER BY datetime(last_read_at) DESC, rowid DESC",
+    )?;
+    let iter = stmt.query_map(params![manga_id], |row| {
+        Ok(ChapterHistory {
+            manga_id: row.get("manga_id")?,
+            volume: row.get("volume")?,
+            number: row.get("number")?,
+            page_index: row.get("page_index")?,
+            total_pages: row.get("total_pages")?,
+            is_completed: row.get("is_completed")?,
+            last_read_at: row.get("last_read_at")?,
+        })
+    })?;
 
-        let mut res = Vec::new();
-        for r in iter {
-            res.push(r?);
-        }
-        Ok(res)
-    })
+    let mut res = Vec::new();
+    for r in iter {
+        res.push(r?);
+    }
+    Ok(res)
+}
+
+pub(crate) fn get_chapter_history(manga_id: i64) -> Result<Vec<ChapterHistory>> {
+    with_conn(|conn| chapter_history_for_conn(conn, manga_id))
 }
 
 pub(crate) fn get_reading_statistics() -> Result<ReadingStatistics> {
@@ -1284,6 +1292,55 @@ mod tests {
         assert!(activity.days.is_empty());
         assert_eq!(activity.this_week_chapters, 0);
         assert_eq!(activity.last_week_chapters, 1);
+    }
+
+    fn history_connection() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE chapter_history (
+                manga_id INTEGER NOT NULL,
+                volume TEXT NOT NULL,
+                number TEXT NOT NULL,
+                page_index INTEGER DEFAULT 0,
+                total_pages INTEGER DEFAULT 0,
+                is_completed BOOLEAN DEFAULT 0,
+                last_read_at TEXT NOT NULL,
+                PRIMARY KEY (manga_id, volume, number)
+            );",
+        )
+        .unwrap();
+        conn
+    }
+
+    #[test]
+    fn chapter_history_lists_most_recently_read_first() {
+        let conn = history_connection();
+        for (number, at) in [
+            ("1", "2026-12-24 10:00:00"),
+            ("2", "2026-12-24 11:00:00"),
+            ("3", "2026-12-24 12:00:00"),
+        ] {
+            conn.execute(
+                "INSERT INTO chapter_history (manga_id, volume, number, page_index, total_pages, is_completed, last_read_at)
+                 VALUES (1, '1', ?1, 0, 20, 1, ?2)",
+                params![number, at],
+            )
+            .unwrap();
+        }
+
+        let history = chapter_history_for_conn(&conn, 1).unwrap();
+        let numbers: Vec<&str> = history.iter().map(|h| h.number.as_str()).collect();
+        assert_eq!(numbers, vec!["3", "2", "1"]);
+
+        // Re-reading chapter 1 within the same second must still move it to the top.
+        conn.execute(
+            "INSERT OR REPLACE INTO chapter_history (manga_id, volume, number, page_index, total_pages, is_completed, last_read_at)
+             VALUES (1, '1', '1', 0, 20, 1, '2026-12-24 12:00:00')",
+            [],
+        )
+        .unwrap();
+        let history = chapter_history_for_conn(&conn, 1).unwrap();
+        assert_eq!(history.first().unwrap().number, "1");
     }
 
     #[test]

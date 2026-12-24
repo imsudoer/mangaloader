@@ -191,7 +191,7 @@ class _MangaCoverShowcaseState extends State<MangaCoverShowcase>
                               end: Alignment.bottomRight,
                             ),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFF3E3E3E)),
+                            border: Border.all(color: const Color(0xFF303030)),
                             boxShadow: const [
                               BoxShadow(color: Color(0x55000000), blurRadius: 22, offset: Offset(0, 10)),
                             ],

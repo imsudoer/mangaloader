@@ -98,7 +98,9 @@ class _DownloadButtonState extends State<DownloadButton> {
                 if (isDownloading)
                   Positioned(
                     left: 0, top: 0, bottom: 0,
-                    child: Container(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
                       width: constraints.maxWidth * widget.progress.clamp(0.0, 1.0),
                       color: barColor.withValues(alpha: 0.6),
                     ),

@@ -29,6 +29,7 @@ import 'pages/history_page.dart';
 import 'pages/bookmarks_page.dart';
 import 'widgets/offline_banner.dart';
 import 'widgets/manga_card.dart' show CoverHeroScope;
+import 'widgets/shell_back_scope.dart';
 import 'l10n/strings/shell_strings.dart';
 import 'providers/settings_provider.dart';
 import 'utils/tab_reselect.dart';
@@ -226,6 +227,8 @@ class _MangaLoaderAppState extends ConsumerState<MangaLoaderApp>
           theme: lightThemeToUse,
           darkTheme: darkThemeToUse,
           themeMode: themeMode,
+          themeAnimationDuration: AppTokens.slow,
+          themeAnimationCurve: Curves.easeOutCubic,
           locale: locale,
           // Keeps the navigation stack when Android recreates the activity after
           // the user spends time in another app; without it the process restart
@@ -278,13 +281,37 @@ Page<void> _adaptivePage(
     key: state.pageKey,
     child: child,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      return SlideTransition(
-        position: Tween<Offset>(begin: begin, end: Offset.zero)
-            .chain(CurveTween(curve: Curves.easeOutCubic))
-            .animate(animation),
-        child: child,
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+      final fade = Tween<double>(begin: 0, end: 1)
+          .chain(CurveTween(curve: Curves.easeOut))
+          .animate(animation);
+      final slide = Tween<Offset>(
+        begin: Offset(begin.dx * 0.35, begin.dy * 0.35),
+        end: Offset.zero,
+      ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation);
+      return FadeTransition(
+        opacity: fade,
+        child: SlideTransition(position: slide, child: child),
       );
     },
+  );
+}
+
+Widget _readerTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Widget child,
+) {
+  if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+  final fade = Tween<double>(begin: 0, end: 1)
+      .chain(CurveTween(curve: Curves.easeOut))
+      .animate(animation);
+  final scale = Tween<double>(begin: 1.015, end: 1)
+      .chain(CurveTween(curve: Curves.easeOutCubic))
+      .animate(animation);
+  return FadeTransition(
+    opacity: fade,
+    child: ScaleTransition(scale: scale, child: child),
   );
 }
 
@@ -336,11 +363,18 @@ GoRouter _buildRouter(String initialLocation) => GoRouter(
         key: state.pageKey,
         child: const LoginWebviewPage(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
-                .chain(CurveTween(curve: Curves.easeOutCubic))
-                .animate(animation),
-            child: child,
+          if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+          final fade = Tween<double>(begin: 0, end: 1)
+              .chain(CurveTween(curve: Curves.easeOut))
+              .animate(animation);
+          return FadeTransition(
+            opacity: fade,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
+                  .chain(CurveTween(curve: Curves.easeOutCubic))
+                  .animate(animation),
+              child: child,
+            ),
           );
         },
       ),
@@ -395,9 +429,8 @@ GoRouter _buildRouter(String initialLocation) => GoRouter(
             localCbzPath: filePath,
             initialPageIndex: initialPage,
           ),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
+          transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+              _readerTransition(context, animation, child),
         );
       },
     ),
@@ -417,9 +450,8 @@ GoRouter _buildRouter(String initialLocation) => GoRouter(
             branchId: branchId,
             initialPageIndex: initialPage,
           ),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
+          transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+              _readerTransition(context, animation, child),
         );
       },
     ),
@@ -437,7 +469,8 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell>
+    with SingleTickerProviderStateMixin {
   static const List<String> _tabRoutes = [
     '/',
     '/search',
@@ -455,11 +488,47 @@ class _AppShellState extends State<AppShell> {
     _tabRoutes.length,
     (_) => TabReselectSignal(),
   );
+  final ShellBackRegistry _shellBackRegistry = ShellBackRegistry();
+  late final AnimationController _tabSwitchController;
+  late final Animation<double> _tabFade;
+  late final Animation<Offset> _tabSlide;
 
   int get _selectedIndex => _indexForLocation(widget.location);
 
   @override
+  void initState() {
+    super.initState();
+    _tabSwitchController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+      value: 1,
+    );
+    final curve = _tabSwitchController.drive(
+      CurveTween(curve: Curves.easeOutCubic),
+    );
+    _tabFade = Tween<double>(begin: 0.72, end: 1).animate(curve);
+    _tabSlide = Tween<Offset>(
+      begin: const Offset(0, 0.012),
+      end: Offset.zero,
+    ).animate(curve);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_indexForLocation(oldWidget.location) !=
+        _indexForLocation(widget.location)) {
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _tabSwitchController.value = 1;
+      } else {
+        _tabSwitchController.forward(from: 0);
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    _tabSwitchController.dispose();
     for (final signal in _reselectSignals) {
       signal.dispose();
     }
@@ -489,17 +558,22 @@ class _AppShellState extends State<AppShell> {
     final selectedIndex = _selectedIndex;
 
     if (isDesktopPlatform) {
-      return DesktopShell(
-        location: widget.location,
-        child: _buildTabStack(selectedIndex),
+      return _wrapShellBack(
+        selectedIndex,
+        DesktopShell(
+          location: widget.location,
+          child: _animatedTabStack(selectedIndex),
+        ),
       );
     }
 
     final s = ShellStrings.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      body: _buildTabStack(selectedIndex),
+    return _wrapShellBack(
+      selectedIndex,
+      Scaffold(
+      body: _animatedTabStack(selectedIndex),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -607,6 +681,32 @@ class _AppShellState extends State<AppShell> {
             ),
           ),
         ),
+      ),
+    ),
+    );
+  }
+
+  Widget _wrapShellBack(int selectedIndex, Widget child) {
+    return ShellBackScope(
+      registry: _shellBackRegistry,
+      child: PopScope(
+        canPop: selectedIndex == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (_shellBackRegistry.handleBack(widget.location)) return;
+          if (selectedIndex != 0) context.go('/');
+        },
+        child: child,
+      ),
+    );
+  }
+
+  Widget _animatedTabStack(int selectedIndex) {
+    return FadeTransition(
+      opacity: _tabFade,
+      child: SlideTransition(
+        position: _tabSlide,
+        child: _buildTabStack(selectedIndex),
       ),
     );
   }

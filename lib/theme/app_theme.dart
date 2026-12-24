@@ -33,12 +33,12 @@ class AppTheme {
   static const _lightSurfaceVariant = Color(0xFFEDEFE4);
   static const _lightOnSurface = Color(0xFF222222);
   static const _lightOnSurfaceVariant = Color(0xFF6B6A62);
-  static const _lightPrimary = AppTokens.border;
+  static const _lightPrimary = Color(0xFF353535);
   static const _lightPrimaryContainer = AppTokens.textPrimary;
   static const _lightOnPrimary = Color(0xFFFFFFFF);
   static const _lightSecondary = AppTokens.accent;
   static const _lightSecondaryContainer = Color(0xFFEAE9E4);
-  static const _lightOnSecondaryContainer = AppTokens.border;
+  static const _lightOnSecondaryContainer = Color(0xFF353535);
   static const _lightTertiary = AppTokens.accent;
   static const _lightOnTertiary = Color(0xFFFFFFFF);
   static const _lightError = Color(0xFFD32F2F);
@@ -235,7 +235,7 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFF333333), width: 1),
+          side: const BorderSide(color: Color(0xFF2B2B2B), width: 1),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -245,7 +245,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
         ),
-        side: const BorderSide(color: Color(0xFF3A3A3A), width: 0.8),
+        side: const BorderSide(color: Color(0xFF2E2E2E), width: 0.8),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -283,7 +283,7 @@ class AppTheme {
         backgroundColor: const Color(0xFF222222),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFF383838)),
+          side: const BorderSide(color: Color(0xFF2E2E2E)),
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
@@ -345,7 +345,7 @@ class AppTheme {
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: Color(0xFF2E2E2E),
+        color: Color(0xFF262626),
         thickness: 1,
         space: 1,
       ),
@@ -404,7 +404,7 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFE2E4E8), width: 1),
+          side: const BorderSide(color: Color(0xFFE9ECF0), width: 1),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -433,7 +433,7 @@ class AppTheme {
         elevation: 10,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          side: const BorderSide(color: Color(0xFFD9DDE3), width: 1),
+          side: const BorderSide(color: Color(0xFFE3E6EB), width: 1),
         ),
         textStyle: textTheme.bodyMedium,
       ),
@@ -472,7 +472,7 @@ class AppTheme {
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: Color(0xFFE4E7EC),
+        color: Color(0xFFEEF0F4),
         thickness: 1,
         space: 1,
       ),
@@ -531,7 +531,7 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFF222222), width: 1),
+          side: const BorderSide(color: Color(0xFF1B1B1B), width: 1),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -541,7 +541,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
         ),
-        side: const BorderSide(color: Color(0xFF262626), width: 0.8),
+        side: const BorderSide(color: Color(0xFF1F1F1F), width: 0.8),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -549,7 +549,7 @@ class AppTheme {
         fillColor: const Color(0xFF0F0F0F),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF2A2A2A), width: 1),
+          borderSide: const BorderSide(color: Color(0xFF222222), width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -564,7 +564,7 @@ class AppTheme {
         elevation: 10,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          side: const BorderSide(color: Color(0xFF2A2A2A), width: 1),
+          side: const BorderSide(color: Color(0xFF222222), width: 1),
         ),
         textStyle: textTheme.bodyMedium,
       ),
@@ -573,7 +573,7 @@ class AppTheme {
         decoration: BoxDecoration(
           color: const Color(0xFF1C1C1C),
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          border: Border.all(color: const Color(0xFF2E2E2E), width: 1),
+          border: Border.all(color: const Color(0xFF242424), width: 1),
         ),
         textStyle: textTheme.bodySmall?.copyWith(color: AppTokens.textPrimary),
       ),

@@ -193,7 +193,7 @@ class AppUpdateBottomSheet extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: isAmoled ? const Color(0xFF141414) : const Color(0xFF262626),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF383838)),
+                    border: Border.all(color: const Color(0xFF2F2F2F)),
                   ),
                   child: Row(
                     children: [

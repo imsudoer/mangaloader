@@ -38,7 +38,7 @@ import 'package:mangaloader/desktop/desktop_providers.dart';
 import 'package:mangaloader/theme/app_theme.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 
-final mangaHistoryProvider = FutureProvider.family<List<ChapterHistory>, int>((ref, mangaId) async {
+final mangaHistoryProvider = FutureProvider.autoDispose.family<List<ChapterHistory>, int>((ref, mangaId) async {
   return rust_storage.getChapterHistory(mangaId: mangaId);
 });
 

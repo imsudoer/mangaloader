@@ -516,19 +516,23 @@ class _HomePageState extends ConsumerState<HomePage> {
         ref.read(topViewsPeriodProvider.notifier).state = key;
       },
       borderRadius: BorderRadius.circular(8),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: isActive ? context.tokens.accent : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Text(
-          label,
+        child: AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
           style: TextStyle(
             fontSize: 11,
             fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
             color: isActive ? context.tokens.onAccent : context.tokens.textSecondary,
           ),
+          child: Text(label),
         ),
       ),
     );

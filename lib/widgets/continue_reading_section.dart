@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:mangaloader/providers/continue_reading_provider.dart';
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
+import 'package:mangaloader/widgets/cover_tilt.dart';
 import 'package:mangaloader/l10n/strings/continue_reading_strings.dart';
 
 class ContinueReadingSection extends ConsumerWidget {
@@ -86,7 +87,9 @@ class ContinueReadingSection extends ConsumerWidget {
 
                   return SizedBox(
                     width: 152,
-                    child: Card(
+                    child: CoverTilt(
+                      borderRadius: 16,
+                      child: Card(
                       elevation: 0,
                       clipBehavior: Clip.antiAlias,
                       shape: RoundedRectangleBorder(
@@ -230,6 +233,7 @@ class ContinueReadingSection extends ConsumerWidget {
                           ],
                         ),
                       ),
+                    ),
                     ),
                   );
                 },

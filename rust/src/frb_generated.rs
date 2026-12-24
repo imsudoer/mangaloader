@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1470156705;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1807143259;
 
 // Section: executor
 
@@ -3273,6 +3273,47 @@ fn wire__crate__api__cbz_export__read_cbz_page_impl(
         },
     )
 }
+fn wire__crate__api__cbz_export__read_cbz_page_for_display_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "read_cbz_page_for_display",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cbz_path = <String>::sse_decode(&mut deserializer);
+            let api_page_index = <i64>::sse_decode(&mut deserializer);
+            let api_max_slice_height = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::cbz_export::read_cbz_page_for_display(
+                            api_cbz_path,
+                            api_page_index,
+                            api_max_slice_height,
+                        )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__cbz_export__recompress_downloaded_chapters_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -4329,6 +4370,32 @@ impl SseDecode for crate::api::cbz_export::CbzPageSize {
     }
 }
 
+impl SseDecode for crate::api::cbz_export::CbzPageSlice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_bytes = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_height = <i64>::sse_decode(deserializer);
+        return crate::api::cbz_export::CbzPageSlice {
+            bytes: var_bytes,
+            height: var_height,
+        };
+    }
+}
+
+impl SseDecode for crate::api::cbz_export::CbzPageSlices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_width = <i64>::sse_decode(deserializer);
+        let mut var_height = <i64>::sse_decode(deserializer);
+        let mut var_slices = <Vec<crate::api::cbz_export::CbzPageSlice>>::sse_decode(deserializer);
+        return crate::api::cbz_export::CbzPageSlices {
+            width: var_width,
+            height: var_height,
+            slices: var_slices,
+        };
+    }
+}
+
 impl SseDecode for crate::api::models::Chapter {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4769,6 +4836,20 @@ impl SseDecode for Vec<crate::api::cbz_export::CbzPageSize> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::cbz_export::CbzPageSize>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::cbz_export::CbzPageSlice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::cbz_export::CbzPageSlice>::sse_decode(
                 deserializer,
             ));
         }
@@ -6140,81 +6221,87 @@ fn pde_ffi_dispatcher_primary_impl(
         ),
         83 => wire__crate__api__storage__mark_chapter_read_impl(port, ptr, rust_vec_len, data_len),
         86 => wire__crate__api__cbz_export__read_cbz_page_impl(port, ptr, rust_vec_len, data_len),
-        87 => wire__crate__api__cbz_export__recompress_downloaded_chapters_impl(
+        87 => wire__crate__api__cbz_export__read_cbz_page_for_display_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        88 => wire__crate__api__storage__record_chapter_read_for_streak_impl(
+        88 => wire__crate__api__cbz_export__recompress_downloaded_chapters_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        89 => {
+        89 => wire__crate__api__storage__record_chapter_read_for_streak_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        90 => {
             wire__crate__api__storage__record_manga_update_impl(port, ptr, rust_vec_len, data_len)
         }
-        90 => wire__crate__api__storage__record_reading_session_impl(
+        91 => wire__crate__api__storage__record_reading_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        91 => wire__crate__api__storage__remove_custom_tag_impl(port, ptr, rust_vec_len, data_len),
-        92 => wire__crate__api__storage__remove_from_custom_list_impl(
+        92 => wire__crate__api__storage__remove_custom_tag_impl(port, ptr, rust_vec_len, data_len),
+        93 => wire__crate__api__storage__remove_from_custom_list_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        93 => wire__crate__api__storage__remove_from_list_impl(port, ptr, rust_vec_len, data_len),
-        95 => wire__crate__api__storage__save_manga_impl(port, ptr, rust_vec_len, data_len),
-        96 => {
+        94 => wire__crate__api__storage__remove_from_list_impl(port, ptr, rust_vec_len, data_len),
+        96 => wire__crate__api__storage__save_manga_impl(port, ptr, rust_vec_len, data_len),
+        97 => {
             wire__crate__api__storage__save_reading_progress_impl(port, ptr, rust_vec_len, data_len)
         }
-        97 => wire__crate__api__storage__search_library_impl(port, ptr, rust_vec_len, data_len),
-        98 => {
+        98 => wire__crate__api__storage__search_library_impl(port, ptr, rust_vec_len, data_len),
+        99 => {
             wire__crate__api__mangalib_client__search_manga_impl(port, ptr, rust_vec_len, data_len)
         }
-        99 => {
+        100 => {
             wire__crate__api__mangalib_client__search_users_impl(port, ptr, rust_vec_len, data_len)
         }
-        101 => wire__crate__api__mangalib_client__set_manga_bookmark_impl(
+        102 => wire__crate__api__mangalib_client__set_manga_bookmark_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        102 => wire__crate__api__storage__set_setting_impl(port, ptr, rust_vec_len, data_len),
-        103 => wire__crate__api__download_engine__start_chapter_download_impl(
+        103 => wire__crate__api__storage__set_setting_impl(port, ptr, rust_vec_len, data_len),
+        104 => wire__crate__api__download_engine__start_chapter_download_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        104 => {
+        105 => {
             wire__crate__api__storage__sync_reading_streak_impl(port, ptr, rust_vec_len, data_len)
         }
-        105 => wire__crate__api__storage__update_manga_chapters_count_impl(
+        106 => wire__crate__api__storage__update_manga_chapters_count_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        106 => wire__crate__api__mangalib_client__update_user_privacy_impl(
+        107 => wire__crate__api__mangalib_client__update_user_privacy_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        107 => wire__crate__api__mangalib_client__update_user_profile_impl(
+        108 => wire__crate__api__mangalib_client__update_user_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        108 => {
+        109 => {
             wire__crate__api__mangalib_client__vote_comment_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -6238,8 +6325,8 @@ fn pde_ffi_dispatcher_sync_impl(
         ),
         84 => wire__crate__api__mangalib_client__parse_manga_url_impl(ptr, rust_vec_len, data_len),
         85 => wire__crate__api__download_engine__pause_downloads_impl(ptr, rust_vec_len, data_len),
-        94 => wire__crate__api__download_engine__resume_downloads_impl(ptr, rust_vec_len, data_len),
-        100 => wire__crate__api__mangalib_client__set_cookies_impl(ptr, rust_vec_len, data_len),
+        95 => wire__crate__api__download_engine__resume_downloads_impl(ptr, rust_vec_len, data_len),
+        101 => wire__crate__api__mangalib_client__set_cookies_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6383,6 +6470,49 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::cbz_export::CbzPageSize>
     for crate::api::cbz_export::CbzPageSize
 {
     fn into_into_dart(self) -> crate::api::cbz_export::CbzPageSize {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::cbz_export::CbzPageSlice {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.bytes.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::cbz_export::CbzPageSlice
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::cbz_export::CbzPageSlice>
+    for crate::api::cbz_export::CbzPageSlice
+{
+    fn into_into_dart(self) -> crate::api::cbz_export::CbzPageSlice {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::cbz_export::CbzPageSlices {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.slices.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::cbz_export::CbzPageSlices
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::cbz_export::CbzPageSlices>
+    for crate::api::cbz_export::CbzPageSlices
+{
+    fn into_into_dart(self) -> crate::api::cbz_export::CbzPageSlices {
         self
     }
 }
@@ -7680,6 +7810,23 @@ impl SseEncode for crate::api::cbz_export::CbzPageSize {
     }
 }
 
+impl SseEncode for crate::api::cbz_export::CbzPageSlice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<u8>>::sse_encode(self.bytes, serializer);
+        <i64>::sse_encode(self.height, serializer);
+    }
+}
+
+impl SseEncode for crate::api::cbz_export::CbzPageSlices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.width, serializer);
+        <i64>::sse_encode(self.height, serializer);
+        <Vec<crate::api::cbz_export::CbzPageSlice>>::sse_encode(self.slices, serializer);
+    }
+}
+
 impl SseEncode for crate::api::models::Chapter {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7967,6 +8114,16 @@ impl SseEncode for Vec<crate::api::cbz_export::CbzPageSize> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::cbz_export::CbzPageSize>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::cbz_export::CbzPageSlice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::cbz_export::CbzPageSlice>::sse_encode(item, serializer);
         }
     }
 }

@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/services/content_filter.dart';
 import 'package:mangaloader/widgets/collection_details_modal.dart';
+import 'package:mangaloader/widgets/cover_tilt.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/l10n/strings/collection_strings.dart';
 
@@ -25,7 +26,9 @@ class CollectionCard extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return Card(
+    return CoverTilt(
+      borderRadius: 14,
+      child: Card(
       clipBehavior: Clip.antiAlias,
       color: context.tokens.surfaceCard,
       elevation: 0,
@@ -144,6 +147,7 @@ class CollectionCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
