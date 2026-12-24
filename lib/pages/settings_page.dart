@@ -196,10 +196,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         SnackBar(content: Text(s.cacheCleared(mbFreed))),
       );
     } catch (e) {
+      debugPrint('Cache clear failed: $e');
       if (mounted) {
         setState(() => _isClearingCache = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка очистки: $e')),
+          SnackBar(content: Text(s.cacheClearFailed)),
         );
       }
     }
@@ -237,10 +238,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       StreakNotificationService.showUpdateNotificationOnce(updateInfo, isRu: isRu);
       _showUpdateSheet(context, updateInfo, isRu);
     } catch (e) {
+      debugPrint('Update check failed: $e');
       if (mounted) {
         setState(() => _isCheckingUpdates = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка проверки: $e')),
+          SnackBar(content: Text(s.updateCheckFailed)),
         );
       }
     }
@@ -267,9 +269,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ));
       }
     } catch (e) {
+      debugPrint('Backup export failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка экспорта: $e')),
+          SnackBar(content: Text(s.backupFailed)),
         );
       }
     }
@@ -296,9 +299,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         }
       }
     } catch (e) {
+      debugPrint('Backup restore failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка восстановления: $e')),
+          SnackBar(content: Text(s.restoreFailed)),
         );
       }
     }
@@ -320,9 +324,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ));
       }
     } catch (e) {
+      debugPrint('MAL export failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка экспорта MAL: $e')),
+          SnackBar(content: Text(s.malExportFailed)),
         );
       }
     }
@@ -354,9 +359,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         }
       }
     } catch (e) {
+      debugPrint('MAL import failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка импорта MAL: $e')),
+          SnackBar(content: Text(s.malImportFailed)),
         );
       }
     }

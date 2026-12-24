@@ -200,7 +200,7 @@ class _MangaCustomListsModalState extends ConsumerState<MangaCustomListsModal> {
                   );
                 },
                 loading: () => const SizedBox(height: 32, child: Center(child: CircularProgressIndicator())),
-                error: (e, _) => Text('Ошибка: $e'),
+                error: (e, _) => Text(s.loadFailed),
               ),
               const SizedBox(height: 18),
               const Divider(height: 1),

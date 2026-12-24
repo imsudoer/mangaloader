@@ -104,6 +104,9 @@ class DetailsStrings extends AppStrings {
   String chaptersLoadFailed(String error) => isRu
       ? 'Не удалось загрузить список глав: $error'
       : 'Failed to load chapters: $error';
+  String commentsLoadFailed(String error) => isRu
+      ? 'Не удалось загрузить комментарии: $error'
+      : 'Failed to load comments: $error';
   String get retryAttempt => isRu ? 'Повторить попытку' : 'Retry';
 
   String get authors => isRu ? 'Автор(ы):' : 'Author(s):';

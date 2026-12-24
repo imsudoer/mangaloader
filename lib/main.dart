@@ -31,6 +31,7 @@ import 'widgets/offline_banner.dart';
 import 'widgets/manga_card.dart' show CoverHeroScope;
 import 'l10n/strings/shell_strings.dart';
 import 'providers/settings_provider.dart';
+import 'utils/tab_reselect.dart';
 
 import 'services/streak_notification_service.dart';
 import 'services/chapter_tracker_service.dart';
@@ -450,8 +451,20 @@ class _AppShellState extends State<AppShell> {
   /// active filters across tab switches. Mounting all five up front would fire
   /// five independent network loads at startup.
   final List<Widget?> _tabs = List<Widget?>.filled(_tabRoutes.length, null);
+  final List<TabReselectSignal> _reselectSignals = List.generate(
+    _tabRoutes.length,
+    (_) => TabReselectSignal(),
+  );
 
   int get _selectedIndex => _indexForLocation(widget.location);
+
+  @override
+  void dispose() {
+    for (final signal in _reselectSignals) {
+      signal.dispose();
+    }
+    super.dispose();
+  }
 
   static int _indexForLocation(String location) {
     if (location.startsWith('/search')) return 1;
@@ -463,11 +476,11 @@ class _AppShellState extends State<AppShell> {
 
   Widget _tabFor(int index) {
     return _tabs[index] ??= switch (index) {
-      1 => const SearchPage(),
-      2 => const LibraryPage(),
-      3 => const DownloadsPage(),
-      4 => const ProfilePage(),
-      _ => const HomePage(),
+      1 => SearchPage(reselect: _reselectSignals[1]),
+      2 => LibraryPage(reselect: _reselectSignals[2]),
+      3 => DownloadsPage(reselect: _reselectSignals[3]),
+      4 => ProfilePage(reselect: _reselectSignals[4]),
+      _ => HomePage(reselect: _reselectSignals[0]),
     };
   }
 
@@ -610,15 +623,18 @@ class _AppShellState extends State<AppShell> {
               for (var index = 0; index < _tabRoutes.length; index++)
                 // Hidden tabs stay mounted so their state survives, but they
                 // must not join the current Hero flight (duplicate cover tags
-                // would throw) and must not tick animations offscreen.
+                // would throw), must not tick animations offscreen, and must
+                // not share the route's PrimaryScrollController with each other.
                 CoverHeroScope(
                   child: HeroMode(
                     enabled: index == selectedIndex,
                     child: TickerMode(
                       enabled: index == selectedIndex,
-                      child: (_tabs[index] != null || index == selectedIndex)
-                          ? _tabFor(index)
-                          : const SizedBox.shrink(),
+                      child: PrimaryScrollController.none(
+                        child: (_tabs[index] != null || index == selectedIndex)
+                            ? _tabFor(index)
+                            : const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                 ),
@@ -630,7 +646,10 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _navigateTo(int index, String route) {
-    if (index == _selectedIndex) return;
+    if (index == _selectedIndex) {
+      _reselectSignals[index].request();
+      return;
+    }
     context.go(route);
   }
 

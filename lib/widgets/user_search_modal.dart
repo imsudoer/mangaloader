@@ -287,7 +287,7 @@ class _UserSearchModalState extends State<UserSearchModal> {
           else if (_errorMessage != null)
             Expanded(
               child: Center(
-                child: Text('Ошибка поиска: $_errorMessage', style: TextStyle(color: context.tokens.error)),
+                child: Text(s.searchFailed, style: TextStyle(color: context.tokens.error)),
               ),
             )
           else if (_users.isEmpty)

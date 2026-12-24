@@ -13,4 +13,6 @@ class ContinueReadingStrings extends AppStrings {
   String get library => isRu ? 'Библиотека' : 'Library';
   String unread(String count) =>
       isRu ? '$count не прочит.' : '$count unread';
+  String chapterProgress(String volume, String chapter) =>
+      isRu ? 'Т.$volume Гл.$chapter' : 'Vol.$volume Ch.$chapter';
 }

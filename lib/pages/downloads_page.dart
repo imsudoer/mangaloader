@@ -27,11 +27,14 @@ import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
 import 'package:mangaloader/widgets/empty_state.dart';
 import 'package:mangaloader/utils/fuzzy_search.dart';
+import 'package:mangaloader/utils/tab_reselect.dart';
 
 typedef _ChapterEntry = ({DownloadedMangaGroup group, DownloadedChapterInfo chapter});
 
 class DownloadsPage extends ConsumerStatefulWidget {
-  const DownloadsPage({super.key});
+  const DownloadsPage({super.key, this.reselect});
+
+  final TabReselectSignal? reselect;
 
   @override
   ConsumerState<DownloadsPage> createState() => _DownloadsPageState();
@@ -57,6 +60,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   @override
   void initState() {
     super.initState();
+    widget.reselect?.addListener(_onReselect);
     DownloadQueueService.instance.queue.addListener(_syncQueueItems);
     DownloadQueueService.instance.paused.addListener(_syncPaused);
     LocalFileShelf.changes.addListener(_onLocalFilesChanged);
@@ -65,13 +69,32 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   }
 
   @override
+  void didUpdateWidget(covariant DownloadsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.reselect, oldWidget.reselect)) {
+      oldWidget.reselect?.removeListener(_onReselect);
+      widget.reselect?.addListener(_onReselect);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.reselect?.removeListener(_onReselect);
     _scrollController.dispose();
     _searchController.dispose();
     DownloadQueueService.instance.queue.removeListener(_syncQueueItems);
     DownloadQueueService.instance.paused.removeListener(_syncPaused);
     LocalFileShelf.changes.removeListener(_onLocalFilesChanged);
     super.dispose();
+  }
+
+  void _onReselect() {
+    unawaited(reselectOrRefresh(_scrollController, _refreshDownloads));
+  }
+
+  Future<void> _refreshDownloads() async {
+    await _loadDownloaded(silent: true);
+    await _loadLocalFiles();
   }
 
   void _onLocalFilesChanged() {
@@ -1468,7 +1491,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 ],
               ),
         body: RefreshIndicator(
-          onRefresh: () => _loadDownloaded(silent: true),
+          onRefresh: _refreshDownloads,
           child: DesktopWidthLimit(
             maxWidth: DesktopLayout.tableMaxWidth,
             child: GlassScrollbar(

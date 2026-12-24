@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,7 @@ import 'package:mangaloader/widgets/update_bottom_sheet.dart';
 import 'package:mangaloader/widgets/reading_streak_button.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
 import 'package:mangaloader/widgets/home_sections_sheet.dart';
+import 'package:mangaloader/utils/tab_reselect.dart';
 import 'package:mangaloader/widgets/continue_reading_section.dart';
 import 'package:mangaloader/services/streak_notification_service.dart';
 import 'package:mangaloader/services/content_filter.dart';
@@ -55,21 +57,52 @@ final recommendationsProvider = FutureProvider.autoDispose<List<RecommendedManga
 });
 
 class HomePage extends ConsumerStatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.reselect});
+
+  final TabReselectSignal? reselect;
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
+  final ScrollController _scrollController = ScrollController();
   bool _dismissedUpdate = false;
 
   @override
   void initState() {
     super.initState();
+    widget.reselect?.addListener(_onReselect);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkUpdatesSilently();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.reselect, oldWidget.reselect)) {
+      oldWidget.reselect?.removeListener(_onReselect);
+      widget.reselect?.addListener(_onReselect);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.reselect?.removeListener(_onReselect);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onReselect() {
+    unawaited(reselectOrRefresh(_scrollController, _refreshHome));
+  }
+
+  Future<void> _refreshHome() async {
+    ref.invalidate(homeDataProvider);
+    ref.invalidate(topViewsCustomProvider);
+    ref.invalidate(continueReadingProvider);
+    ref.read(streakProvider.notifier).loadStreak();
   }
 
   Future<void> _checkUpdatesSilently() async {
@@ -223,15 +256,12 @@ class _HomePageState extends ConsumerState<HomePage> {
   }) {
     final sectionWidgets = _buildSections(sections, data, topPeriod, isRu);
     return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(homeDataProvider);
-        ref.invalidate(topViewsCustomProvider);
-        ref.invalidate(continueReadingProvider);
-        ref.read(streakProvider.notifier).loadStreak();
-      },
+      onRefresh: _refreshHome,
       child: DesktopWidthLimit(
         child: GlassScrollbar(
+          controller: _scrollController,
           child: ListView(
+            controller: _scrollController,
             padding: const EdgeInsets.symmetric(vertical: 12),
             children: [
               // Available Update Banner

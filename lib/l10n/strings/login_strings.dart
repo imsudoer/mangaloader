@@ -25,4 +25,7 @@ class LoginStrings extends AppStrings {
   String get pasteCookie => isRu ? 'Вставить Cookie' : 'Paste Cookie';
   String get cancel => isRu ? 'Отмена' : 'Cancel';
   String get apply => isRu ? 'Применить' : 'Apply';
+  String get sessionApplyFailed => isRu
+      ? 'Не удалось применить сессию'
+      : 'Could not apply the session';
 }

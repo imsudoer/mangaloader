@@ -3044,7 +3044,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Ошибка загрузки комментариев: $e')),
+      error: (e, _) => Center(child: Text(s.commentsLoadFailed('$e'))),
     );
   }
 

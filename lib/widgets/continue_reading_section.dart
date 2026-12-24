@@ -208,9 +208,10 @@ class ContinueReadingSection extends ConsumerWidget {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          isRu
-                                            ? 'Т.${item.lastReadVolume} Гл.${item.lastReadChapter}'
-                                            : 'Vol.${item.lastReadVolume} Ch.${item.lastReadChapter}',
+                                          s.chapterProgress(
+                                            item.lastReadVolume,
+                                            item.lastReadChapter,
+                                          ),
                                           style: TextStyle(color: context.tokens.textPrimary, fontSize: 10, fontWeight: FontWeight.bold),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,

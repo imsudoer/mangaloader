@@ -22,4 +22,7 @@ class CustomListsStrings extends AppStrings {
       : 'No custom lists yet. Tap + to create one!';
   String get personalTags => isRu ? 'Персональные теги:' : 'Personal Tags:';
   String get addTag => isRu ? '+ Добавить тег' : '+ Add tag';
+  String get loadFailed => isRu
+      ? 'Не удалось загрузить списки'
+      : 'Could not load lists';
 }

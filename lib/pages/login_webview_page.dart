@@ -244,9 +244,10 @@ class _LoginWebviewPageState extends ConsumerState<LoginWebviewPage> {
         Navigator.pop(context);
       }
     } catch (e) {
+      debugPrint('Unable to apply MangaLib session: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка применения сессии: $e')),
+          SnackBar(content: Text(LoginStrings.of(context).sessionApplyFailed)),
         );
       }
     } finally {

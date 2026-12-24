@@ -18,9 +18,12 @@ import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/providers/settings_provider.dart';
 import 'package:mangaloader/services/content_filter.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
+import 'package:mangaloader/utils/tab_reselect.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
-  const SearchPage({super.key});
+  const SearchPage({super.key, this.reselect});
+
+  final TabReselectSignal? reselect;
 
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
@@ -29,6 +32,8 @@ class SearchPage extends ConsumerStatefulWidget {
 class _SearchPageState extends ConsumerState<SearchPage> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  final ScrollController _catalogScrollController = ScrollController();
+  final ScrollController _collectionsScrollController = ScrollController();
   int _selectedTab = 0; // 0: Catalog, 1: Collections
   final List<MangaCollectionItem> _collections = [];
   bool _isLoadingCollections = false;
@@ -42,6 +47,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   @override
   void initState() {
     super.initState();
+    widget.reselect?.addListener(_onReselect);
     if (isDesktopPlatform) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -140,15 +146,49 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   }
 
   @override
+  void didUpdateWidget(covariant SearchPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.reselect, oldWidget.reselect)) {
+      oldWidget.reselect?.removeListener(_onReselect);
+      widget.reselect?.addListener(_onReselect);
+    }
+  }
+
+  void _onReselect() {
+    if (_selectedTab == 1) {
+      unawaited(
+        reselectOrRefresh(
+          _collectionsScrollController,
+          () => _loadCollections(refresh: true),
+        ),
+      );
+      return;
+    }
+    unawaited(reselectOrRefresh(_catalogScrollController, _refreshCatalog));
+  }
+
+  Future<void> _refreshCatalog() async {
+    if (_localOnly) {
+      if (mounted) setState(() => _localQuery = _searchController.text.trim());
+      return;
+    }
+    await ref.read(searchProvider.notifier).loadCatalog();
+  }
+
+  @override
   void dispose() {
+    widget.reselect?.removeListener(_onReselect);
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _catalogScrollController.dispose();
+    _collectionsScrollController.dispose();
     _localDebounce?.cancel();
     super.dispose();
   }
 
   Future<void> _loadCollections({bool refresh = false}) async {
-    if (_collections.isNotEmpty && !_isLoadingCollections && !refresh) return;
+    if (_isLoadingCollections) return;
+    if (_collections.isNotEmpty && !refresh) return;
     setState(() {
       _isLoadingCollections = true;
       _collectionsError = null;
@@ -618,6 +658,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     final crossAxisCount = (constraints.maxWidth / 160).floor().clamp(2, 6);
                     final showLoader = catalog.hasMore;
                     final grid = GridView.builder(
+                      controller: _catalogScrollController,
                       padding: EdgeInsets.all(isDesktopPlatform ? 24 : 12),
                       physics: const AlwaysScrollableScrollPhysics(),
                       gridDelegate: isDesktopPlatform
@@ -745,6 +786,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           builder: (context, constraints) {
                             final crossAxisCount = constraints.maxWidth > 700 ? 3 : (constraints.maxWidth > 400 ? 2 : 1);
                             return GridView.builder(
+                              controller: _collectionsScrollController,
                               padding: const EdgeInsets.all(12),
                               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: crossAxisCount,
@@ -1125,7 +1167,7 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
                       );
                     },
                     loading: () => const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
-                    error: (e, _) => Text('Ошибка загрузки фильтров: $e', style: TextStyle(color: context.tokens.error)),
+                    error: (e, _) => Text(s.filtersLoadFailed('$e'), style: TextStyle(color: context.tokens.error)),
                   ),
                 ],
               ),

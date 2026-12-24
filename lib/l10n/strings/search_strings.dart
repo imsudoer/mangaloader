@@ -59,6 +59,9 @@ class SearchStrings extends AppStrings {
   String collectionsError(String error) => isRu
       ? 'Ошибка загрузки коллекций: $error'
       : 'Error loading collections: $error';
+  String filtersLoadFailed(String error) => isRu
+      ? 'Ошибка загрузки фильтров: $error'
+      : 'Error loading filters: $error';
   String get noCollections => isRu ? 'Коллекции не найдены' : 'No collections found';
   String get invalidLink => isRu ? 'Неверная ссылка' : 'Invalid link';
 

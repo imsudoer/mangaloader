@@ -218,6 +218,14 @@ class SettingsStrings extends AppStrings {
       : 'Download an XML export from a direct link';
   String get backupFailed =>
       isRu ? 'Не удалось создать резервную копию' : 'Could not create a backup';
+  String get restoreFailed =>
+      isRu ? 'Не удалось восстановить резервную копию' : 'Could not restore backup';
+  String get malExportFailed =>
+      isRu ? 'Не удалось экспортировать в MyAnimeList' : 'Could not export to MyAnimeList';
+  String get malImportFailed =>
+      isRu ? 'Не удалось импортировать из MyAnimeList' : 'Could not import from MyAnimeList';
+  String get cacheClearFailed =>
+      isRu ? 'Не удалось очистить кэш' : 'Could not clear cache';
   String backupSaved(String path) =>
       isRu ? 'Копия сохранена: $path' : 'Backup saved: $path';
   String get backupShareText => isRu

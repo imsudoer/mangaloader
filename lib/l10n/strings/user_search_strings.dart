@@ -13,6 +13,9 @@ class UserSearchStrings extends AppStrings {
   String get emptyPrompt => isRu
       ? 'Введите никнейм для поиска пользователей'
       : 'Search for users by username';
+  String get searchFailed => isRu
+      ? 'Не удалось выполнить поиск пользователей'
+      : 'Could not search users';
   String joined(String date) => isRu ? 'Регистрация: $date' : 'Joined: $date';
   String loginStreak(String streak) =>
       isRu ? 'Стрик входа: $streak дн.' : 'Login Streak: $streak days';
