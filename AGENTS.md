@@ -26,6 +26,9 @@ or release convention that conflicts with it.
   or ask first.
 - PR and push summaries use three blocks: problem and context, key changes,
   verification. No file-by-file laundry lists.
+- After completing an update, push `main` to `origin`. Push one version tag
+  per release; branch pushes do not trigger CI, tag pushes trigger the release
+  build once.
 
 ## Releases and versions
 
@@ -69,6 +72,9 @@ or release convention that conflicts with it.
   - `test/library_page_test.dart`
   - `test/tab_reselect_test.dart`
   - `test/mangalib_sync_dialog_test.dart`
+  - `test/reader_tiled_page_test.dart`
+  - `test/reader_metrics_test.dart`
+  - `test/shell_back_test.dart`
 - New test files may be added without asking for approval.
   Temporary verification tests must still be deleted before committing.
 - Do not create scratch scripts in the repository. Use the system temp
