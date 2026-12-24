@@ -1,0 +1,199 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mangaloader/pages/library_page.dart';
+import 'package:mangaloader/providers/library_provider.dart';
+import 'package:mangaloader/src/rust/api/models.dart';
+import 'package:mangaloader/theme/app_theme.dart';
+import 'package:mangaloader/utils/tab_reselect.dart';
+
+class FakeLibraryNotifier extends LibraryNotifier {
+  FakeLibraryNotifier(this.entries, {bool initialError = false}) : super() {
+    state = initialError
+        ? AsyncValue.error('storage unavailable', StackTrace.current)
+        : AsyncValue.data(entries);
+  }
+
+  final List<LibraryEntry> entries;
+  int loadAllCalls = 0;
+
+  @override
+  Future<void> loadAll() async {
+    loadAllCalls++;
+    state = AsyncValue.data(entries);
+  }
+}
+
+LibraryEntry entry(int id, {String? rusName}) => LibraryEntry(
+      mangaId: id,
+      slugUrl: 'slug-$id',
+      name: 'Name $id',
+      rusName: rusName ?? 'Название $id',
+      coverUrl: 'https://example.com/$id.jpg',
+      listType: ListType.reading,
+      addedAt: '2026-01-01',
+      unreadCount: 0,
+      ratingAverage: '7.0',
+      totalChapters: 10,
+      readChapters: 5,
+    );
+
+Widget wrapLibrary({
+  required FakeLibraryNotifier notifier,
+  TabReselectSignal? reselect,
+  Widget? sibling,
+}) {
+  final child = Column(
+    children: [
+      if (sibling != null) SizedBox(height: 1, child: sibling),
+      Expanded(child: LibraryPage(reselect: reselect)),
+    ],
+  );
+  return ProviderScope(
+    overrides: [
+      libraryProvider.overrideWith((ref) => notifier),
+      libraryTagsProvider.overrideWith((ref) async => LibraryTagIndex.empty),
+      libraryUpdateMarksProvider
+          .overrideWith((ref) async => <int, MangaUpdateMark>{}),
+      downloadedMangaIdsProvider.overrideWith((ref) async => <int>{}),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.darkTheme,
+      locale: const Locale('ru'),
+      supportedLocales: const [Locale('ru'), Locale('en')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: Scaffold(body: child),
+    ),
+  );
+}
+
+Future<void> pumpMobile(
+  WidgetTester tester, {
+  required FakeLibraryNotifier notifier,
+  TabReselectSignal? reselect,
+  Widget? sibling,
+  Size size = const Size(1080, 2392),
+}) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    wrapLibrary(notifier: notifier, reselect: reselect, sibling: sibling),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('library header fits a narrow phone without overflow',
+      (tester) async {
+    final notifier = FakeLibraryNotifier([entry(1), entry(2)]);
+    await pumpMobile(
+      tester,
+      notifier: notifier,
+      size: const Size(960, 1920),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('switching all and reading keeps the list with a sibling scroll',
+      (tester) async {
+    final notifier = FakeLibraryNotifier(List.generate(10, (i) => entry(i + 1)));
+    await pumpMobile(
+      tester,
+      notifier: notifier,
+      sibling: ListView(children: const [SizedBox(height: 100)]),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Читаю (10)'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GridView), findsOneWidget);
+
+    await tester.tap(find.text('Все (10)'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GridView), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('reselect scrolls to top first and refreshes at the top',
+      (tester) async {
+    final notifier =
+        FakeLibraryNotifier(List.generate(40, (i) => entry(i + 1)));
+    final reselect = TabReselectSignal();
+    addTearDown(reselect.dispose);
+    await pumpMobile(tester, notifier: notifier, reselect: reselect);
+
+    final controller = tester.widget<GridView>(find.byType(GridView)).controller!;
+    await tester.drag(find.byType(GridView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(controller.offset, greaterThan(0));
+
+    reselect.request();
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+    expect(notifier.loadAllCalls, 0);
+
+    reselect.request();
+    await tester.pumpAndSettle();
+    expect(notifier.loadAllCalls, 1);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('search waits for debounce before filtering', (tester) async {
+    final notifier = FakeLibraryNotifier([
+      entry(1, rusName: 'Альфа'),
+      entry(2, rusName: 'Бета'),
+      entry(3, rusName: 'Гамма'),
+      entry(4, rusName: 'Дельта'),
+      entry(5, rusName: 'Омега'),
+    ]);
+    await pumpMobile(tester, notifier: notifier);
+
+    await tester.tap(find.byTooltip('Поиск'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Омега');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Альфа'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.text('Альфа'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(GridView),
+        matching: find.text('Омега'),
+      ),
+      findsOneWidget,
+    );
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('load error offers a localized retry action', (tester) async {
+    final notifier = FakeLibraryNotifier(
+      [entry(1, rusName: 'Альфа')],
+      initialError: true,
+    );
+    await pumpMobile(tester, notifier: notifier);
+    expect(find.text('Не удалось загрузить библиотеку'), findsOneWidget);
+
+    await tester.tap(find.text('Повторить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Альфа'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
+}

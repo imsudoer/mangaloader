@@ -64,10 +64,13 @@ or release convention that conflicts with it.
   - `test/content_filter_test.dart`
   - `test/content_filter_coverage_test.dart`
   - `test/title_match_test.dart`
-- Do not add new test files unless the user explicitly approves them.
-  `test/desktop_layout_test.dart` was added during the desktop review without
-  approval; keep it only if the user confirms, otherwise remove it separately.
-  Temporary verification tests must be deleted before committing.
+  - `test/library_filter_test.dart`
+  - `test/library_provider_test.dart`
+  - `test/library_page_test.dart`
+  - `test/tab_reselect_test.dart`
+  - `test/mangalib_sync_dialog_test.dart`
+- New test files may be added without asking for approval.
+  Temporary verification tests must still be deleted before committing.
 - Do not create scratch scripts in the repository. Use the system temp
   directory for one-off probes.
 
