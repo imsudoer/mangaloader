@@ -32,11 +32,22 @@ or release convention that conflicts with it.
 
 ## Releases and versions
 
-- Stable releases only when the user explicitly asks for a stable release.
-  Otherwise ship a beta tag `vX.Y.Z-beta.N` as a GitHub prerelease.
+- Release commands from the user:
+  - `пуш бета` publishes a beta tag `vX.Y.Z-beta.N` as a GitHub
+    prerelease. When the current version already has `-beta.N`, bump only
+    `N` by 1 (for example `1.9.10-beta.4` -> `1.9.10-beta.5`). When no beta
+    exists yet, the user must name the jump (`пуш бета патч|минор|мажор`);
+    beta numbering starts at 1.
+  - `пуш релиз` with `патч`, `минор`, or `мажор` publishes a stable tag
+    `vX.Y.Z` without a beta suffix, based on the last stable version:
+    patch `1.9.9` -> `1.9.10`, minor -> `1.10.0`, major -> `2.0.0`.
+    The stable changelog aggregates the beta changelog entries into one
+    stable entry.
+- Each release updates the version and build number in `pubspec.yaml`
+  (`+N` must strictly increase), updates `CHANGELOG.md`, commits and pushes
+  `main`, then pushes exactly one tag to trigger the release build once.
 - Stable and beta tags are separate. Never retag, move, or delete a published
   tag without explicit approval.
-- The build number in `pubspec.yaml` (`+N`) must strictly increase.
 - Beta tags must not be submitted to RuStore.
 - RuStore builds filter blocked titles, omit `REQUEST_INSTALL_PACKAGES`, and
   package arm64 only.
