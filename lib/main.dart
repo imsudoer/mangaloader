@@ -324,6 +324,18 @@ Widget _readerTransition(
 late final GoRouter _router;
 late final bool _startedInOnboarding;
 
+// All shell tabs share one page key so the AppShell state (and its mounted
+// IndexedStack tabs) survives tab switches while each tab still has its own
+// top-level GoRoute. A ShellRoute cannot be used because AppShell renders the
+// tabs itself and ignores the shell's nested navigator; GoRouter's popRoute
+// then dereferences that missing navigator and system back exits the app.
+const ValueKey<String> _appShellPageKey = ValueKey<String>('app-shell');
+
+Page<void> _shellTabPage(GoRouterState state) => NoTransitionPage<void>(
+  key: _appShellPageKey,
+  child: AppShell(location: state.uri.path),
+);
+
 GoRouter _buildRouter(String initialLocation) => GoRouter(
   initialLocation: initialLocation,
   restorationScopeId: 'manga-loader-router',
@@ -333,30 +345,25 @@ GoRouter _buildRouter(String initialLocation) => GoRouter(
       pageBuilder: (context, state) =>
           const NoTransitionPage(child: OnboardingPage()),
     ),
-    ShellRoute(
-      builder: (context, state, child) => AppShell(location: state.uri.path),
-      routes: [
-        GoRoute(
-          path: '/',
-          pageBuilder: (context, state) => const NoTransitionPage(child: HomePage()),
-        ),
-        GoRoute(
-          path: '/search',
-          pageBuilder: (context, state) => const NoTransitionPage(child: SearchPage()),
-        ),
-        GoRoute(
-          path: '/library',
-          pageBuilder: (context, state) => const NoTransitionPage(child: LibraryPage()),
-        ),
-        GoRoute(
-          path: '/downloads',
-          pageBuilder: (context, state) => const NoTransitionPage(child: DownloadsPage()),
-        ),
-        GoRoute(
-          path: '/profile',
-          pageBuilder: (context, state) => const NoTransitionPage(child: ProfilePage()),
-        ),
-      ],
+    GoRoute(
+      path: '/',
+      pageBuilder: (context, state) => _shellTabPage(state),
+    ),
+    GoRoute(
+      path: '/search',
+      pageBuilder: (context, state) => _shellTabPage(state),
+    ),
+    GoRoute(
+      path: '/library',
+      pageBuilder: (context, state) => _shellTabPage(state),
+    ),
+    GoRoute(
+      path: '/downloads',
+      pageBuilder: (context, state) => _shellTabPage(state),
+    ),
+    GoRoute(
+      path: '/profile',
+      pageBuilder: (context, state) => _shellTabPage(state),
     ),
     GoRoute(
       path: '/settings',

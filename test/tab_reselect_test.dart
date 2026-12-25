@@ -46,4 +46,33 @@ void main() {
     await reselectOrRefresh(controller, () async => refreshes++);
     expect(refreshes, 1);
   });
+
+  testWidgets('back scroll helper scrolls only when the list is scrolled',
+      (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView.builder(
+            controller: controller,
+            itemCount: 40,
+            itemBuilder: (context, index) => SizedBox(
+              height: 60,
+              child: Text('item $index'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(scrollToTopIfNeeded(controller), isFalse);
+    controller.jumpTo(600);
+    await tester.pump();
+    expect(scrollToTopIfNeeded(controller), isTrue);
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+    expect(scrollToTopIfNeeded(controller), isFalse);
+  });
 }
