@@ -12,32 +12,39 @@ use chrono::Datelike;
 use rusqlite::{params, Connection, OptionalExtension};
 
 pub(crate) fn save_reading_progress(progress: ReadingPosition) -> Result<()> {
-    with_conn(|conn| {
-        conn.execute(
-            "INSERT OR REPLACE INTO reading_progress (manga_id, chapter_volume, chapter_number, page_index, scroll_position, last_read_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, datetime('now', 'localtime'))",
-            params![progress.manga_id, progress.chapter_volume, progress.chapter_number, progress.page_index, progress.scroll_position],
-        )?;
+    with_conn(|conn| save_reading_progress_for_conn(conn, &progress))
+}
 
-        // Auto-enroll into user_lists if not already present
-        let has_list: bool = conn
-            .query_row(
-                "SELECT COUNT(1) FROM user_lists WHERE manga_id = ?1",
-                params![progress.manga_id],
-                |r| r.get::<_, i32>(0),
-            )
-            .map(|c| c > 0)
-            .unwrap_or(false);
+fn save_reading_progress_for_conn(conn: &Connection, progress: &ReadingPosition) -> Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO reading_progress (manga_id, chapter_volume, chapter_number, page_index, scroll_position, last_read_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, datetime('now', 'localtime'))",
+        params![progress.manga_id, progress.chapter_volume, progress.chapter_number, progress.page_index, progress.scroll_position],
+    )?;
+    // Reading a title again brings it back into Continue Reading.
+    conn.execute(
+        "DELETE FROM hidden_continue_reading WHERE manga_id = ?1",
+        params![progress.manga_id],
+    )?;
 
-        if !has_list {
-            let _ = conn.execute(
-                "INSERT OR IGNORE INTO user_lists (manga_id, list_type, added_at) VALUES (?1, 'reading', datetime('now'))",
-                params![progress.manga_id],
-            );
-        }
+    // Auto-enroll into user_lists if not already present
+    let has_list: bool = conn
+        .query_row(
+            "SELECT COUNT(1) FROM user_lists WHERE manga_id = ?1",
+            params![progress.manga_id],
+            |r| r.get::<_, i32>(0),
+        )
+        .map(|c| c > 0)
+        .unwrap_or(false);
 
-        Ok(())
-    })
+    if !has_list {
+        let _ = conn.execute(
+            "INSERT OR IGNORE INTO user_lists (manga_id, list_type, added_at) VALUES (?1, 'reading', datetime('now'))",
+            params![progress.manga_id],
+        );
+    }
+
+    Ok(())
 }
 
 pub(crate) fn get_reading_progress(manga_id: i64) -> Result<Option<ReadingPosition>> {
@@ -885,49 +892,67 @@ pub(crate) fn get_recommendations(limit: i64) -> Result<Vec<RecommendedManga>> {
 }
 
 pub(crate) fn get_continue_reading_manga() -> Result<Vec<ContinueReadingItem>> {
-    with_conn(|conn| {
-        let mut stmt = conn.prepare(
-            "SELECT m.id, m.slug_url, m.name, m.rus_name, m.cover_url, m.chapters_count,
-                    rp.chapter_volume, rp.chapter_number, rp.last_read_at,
-                    (SELECT COUNT(1) FROM chapter_history ch WHERE ch.manga_id = m.id AND ch.is_completed = 1) as read_count
-             FROM reading_progress rp
-             JOIN manga m ON m.id = rp.manga_id
-             ORDER BY rp.last_read_at DESC"
-        )?;
+    with_conn(continue_reading_for_conn)
+}
 
-        let iter = stmt.query_map([], |row| {
-            let total_chaps: i64 = row.get("chapters_count").unwrap_or(0);
-            let read_chaps: i64 = row.get("read_count").unwrap_or(0);
-            let unread = (total_chaps - read_chaps).max(0);
+fn continue_reading_for_conn(conn: &Connection) -> Result<Vec<ContinueReadingItem>> {
+    let mut stmt = conn.prepare(
+        "SELECT m.id, m.slug_url, m.name, m.rus_name, m.cover_url, m.chapters_count,
+                rp.chapter_volume, rp.chapter_number, rp.last_read_at,
+                (SELECT COUNT(1) FROM chapter_history ch WHERE ch.manga_id = m.id AND ch.is_completed = 1) as read_count
+         FROM reading_progress rp
+         JOIN manga m ON m.id = rp.manga_id
+         LEFT JOIN hidden_continue_reading h ON h.manga_id = m.id
+         WHERE h.manga_id IS NULL
+         ORDER BY rp.last_read_at DESC"
+    )?;
 
-            Ok(ContinueReadingItem {
-                manga_id: row.get("id")?,
-                slug_url: row.get("slug_url")?,
-                name: row.get("name")?,
-                rus_name: row.get("rus_name")?,
-                cover_url: row.get("cover_url")?,
-                last_read_volume: row.get("chapter_volume")?,
-                last_read_chapter: row.get("chapter_number")?,
-                last_read_at: row.get("last_read_at")?,
-                total_chapters: total_chaps,
-                read_chapters: read_chaps,
-                unread_count: unread,
-                has_new_chapters: false,
-                new_chapters_count: 0,
-            })
-        })?;
+    let iter = stmt.query_map([], |row| {
+        let total_chaps: i64 = row.get("chapters_count").unwrap_or(0);
+        let read_chaps: i64 = row.get("read_count").unwrap_or(0);
+        let unread = (total_chaps - read_chaps).max(0);
 
-        let mut list = Vec::new();
-        for item_res in iter {
-            let item = item_res?;
-            if item.total_chapters > 0 && item.read_chapters >= item.total_chapters {
-                continue;
-            }
-            list.push(item);
+        Ok(ContinueReadingItem {
+            manga_id: row.get("id")?,
+            slug_url: row.get("slug_url")?,
+            name: row.get("name")?,
+            rus_name: row.get("rus_name")?,
+            cover_url: row.get("cover_url")?,
+            last_read_volume: row.get("chapter_volume")?,
+            last_read_chapter: row.get("chapter_number")?,
+            last_read_at: row.get("last_read_at")?,
+            total_chapters: total_chaps,
+            read_chapters: read_chaps,
+            unread_count: unread,
+            has_new_chapters: false,
+            new_chapters_count: 0,
+        })
+    })?;
+
+    let mut list = Vec::new();
+    for item_res in iter {
+        let item = item_res?;
+        if item.total_chapters > 0 && item.read_chapters >= item.total_chapters {
+            continue;
         }
+        list.push(item);
+    }
 
-        Ok(list)
-    })
+    Ok(list)
+}
+
+pub(crate) fn hide_continue_reading_manga(manga_id: i64) -> Result<()> {
+    with_conn(|conn| hide_continue_reading_for_conn(conn, manga_id))
+}
+
+fn hide_continue_reading_for_conn(conn: &Connection, manga_id: i64) -> Result<()> {
+    conn.execute(
+        "INSERT INTO hidden_continue_reading (manga_id, hidden_at)
+         VALUES (?1, datetime('now'))
+         ON CONFLICT(manga_id) DO UPDATE SET hidden_at = datetime('now')",
+        params![manga_id],
+    )?;
+    Ok(())
 }
 pub(crate) fn get_achievement_snapshot() -> Result<AchievementSnapshot> {
     with_conn(|conn| {
@@ -1350,5 +1375,77 @@ mod tests {
         assert!(activity.days.is_empty());
         assert_eq!(activity.this_week_chapters, 0);
         assert_eq!(activity.last_week_chapters, 0);
+    }
+
+    fn continue_connection() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE manga (
+                id INTEGER PRIMARY KEY,
+                slug_url TEXT NOT NULL,
+                name TEXT NOT NULL,
+                rus_name TEXT DEFAULT '',
+                cover_url TEXT DEFAULT '',
+                chapters_count INTEGER DEFAULT 0
+            );
+            CREATE TABLE user_lists (
+                manga_id INTEGER NOT NULL,
+                list_type TEXT NOT NULL,
+                added_at TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+            CREATE TABLE reading_progress (
+                manga_id INTEGER PRIMARY KEY,
+                chapter_volume TEXT NOT NULL,
+                chapter_number TEXT NOT NULL,
+                page_index INTEGER DEFAULT 0,
+                scroll_position REAL DEFAULT 0.0,
+                last_read_at TEXT NOT NULL
+            );
+            CREATE TABLE chapter_history (
+                manga_id INTEGER NOT NULL,
+                volume TEXT NOT NULL,
+                number TEXT NOT NULL,
+                page_index INTEGER DEFAULT 0,
+                total_pages INTEGER DEFAULT 0,
+                is_completed BOOLEAN DEFAULT 0,
+                last_read_at TEXT NOT NULL
+            );
+            CREATE TABLE hidden_continue_reading (
+                manga_id INTEGER PRIMARY KEY,
+                hidden_at TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+            INSERT INTO manga (id, slug_url, name, rus_name, cover_url, chapters_count)
+            VALUES (1, 'one', 'One', 'Первая', '', 10), (2, 'two', 'Two', 'Вторая', '', 10);",
+        )
+        .unwrap();
+        conn
+    }
+
+    fn progress(manga_id: i64, number: &str) -> ReadingPosition {
+        ReadingPosition {
+            manga_id,
+            chapter_volume: "1".to_string(),
+            chapter_number: number.to_string(),
+            page_index: 0,
+            scroll_position: 0.0,
+            last_read_at: String::new(),
+        }
+    }
+
+    #[test]
+    fn hiding_continue_reading_item_survives_until_read_again() {
+        let conn = continue_connection();
+        save_reading_progress_for_conn(&conn, &progress(1, "1")).unwrap();
+        save_reading_progress_for_conn(&conn, &progress(2, "2")).unwrap();
+        assert_eq!(continue_reading_for_conn(&conn).unwrap().len(), 2);
+
+        hide_continue_reading_for_conn(&conn, 1).unwrap();
+        let visible = continue_reading_for_conn(&conn).unwrap();
+        assert_eq!(visible.len(), 1);
+        assert_eq!(visible[0].manga_id, 2);
+
+        save_reading_progress_for_conn(&conn, &progress(1, "2")).unwrap();
+        let visible = continue_reading_for_conn(&conn).unwrap();
+        assert_eq!(visible.len(), 2);
     }
 }

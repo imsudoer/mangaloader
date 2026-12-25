@@ -18,6 +18,7 @@ import 'package:mangaloader/widgets/glass_scrollbar.dart';
 import 'package:mangaloader/widgets/home_sections_sheet.dart';
 import 'package:mangaloader/utils/tab_reselect.dart';
 import 'package:mangaloader/widgets/continue_reading_section.dart';
+import 'package:mangaloader/widgets/shell_back_scope.dart';
 import 'package:mangaloader/services/streak_notification_service.dart';
 import 'package:mangaloader/services/content_filter.dart';
 import 'package:mangaloader/services/achievement_events.dart';
@@ -65,7 +66,7 @@ class HomePage extends ConsumerStatefulWidget {
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends ConsumerState<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> with ShellBackHandler {
   final ScrollController _scrollController = ScrollController();
   bool _dismissedUpdate = false;
 
@@ -97,6 +98,12 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _onReselect() {
     unawaited(reselectOrRefresh(_scrollController, _refreshHome));
   }
+
+  @override
+  String get shellBackRoute => '/';
+
+  @override
+  bool handleShellBack() => scrollToTopIfNeeded(_scrollController);
 
   Future<void> _refreshHome() async {
     ref.invalidate(homeDataProvider);

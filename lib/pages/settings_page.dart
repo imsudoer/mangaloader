@@ -17,6 +17,7 @@ import 'package:mangaloader/services/backup_service.dart';
 import 'package:mangaloader/l10n/strings/settings_strings.dart';
 import 'package:mangaloader/pages/profile_page.dart' show showMalUrlImportDialog;
 import 'package:mangaloader/utils/plural.dart';
+import 'package:mangaloader/utils/tab_reselect.dart';
 import 'package:mangaloader/widgets/update_bottom_sheet.dart';
 import 'package:mangaloader/widgets/manga_recap_modal.dart';
 import 'package:go_router/go_router.dart';
@@ -574,7 +575,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         showUpdates ||
         showAbout;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (scrollToTopIfNeeded(_scrollController)) return;
+        final navigator = Navigator.of(context);
+        if (navigator.canPop()) {
+          navigator.pop();
+        } else {
+          context.go('/');
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(s.title)),
       body: DesktopWidthLimit(
         maxWidth: DesktopLayout.formMaxWidth,
@@ -1543,7 +1556,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ],
           ),
         ),
-      );
+      ),
+    );
   }
 
   Widget _buildSearchField(SettingsStrings s) {

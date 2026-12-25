@@ -217,6 +217,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
         ),
         child: InkWell(
           onTap: () => _openEntry(entry),
+          onLongPress: () => _showMobileMenu(entry, s),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Row(
@@ -585,6 +586,52 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
     );
     if (!mounted) return;
     ref.invalidate(bookmarksProvider);
+  }
+
+  Future<void> _showMobileMenu(
+    BookmarkedEntry entry,
+    BookmarksStrings s,
+  ) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: context.tokens.surfaceRaised,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(Icons.play_arrow_rounded, color: context.tokens.accent),
+                title: Text(s.openPage),
+                onTap: () => Navigator.pop(ctx, 'read'),
+              ),
+              ListTile(
+                leading: Icon(Icons.open_in_new_rounded, color: context.tokens.textPrimary),
+                title: Text(s.openTitle),
+                onTap: () => Navigator.pop(ctx, 'details'),
+              ),
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded, color: context.tokens.error),
+                title: Text(s.deleteBookmark, style: TextStyle(color: context.tokens.error)),
+                onTap: () => Navigator.pop(ctx, 'remove'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'read') {
+      await _openEntry(entry);
+    } else if (action == 'details') {
+      await context.push('/manga/${entry.bookmark.slugUrl}');
+    } else if (action == 'remove') {
+      await _remove(entry);
+    }
   }
 
   Future<void> _showDesktopMenu(

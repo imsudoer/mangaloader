@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1807143259;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 862903811;
 
 // Section: executor
 
@@ -2848,6 +2848,43 @@ fn wire__crate__api__mangalib_client__get_user_profile_impl(
                     (move || async move {
                         let output_ok =
                             crate::api::mangalib_client::get_user_profile(api_user_id).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__storage__hide_continue_reading_manga_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "hide_continue_reading_manga",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_manga_id = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::storage::hide_continue_reading_manga(api_manga_id).await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -6205,103 +6242,109 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        76 => wire__crate__api__storage__import_backup_json_impl(port, ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__storage__import_mal_xml_impl(port, ptr, rust_vec_len, data_len),
-        78 => wire__crate__api__storage__init_database_impl(port, ptr, rust_vec_len, data_len),
-        79 => {
+        76 => wire__crate__api__storage__hide_continue_reading_manga_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        77 => wire__crate__api__storage__import_backup_json_impl(port, ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__storage__import_mal_xml_impl(port, ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__storage__init_database_impl(port, ptr, rust_vec_len, data_len),
+        80 => {
             wire__crate__api__storage__is_chapter_downloaded_impl(port, ptr, rust_vec_len, data_len)
         }
-        80 => wire__crate__api__models__list_type_as_str_impl(port, ptr, rust_vec_len, data_len),
-        81 => wire__crate__api__models__list_type_from_str_impl(port, ptr, rust_vec_len, data_len),
-        82 => wire__crate__api__storage__mark_chapter_downloaded_impl(
+        81 => wire__crate__api__models__list_type_as_str_impl(port, ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__models__list_type_from_str_impl(port, ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__storage__mark_chapter_downloaded_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        83 => wire__crate__api__storage__mark_chapter_read_impl(port, ptr, rust_vec_len, data_len),
-        86 => wire__crate__api__cbz_export__read_cbz_page_impl(port, ptr, rust_vec_len, data_len),
-        87 => wire__crate__api__cbz_export__read_cbz_page_for_display_impl(
+        84 => wire__crate__api__storage__mark_chapter_read_impl(port, ptr, rust_vec_len, data_len),
+        87 => wire__crate__api__cbz_export__read_cbz_page_impl(port, ptr, rust_vec_len, data_len),
+        88 => wire__crate__api__cbz_export__read_cbz_page_for_display_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        88 => wire__crate__api__cbz_export__recompress_downloaded_chapters_impl(
+        89 => wire__crate__api__cbz_export__recompress_downloaded_chapters_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        89 => wire__crate__api__storage__record_chapter_read_for_streak_impl(
+        90 => wire__crate__api__storage__record_chapter_read_for_streak_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        90 => {
+        91 => {
             wire__crate__api__storage__record_manga_update_impl(port, ptr, rust_vec_len, data_len)
         }
-        91 => wire__crate__api__storage__record_reading_session_impl(
+        92 => wire__crate__api__storage__record_reading_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        92 => wire__crate__api__storage__remove_custom_tag_impl(port, ptr, rust_vec_len, data_len),
-        93 => wire__crate__api__storage__remove_from_custom_list_impl(
+        93 => wire__crate__api__storage__remove_custom_tag_impl(port, ptr, rust_vec_len, data_len),
+        94 => wire__crate__api__storage__remove_from_custom_list_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        94 => wire__crate__api__storage__remove_from_list_impl(port, ptr, rust_vec_len, data_len),
-        96 => wire__crate__api__storage__save_manga_impl(port, ptr, rust_vec_len, data_len),
-        97 => {
+        95 => wire__crate__api__storage__remove_from_list_impl(port, ptr, rust_vec_len, data_len),
+        97 => wire__crate__api__storage__save_manga_impl(port, ptr, rust_vec_len, data_len),
+        98 => {
             wire__crate__api__storage__save_reading_progress_impl(port, ptr, rust_vec_len, data_len)
         }
-        98 => wire__crate__api__storage__search_library_impl(port, ptr, rust_vec_len, data_len),
-        99 => {
+        99 => wire__crate__api__storage__search_library_impl(port, ptr, rust_vec_len, data_len),
+        100 => {
             wire__crate__api__mangalib_client__search_manga_impl(port, ptr, rust_vec_len, data_len)
         }
-        100 => {
+        101 => {
             wire__crate__api__mangalib_client__search_users_impl(port, ptr, rust_vec_len, data_len)
         }
-        102 => wire__crate__api__mangalib_client__set_manga_bookmark_impl(
+        103 => wire__crate__api__mangalib_client__set_manga_bookmark_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        103 => wire__crate__api__storage__set_setting_impl(port, ptr, rust_vec_len, data_len),
-        104 => wire__crate__api__download_engine__start_chapter_download_impl(
+        104 => wire__crate__api__storage__set_setting_impl(port, ptr, rust_vec_len, data_len),
+        105 => wire__crate__api__download_engine__start_chapter_download_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        105 => {
+        106 => {
             wire__crate__api__storage__sync_reading_streak_impl(port, ptr, rust_vec_len, data_len)
         }
-        106 => wire__crate__api__storage__update_manga_chapters_count_impl(
+        107 => wire__crate__api__storage__update_manga_chapters_count_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        107 => wire__crate__api__mangalib_client__update_user_privacy_impl(
+        108 => wire__crate__api__mangalib_client__update_user_privacy_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        108 => wire__crate__api__mangalib_client__update_user_profile_impl(
+        109 => wire__crate__api__mangalib_client__update_user_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        109 => {
+        110 => {
             wire__crate__api__mangalib_client__vote_comment_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -6323,10 +6366,10 @@ fn pde_ffi_dispatcher_sync_impl(
             rust_vec_len,
             data_len,
         ),
-        84 => wire__crate__api__mangalib_client__parse_manga_url_impl(ptr, rust_vec_len, data_len),
-        85 => wire__crate__api__download_engine__pause_downloads_impl(ptr, rust_vec_len, data_len),
-        95 => wire__crate__api__download_engine__resume_downloads_impl(ptr, rust_vec_len, data_len),
-        101 => wire__crate__api__mangalib_client__set_cookies_impl(ptr, rust_vec_len, data_len),
+        85 => wire__crate__api__mangalib_client__parse_manga_url_impl(ptr, rust_vec_len, data_len),
+        86 => wire__crate__api__download_engine__pause_downloads_impl(ptr, rust_vec_len, data_len),
+        96 => wire__crate__api__download_engine__resume_downloads_impl(ptr, rust_vec_len, data_len),
+        102 => wire__crate__api__mangalib_client__set_cookies_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

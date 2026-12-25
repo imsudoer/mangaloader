@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter/widgets.dart';
 
 /// Lets the active shell tab consume a back gesture before the shell falls back
@@ -20,12 +21,18 @@ class ShellBackRegistry {
 
   bool handleBack(String location) {
     for (final entry in _handlers.entries) {
-      if (!location.startsWith(entry.key)) continue;
+      if (!_matchesRoute(location, entry.key)) continue;
       for (final handler in List<bool Function()>.of(entry.value)) {
         if (handler()) return true;
       }
     }
     return false;
+  }
+
+  static bool _matchesRoute(String location, String route) {
+    // '/' is the home tab only, not a prefix for every location.
+    if (route == '/') return location == '/';
+    return location == route || location.startsWith('$route/');
   }
 }
 
@@ -71,5 +78,30 @@ mixin ShellBackHandler<T extends StatefulWidget> on State<T> {
     _shellBackRegistry?.remove(shellBackRoute, _shellBackCallback);
     _shellBackRegistry = null;
     super.dispose();
+  }
+}
+
+/// Prevents a top-level route from exiting the app when it is the only route
+/// left (for example settings opened directly from the desktop rail).
+class RouteBackGuard extends StatelessWidget {
+  const RouteBackGuard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        if (navigator.canPop()) {
+          navigator.pop();
+        } else {
+          context.go('/');
+        }
+      },
+      child: child,
+    );
   }
 }

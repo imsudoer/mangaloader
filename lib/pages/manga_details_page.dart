@@ -12,6 +12,7 @@ import 'package:mangaloader/providers/download_provider.dart';
 import 'package:mangaloader/providers/library_provider.dart';
 import 'package:mangaloader/providers/streak_provider.dart';
 import 'package:mangaloader/providers/continue_reading_provider.dart';
+import 'package:mangaloader/providers/reading_history_provider.dart';
 import 'package:mangaloader/providers/anime_provider.dart';
 import 'package:mangaloader/services/anime_search.dart';
 import 'package:mangaloader/services/download_queue_service.dart';
@@ -37,10 +38,6 @@ import 'package:mangaloader/desktop/desktop_platform.dart';
 import 'package:mangaloader/desktop/desktop_providers.dart';
 import 'package:mangaloader/theme/app_theme.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
-
-final mangaHistoryProvider = FutureProvider.autoDispose.family<List<ChapterHistory>, int>((ref, mangaId) async {
-  return rust_storage.getChapterHistory(mangaId: mangaId);
-});
 
 final mangaDownloadedChaptersProvider = FutureProvider.family<List<DownloadedChapterInfo>, int>((ref, mangaId) async {
   return rust_storage.getDownloadedChapters(mangaId: mangaId);

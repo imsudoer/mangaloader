@@ -144,6 +144,21 @@ class LibraryStrings extends AppStrings {
   String get titleRemoved =>
       isRu ? 'Тайтл удалён из библиотеки' : 'Removed from library';
   String get selectCategory => isRu ? 'Выберите категорию' : 'Select Category';
+  String get openTitle => isRu ? 'Открыть страницу тайтла' : 'Open title page';
+  String get addToLibrary => isRu ? 'Добавить в библиотеку' : 'Add to library';
+  String get addedToLibrary => isRu ? 'Добавлено в библиотеку' : 'Added to library';
+  String get addToLibraryFailed =>
+      isRu ? 'Не удалось добавить тайтл' : 'Could not add title';
+  String get selectTitle => isRu ? 'Выбрать' : 'Select';
+  String get removeFromContinue => isRu
+      ? 'Убрать из «Продолжить чтение»'
+      : 'Remove from Continue Reading';
+  String get removedFromContinue => isRu
+      ? 'Тайтл убран из «Продолжить чтение»'
+      : 'Removed from Continue Reading';
+  String get removeFromContinueFailed => isRu
+      ? 'Не удалось убрать из «Продолжить чтение»'
+      : 'Could not remove from Continue Reading';
 
   String titlesSynced(String count) => isRu
       ? 'Синхронизировано $count тайтлов из MangaLib'

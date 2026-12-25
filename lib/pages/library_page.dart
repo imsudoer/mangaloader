@@ -202,13 +202,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
   }
 
   static const List<({ListType? type, IconData icon, Color? color})> _categoryTabs = [
-    (type: null, icon: Icons.grid_view_rounded, color: null),
     (type: ListType.reading, icon: Icons.auto_stories_rounded, color: Color(0xFF64B5F6)),
     (type: ListType.planToRead, icon: Icons.bookmark_rounded, color: Color(0xFFFFB74D)),
     (type: ListType.completed, icon: Icons.check_circle_rounded, color: Color(0xFF81C784)),
     (type: ListType.favorites, icon: Icons.favorite_rounded, color: Color(0xFFF06292)),
     (type: ListType.onHold, icon: Icons.pause_circle_outline_rounded, color: Colors.grey),
     (type: ListType.dropped, icon: Icons.delete_outline_rounded, color: Colors.redAccent),
+    (type: null, icon: Icons.grid_view_rounded, color: null),
   ];
 
   @override
@@ -493,9 +493,14 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
 
   @override
   bool handleShellBack() {
-    if (!_selectionMode) return false;
-    _exitSelectionMode();
-    return true;
+    if (_selectionMode) {
+      _exitSelectionMode();
+      return true;
+    }
+    if (_tabController.index < _tabScrollControllers.length) {
+      return scrollToTopIfNeeded(_tabScrollControllers[_tabController.index]);
+    }
+    return false;
   }
 
   @override
@@ -1145,7 +1150,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
                   : () => context.push('/manga/${entry.slugUrl}'),
                 onLongPress: _selectionMode
                   ? () => _toggleSelection(entry)
-                  : () => _enterSelectionMode(entry),
+                  : () => _showMangaActionSheet(context, entry, isRu),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -1559,7 +1564,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
                 },
             onLongPress: _selectionMode
               ? () => _toggleSelection(entry)
-              : () => _enterSelectionMode(entry),
+              : () => _showMangaActionSheet(context, entry, isRu),
           ),
         );
         if (!isDesktopPlatform) return card;
@@ -2012,11 +2017,23 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
           icon: Icons.play_arrow_rounded,
           label: d.startReading,
         ),
+        if (entry.lastReadChapter != null)
+          desktopMenuItem(
+            value: 'remove_continue',
+            icon: Icons.remove_circle_outline_rounded,
+            label: s.removeFromContinue,
+            destructive: true,
+          ),
         const PopupMenuDivider(),
         desktopMenuItem(
           value: 'move',
           icon: Icons.drive_file_move_outline,
           label: s.moveToList,
+        ),
+        desktopMenuItem(
+          value: 'select',
+          icon: Icons.checklist_rounded,
+          label: s.selectTitle,
         ),
         desktopMenuItem(
           value: 'remove',
@@ -2041,6 +2058,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       await _startReadingEntry(entry);
     } else if (action == 'move') {
       await _moveEntryToList(entry, isRu);
+    } else if (action == 'remove_continue') {
+      await _hideFromContinueReading(entry, isRu);
+    } else if (action == 'select') {
+      _enterSelectionMode(entry);
     } else if (action == 'remove') {
       await _removeEntryFromLibrary(entry, isRu);
     }
@@ -2088,11 +2109,23 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
           icon: Icons.play_arrow_rounded,
           label: d.startReading,
         ),
+        if (entry.lastReadChapter != null)
+          desktopMenuItem(
+            value: 'remove_continue',
+            icon: Icons.remove_circle_outline_rounded,
+            label: s.removeFromContinue,
+            destructive: true,
+          ),
         const PopupMenuDivider(),
         desktopMenuItem(
           value: 'move',
           icon: Icons.drive_file_move_outline,
           label: s.moveToList,
+        ),
+        desktopMenuItem(
+          value: 'select',
+          icon: Icons.checklist_rounded,
+          label: s.selectTitle,
         ),
         desktopMenuItem(
           value: 'remove',
@@ -2118,6 +2151,17 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       _showBulkSnackBar(s.titlesMoved('1'));
     } catch (_) {
       _showBulkSnackBar(s.movedWithFailures('0', '1'), failed: 1);
+    }
+  }
+
+  Future<void> _hideFromContinueReading(LibraryEntry entry, bool isRu) async {
+    final s = LibraryStrings(isRu);
+    try {
+      await rust_storage.hideContinueReadingManga(mangaId: entry.mangaId);
+      ref.invalidate(continueReadingProvider);
+      if (mounted) _showBulkSnackBar(s.removedFromContinue);
+    } catch (_) {
+      if (mounted) _showBulkSnackBar(s.removeFromContinueFailed, failed: 1);
     }
   }
 
@@ -2177,6 +2221,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
                 },
               ),
 
+              // Read / Continue
+              ListTile(
+                leading: Icon(Icons.play_arrow_rounded, color: context.tokens.accent),
+                title: Text(
+                  entry.lastReadChapter != null
+                      ? DesktopStrings(isRu).continueReading
+                      : DesktopStrings(isRu).startReading,
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _startReadingEntry(entry);
+                },
+              ),
+
               // Change Category Submenu
               ListTile(
                 leading: Icon(Icons.swap_horiz_rounded, color: context.tokens.accent),
@@ -2187,6 +2245,25 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
                 },
               ),
 
+              if (entry.lastReadChapter != null)
+                ListTile(
+                  leading: const Icon(Icons.remove_circle_outline_rounded, color: Colors.redAccent),
+                  title: Text(s.removeFromContinue, style: const TextStyle(color: Colors.redAccent)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _hideFromContinueReading(entry, isRu);
+                  },
+                ),
+
+              ListTile(
+                leading: Icon(Icons.checklist_rounded, color: context.tokens.textPrimary),
+                title: Text(s.selectTitle),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _enterSelectionMode(entry);
+                },
+              ),
+
               // Remove from Library
               ListTile(
                 leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
@@ -2194,6 +2271,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
                 onTap: () async {
                   Navigator.pop(ctx);
                   await ref.read(libraryProvider.notifier).removeFromList(entry.mangaId.toInt(), 'all');
+                  ref.invalidate(continueReadingProvider);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(s.titleRemoved)),

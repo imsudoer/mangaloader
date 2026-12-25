@@ -236,6 +236,10 @@ Future<List<RecommendedManga>> getRecommendations(
 Future<List<ContinueReadingItem>> getContinueReadingManga() =>
     RustLib.instance.api.crateApiStorageGetContinueReadingManga();
 
+Future<void> hideContinueReadingManga({required PlatformInt64 mangaId}) =>
+    RustLib.instance.api
+        .crateApiStorageHideContinueReadingManga(mangaId: mangaId);
+
 Future<String?> getSetting({required String key}) =>
     RustLib.instance.api.crateApiStorageGetSetting(key: key);
 

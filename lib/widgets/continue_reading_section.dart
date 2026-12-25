@@ -6,6 +6,8 @@ import 'package:mangaloader/providers/continue_reading_provider.dart';
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/widgets/cover_tilt.dart';
+import 'package:mangaloader/desktop/desktop_platform.dart';
+import 'package:mangaloader/widgets/title_action_menu.dart';
 import 'package:mangaloader/l10n/strings/continue_reading_strings.dart';
 
 class ContinueReadingSection extends ConsumerWidget {
@@ -85,7 +87,7 @@ class ContinueReadingSection extends ConsumerWidget {
                   final title = item.rusName.isNotEmpty ? item.rusName : item.name;
                   final progress = _calculateProgress(item);
 
-                  return SizedBox(
+                  final card = SizedBox(
                     width: 152,
                     child: CoverTilt(
                       borderRadius: 16,
@@ -101,6 +103,16 @@ class ContinueReadingSection extends ConsumerWidget {
                           await context.push('/manga/${item.slugUrl}');
                           ref.invalidate(continueReadingProvider);
                         },
+                        onLongPress: () => showTitleActionMenu(
+                          ctx,
+                          ref,
+                          slugUrl: item.slugUrl,
+                          mangaId: item.mangaId.toInt(),
+                          title: title,
+                          volume: item.lastReadVolume,
+                          number: item.lastReadChapter,
+                          inContinueReading: true,
+                        ),
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
@@ -235,6 +247,21 @@ class ContinueReadingSection extends ConsumerWidget {
                       ),
                     ),
                     ),
+                  );
+                  if (!isDesktopPlatform) return card;
+                  return GestureDetector(
+                    onSecondaryTapDown: (details) => showTitleActionMenu(
+                      ctx,
+                      ref,
+                      slugUrl: item.slugUrl,
+                      mangaId: item.mangaId.toInt(),
+                      title: title,
+                      volume: item.lastReadVolume,
+                      number: item.lastReadChapter,
+                      inContinueReading: true,
+                      globalPosition: details.globalPosition,
+                    ),
+                    child: card,
                   );
                 },
               ),

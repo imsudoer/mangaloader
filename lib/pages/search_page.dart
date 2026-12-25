@@ -12,6 +12,7 @@ import 'package:mangaloader/widgets/manga_card.dart';
 import 'package:mangaloader/widgets/collection_card.dart';
 import 'package:mangaloader/widgets/skeleton.dart';
 import 'package:mangaloader/widgets/empty_state.dart';
+import 'package:mangaloader/widgets/shell_back_scope.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangaloader/src/rust/api/mangalib_client.dart' as rust_api;
 import 'package:mangaloader/src/rust/api/models.dart';
@@ -29,7 +30,7 @@ class SearchPage extends ConsumerStatefulWidget {
   ConsumerState<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends ConsumerState<SearchPage> {
+class _SearchPageState extends ConsumerState<SearchPage> with ShellBackHandler {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   final ScrollController _catalogScrollController = ScrollController();
@@ -173,6 +174,17 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       return;
     }
     await ref.read(searchProvider.notifier).loadCatalog();
+  }
+
+  @override
+  String get shellBackRoute => '/search';
+
+  @override
+  bool handleShellBack() {
+    final controller = _selectedTab == 0
+        ? _catalogScrollController
+        : _collectionsScrollController;
+    return scrollToTopIfNeeded(controller);
   }
 
   @override

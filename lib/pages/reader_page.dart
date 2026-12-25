@@ -15,6 +15,9 @@ import 'package:mangaloader/l10n/strings/error_strings.dart';
 import 'package:mangaloader/providers/settings_provider.dart';
 import 'package:mangaloader/providers/download_provider.dart';
 import 'package:mangaloader/providers/library_provider.dart';
+import 'package:mangaloader/providers/continue_reading_provider.dart';
+import 'package:mangaloader/providers/reading_history_provider.dart';
+import 'package:mangaloader/providers/streak_provider.dart';
 import 'package:mangaloader/src/rust/api/download_engine.dart' as rust_download;
 import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
 import 'package:mangaloader/src/rust/api/mangalib_client.dart' as rust_api;
@@ -204,6 +207,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   bool _isExiting = false;
   bool _progressFlushed = false;
   int _mangaId = 0;
+  String _lastNotifiedProgress = '';
   bool _updateMarkCleared = false;
   String _chapterTitle = "";
   
@@ -917,6 +921,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
 
     setState(() => _isLoading = false);
+    if (_totalPages > 0) _scheduleSaveProgress();
     
     // For vertical mode, scroll to saved position after first frame
     if (_totalPages > 0 && _currentPageIndex > 0 && _readMode == ReadMode.vertical) {
@@ -1289,6 +1294,24 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     await _persistProgress();
   }
 
+  void _notifyReadingProgressChanged({
+    bool completed = false,
+    bool force = false,
+  }) {
+    if (!mounted || _mangaId <= 0) return;
+    final key = '$_mangaId|${widget.volume}/${widget.number}|${completed ? 1 : 0}';
+    if (!force && key == _lastNotifiedProgress) return;
+    _lastNotifiedProgress = key;
+    // A chapter replaced with pushReplacement completes the parent route's push
+    // future immediately, so the reader owns refreshing every screen that shows
+    // progress instead of relying on callers to reload after the reader closes.
+    ref.invalidate(mangaHistoryProvider(_mangaId));
+    ref.invalidate(historyProvider);
+    ref.invalidate(continueReadingProvider);
+    unawaited(ref.read(libraryProvider.notifier).loadAll());
+    unawaited(ref.read(streakProvider.notifier).loadStreak());
+  }
+
   Future<void> _persistProgress() async {
     if (_totalPages <= 0) return;
     if (_mangaId == 0 && widget.slugUrl.isNotEmpty) {
@@ -1346,6 +1369,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       totalPages: _totalPages,
       isCompleted: isCompleted,
     );
+    _notifyReadingProgressChanged(completed: isCompleted);
     if (isCompleted) {
       if (mounted) {
         StreakNotificationService.scheduleDailyStreakReminder(
@@ -1360,6 +1384,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
             number: widget.number,
           );
           _isDownloaded = false;
+          if (mounted) {
+            ref.read(downloadCompletionTickProvider.notifier).state++;
+            ref.invalidate(downloadedMangaIdsProvider);
+          }
         } catch (e) {
           debugPrint("Auto-delete read chapter error: $e");
         }
@@ -1373,6 +1401,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     try {
       await _flushProgress();
       _progressFlushed = true;
+      _notifyReadingProgressChanged(force: true);
     } catch (e) {
       debugPrint("Error flushing reading progress: $e");
     } finally {
@@ -1384,6 +1413,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     try {
       await _flushProgress();
       _progressFlushed = true;
+      _notifyReadingProgressChanged(force: true);
     } catch (e) {
       debugPrint("Error flushing reading progress: $e");
     }

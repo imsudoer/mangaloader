@@ -15,6 +15,7 @@ import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/widgets/manga_recap_modal.dart';
 import 'package:mangaloader/widgets/user_search_modal.dart';
 import 'package:mangaloader/widgets/home_sections_sheet.dart';
+import 'package:mangaloader/widgets/shell_back_scope.dart';
 import 'package:mangaloader/utils/plural.dart';
 import 'package:mangaloader/utils/tab_reselect.dart';
 import 'package:mangaloader/desktop/desktop_layout.dart';
@@ -32,7 +33,7 @@ class ProfilePage extends ConsumerStatefulWidget {
   ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends ConsumerState<ProfilePage> {
+class _ProfilePageState extends ConsumerState<ProfilePage> with ShellBackHandler {
   final ScrollController _scrollController = ScrollController();
   UserDetailedProfile? _detailedProfile;
   bool _isSyncing = false;
@@ -65,6 +66,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   void _onReselect() {
     unawaited(reselectOrRefresh(_scrollController, _refreshProfile));
   }
+
+  @override
+  String get shellBackRoute => '/profile';
+
+  @override
+  bool handleShellBack() => scrollToTopIfNeeded(_scrollController);
 
   Future<void> _refreshProfile() async {
     await _loadProfileDetails();

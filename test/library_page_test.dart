@@ -26,13 +26,18 @@ class FakeLibraryNotifier extends LibraryNotifier {
   }
 }
 
-LibraryEntry entry(int id, {String? rusName}) => LibraryEntry(
+LibraryEntry entry(
+  int id, {
+  String? rusName,
+  ListType type = ListType.reading,
+}) =>
+    LibraryEntry(
       mangaId: id,
       slugUrl: 'slug-$id',
       name: 'Name $id',
       rusName: rusName ?? 'Название $id',
       coverUrl: 'https://example.com/$id.jpg',
-      listType: ListType.reading,
+      listType: type,
       addedAt: '2026-01-01',
       unreadCount: 0,
       ratingAverage: '7.0',
@@ -123,6 +128,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(GridView), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Все (10)'));
     await tester.tap(find.text('Все (10)'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -180,6 +186,33 @@ void main() {
       ),
       findsOneWidget,
     );
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('reading is the default first tab and all is last',
+      (tester) async {
+    final notifier = FakeLibraryNotifier([
+      entry(1, rusName: 'Читаю сейчас'),
+      entry(2, rusName: 'В планах', type: ListType.planToRead),
+    ]);
+    await pumpMobile(tester, notifier: notifier);
+
+    expect(find.text('Читаю сейчас'), findsOneWidget);
+    expect(find.text('В планах'), findsNothing);
+
+    final labels = tester
+        .widgetList<Tab>(find.byType(Tab))
+        .map((tab) => tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byWidget(tab),
+                matching: find.byType(Text),
+              ),
+            )
+            .data)
+        .toList();
+    expect(labels.first, startsWith('Читаю'));
+    expect(labels.last, startsWith('Все'));
     debugDefaultTargetPlatformOverride = null;
   });
 

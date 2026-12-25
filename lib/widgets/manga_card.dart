@@ -6,7 +6,9 @@ import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/providers/library_provider.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/utils/search_highlight.dart';
+import 'package:mangaloader/desktop/desktop_platform.dart';
 import 'package:mangaloader/widgets/cover_tilt.dart';
+import 'package:mangaloader/widgets/title_action_menu.dart';
 
 /// Tag shared by a cover thumbnail and the large cover on the details header.
 String coverHeroTag(String slugUrl) => 'cover-$slugUrl';
@@ -246,8 +248,16 @@ class MangaCard extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final libBadge = showLibraryBadge ? _buildLibraryStatusBadge(context, ref) : null;
     final ratingNum = double.tryParse(manga.ratingAverage) ?? 0.0;
+    final handleLongPress = onLongPress ??
+        () => showTitleActionMenu(
+              context,
+              ref,
+              slugUrl: manga.slugUrl,
+              mangaId: manga.id.toInt(),
+              title: title,
+            );
 
-    return CoverTilt(
+    final card = CoverTilt(
       foil: ratingNum >= 9,
       child: Container(
       decoration: BoxDecoration(
@@ -270,7 +280,7 @@ class MangaCard extends ConsumerWidget {
         ),
         child: InkWell(
           onTap: onTap,
-          onLongPress: onLongPress,
+          onLongPress: handleLongPress,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -368,6 +378,18 @@ class MangaCard extends ConsumerWidget {
         ),
       ),
       ),
+    );
+    if (!isDesktopPlatform) return card;
+    return GestureDetector(
+      onSecondaryTapDown: (details) => showTitleActionMenu(
+        context,
+        ref,
+        slugUrl: manga.slugUrl,
+        mangaId: manga.id.toInt(),
+        title: title,
+        globalPosition: details.globalPosition,
+      ),
+      child: card,
     );
   }
 }

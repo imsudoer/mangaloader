@@ -210,6 +210,10 @@ pub(crate) fn import_backup_json(json_content: String) -> Result<bool> {
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 params![prog.manga_id, prog.chapter_volume, prog.chapter_number, prog.page_index, prog.scroll_position, prog.last_read_at],
             )?;
+            let _ = conn.execute(
+                "DELETE FROM hidden_continue_reading WHERE manga_id = ?1",
+                params![prog.manga_id],
+            );
         }
 
         for hist in &backup.chapter_history {

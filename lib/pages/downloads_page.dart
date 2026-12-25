@@ -1346,9 +1346,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
 
   @override
   bool handleShellBack() {
-    if (!_selectionMode) return false;
-    _exitSelectionMode();
-    return true;
+    if (_selectionMode) {
+      _exitSelectionMode();
+      return true;
+    }
+    return scrollToTopIfNeeded(_scrollController);
   }
 
   @override

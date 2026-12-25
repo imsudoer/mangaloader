@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -270,16 +271,21 @@ Page<void> _adaptivePage(
   GoRouterState state,
   Widget child, {
   Offset begin = const Offset(1, 0),
+  bool guardRoute = true,
 }) {
+  final guarded = guardRoute ? RouteBackGuard(child: child) : child;
   if (isDesktopPlatform) {
     return NoTransitionPage<void>(
       key: state.pageKey,
-      child: DesktopShell(location: state.uri.path, child: child),
+      child: DesktopShell(
+        location: state.uri.path,
+        child: guarded,
+      ),
     );
   }
   return CustomTransitionPage<void>(
     key: state.pageKey,
-    child: child,
+    child: guarded,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
       final fade = Tween<double>(begin: 0, end: 1)
@@ -355,13 +361,13 @@ GoRouter _buildRouter(String initialLocation) => GoRouter(
     GoRoute(
       path: '/settings',
       pageBuilder: (context, state) =>
-          _adaptivePage(state, const SettingsPage()),
+          _adaptivePage(state, const SettingsPage(), guardRoute: false),
     ),
     GoRoute(
       path: '/login',
       pageBuilder: (context, state) => CustomTransitionPage(
         key: state.pageKey,
-        child: const LoginWebviewPage(),
+        child: const RouteBackGuard(child: LoginWebviewPage()),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
           final fade = Tween<double>(begin: 0, end: 1)
@@ -690,11 +696,16 @@ class _AppShellState extends State<AppShell>
     return ShellBackScope(
       registry: _shellBackRegistry,
       child: PopScope(
-        canPop: selectedIndex == 0,
+        canPop: false,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
           if (_shellBackRegistry.handleBack(widget.location)) return;
-          if (selectedIndex != 0) context.go('/');
+          if (selectedIndex != 0) {
+            context.go('/');
+            return;
+          }
+          // Only the home tab at its very top lets the system back gesture exit.
+          SystemNavigator.pop();
         },
         child: child,
       ),

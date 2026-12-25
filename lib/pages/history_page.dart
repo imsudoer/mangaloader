@@ -8,27 +8,15 @@ import 'package:mangaloader/desktop/desktop_providers.dart';
 import 'package:mangaloader/desktop/desktop_widgets.dart';
 import 'package:mangaloader/l10n/strings/desktop_strings.dart';
 import 'package:mangaloader/l10n/strings/history_strings.dart';
+import 'package:mangaloader/providers/reading_history_provider.dart';
 import 'package:mangaloader/providers/settings_provider.dart';
 import 'package:mangaloader/src/rust/api/models.dart';
 import 'package:mangaloader/src/rust/api/storage.dart' as rust_storage;
 import 'package:shimmer/shimmer.dart';
 
-import 'package:mangaloader/services/content_filter.dart';
-import 'package:mangaloader/services/update_checker.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
 import 'package:mangaloader/widgets/glass_scrollbar.dart';
 import 'package:mangaloader/widgets/empty_state.dart';
-
-final historyProvider = FutureProvider.autoDispose<List<ReadingHistoryItem>>((ref) async {
-  final items = await rust_storage.getReadingHistory(limit: 200, offset: 0);
-  if (!isRuStoreBuild) return items;
-  return items
-      .where((i) =>
-          !ContentFilter.isBlockedText(i.name) &&
-          !ContentFilter.isBlockedText(i.rusName) &&
-          !ContentFilter.isBlockedText(i.slugUrl))
-      .toList();
-});
 
 class HistoryPage extends ConsumerStatefulWidget {
   const HistoryPage({super.key});
@@ -219,6 +207,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                             onTap: () {
                               context.push('/manga/${item.slugUrl}');
                             },
+                            onLongPress: () => _showMobileHistoryMenu(item, isRu),
                             child: Padding(
                               padding: const EdgeInsets.all(10),
                               child: Row(
@@ -626,6 +615,55 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
       number: item.number,
     );
     ref.invalidate(historyProvider);
+  }
+
+  Future<void> _showMobileHistoryMenu(
+    ReadingHistoryItem item,
+    bool isRu,
+  ) async {
+    final d = DesktopStrings(isRu);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: context.tokens.surfaceRaised,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(Icons.open_in_new_rounded, color: context.tokens.textPrimary),
+                title: Text(d.openDetails),
+                onTap: () => Navigator.pop(ctx, 'details'),
+              ),
+              ListTile(
+                leading: Icon(Icons.play_arrow_rounded, color: context.tokens.accent),
+                title: Text(d.continueReading),
+                onTap: () => Navigator.pop(ctx, 'read'),
+              ),
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded, color: context.tokens.error),
+                title: Text(d.removeFromHistory, style: TextStyle(color: context.tokens.error)),
+                onTap: () => Navigator.pop(ctx, 'remove'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'details') {
+      await context.push('/manga/${item.slugUrl}');
+    } else if (action == 'read') {
+      await context.push(
+        '/read/${item.slugUrl}/${item.volume}/${item.number}?mangaId=${item.mangaId}',
+      );
+    } else if (action == 'remove') {
+      await _removeHistoryItem(item);
+    }
   }
 
   Future<void> _showDesktopHistoryMenu(

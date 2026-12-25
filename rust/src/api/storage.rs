@@ -136,6 +136,12 @@ pub async fn init_database(app_dir: String) -> Result<()> {
             FOREIGN KEY (manga_id) REFERENCES manga(id)
         );
 
+        CREATE TABLE IF NOT EXISTS hidden_continue_reading (
+            manga_id INTEGER PRIMARY KEY,
+            hidden_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (manga_id) REFERENCES manga(id) ON DELETE CASCADE
+        );
+
         CREATE TABLE IF NOT EXISTS downloaded_chapters (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             manga_id INTEGER NOT NULL,
@@ -515,6 +521,10 @@ pub async fn get_recommendations(limit: i64) -> Result<Vec<RecommendedManga>> {
 
 pub async fn get_continue_reading_manga() -> Result<Vec<ContinueReadingItem>> {
     stats::get_continue_reading_manga()
+}
+
+pub async fn hide_continue_reading_manga(manga_id: i64) -> Result<()> {
+    stats::hide_continue_reading_manga(manga_id)
 }
 
 // Settings and import/export
