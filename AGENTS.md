@@ -41,8 +41,12 @@ or release convention that conflicts with it.
   - `пуш релиз` with `патч`, `минор`, or `мажор` publishes a stable tag
     `vX.Y.Z` without a beta suffix, based on the last stable version:
     patch `1.9.9` -> `1.9.10`, minor -> `1.10.0`, major -> `2.0.0`.
-    The stable changelog aggregates the beta changelog entries into one
-    stable entry.
+- Changelog rules:
+  - A beta entry lists only the changes introduced in that beta relative to
+    the previous beta (or the last stable before the first beta). Never copy
+    previous beta entries or cumulative history into a beta entry.
+  - A stable entry aggregates all beta entries since the previous stable into
+    one stable section; earlier beta sections stay in the history as they were.
 - Each release updates the version and build number in `pubspec.yaml`
   (`+N` must strictly increase), updates `CHANGELOG.md`, commits and pushes
   `main`, then pushes exactly one tag to trigger the release build once.
