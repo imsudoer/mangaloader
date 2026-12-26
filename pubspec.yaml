@@ -2,7 +2,7 @@ name: mangaloader
 description: "Manga Loader"
 publish_to: 'none'
 
-version: 1.9.10-beta.5+81
+version: 1.9.10-beta.6+82
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
