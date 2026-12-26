@@ -111,59 +111,70 @@ fn local_date(days_ago: i64) -> String {
 }
 
 pub(crate) fn get_reading_streak() -> Result<ReadingStreakInfo> {
-    with_conn(|conn| {
-        let row = conn
-            .query_row(
-                "SELECT current_streak, max_streak, last_read_date, today_chapters_count, total_days_read, total_chapters_read, history_json
-                 FROM reading_streak WHERE id = 1",
-                [],
-                |row| {
-                    let hist_str: String =
-                        row.get("history_json").unwrap_or_else(|_| "[]".to_string());
-                    let history_dates: Vec<String> =
-                        serde_json::from_str(&hist_str).unwrap_or_default();
-                    Ok(ReadingStreakInfo {
-                        current_streak: row.get("current_streak")?,
-                        max_streak: row.get("max_streak")?,
-                        last_read_date: row.get("last_read_date")?,
-                        today_chapters_count: row.get("today_chapters_count")?,
-                        is_active_today: false,
-                        total_days_read: row.get("total_days_read")?,
-                        total_chapters_read: row.get("total_chapters_read")?,
-                        history_dates,
-                    })
-                },
-            )
-            .optional()?;
+    with_conn(get_reading_streak_for_conn)
+}
 
-        let today_str = local_date(0);
-        let yesterday_str = local_date(1);
+fn get_reading_streak_for_conn(conn: &Connection) -> Result<ReadingStreakInfo> {
+    let row = conn
+        .query_row(
+            "SELECT current_streak, max_streak, last_read_date, today_chapters_count, total_days_read, total_chapters_read, history_json
+             FROM reading_streak WHERE id = 1",
+            [],
+            |row| {
+                let hist_str: String =
+                    row.get("history_json").unwrap_or_else(|_| "[]".to_string());
+                let history_dates: Vec<String> =
+                    serde_json::from_str(&hist_str).unwrap_or_default();
+                Ok(ReadingStreakInfo {
+                    current_streak: row.get("current_streak")?,
+                    max_streak: row.get("max_streak")?,
+                    last_read_date: row.get("last_read_date")?,
+                    today_chapters_count: row.get("today_chapters_count")?,
+                    is_active_today: false,
+                    total_days_read: row.get("total_days_read")?,
+                    total_chapters_read: row.get("total_chapters_read")?,
+                    history_dates,
+                })
+            },
+        )
+        .optional()?;
 
-        match row {
-            Some(mut info) => {
-                if info.last_read_date == today_str {
-                    info.is_active_today = true;
-                } else if info.last_read_date == yesterday_str {
-                    info.is_active_today = false;
-                } else if !info.last_read_date.is_empty() {
-                    info.current_streak = 0;
-                    info.today_chapters_count = 0;
-                    info.is_active_today = false;
-                }
-                Ok(info)
+    let today_str = local_date(0);
+    let yesterday_str = local_date(1);
+
+    match row {
+        Some(mut info) => {
+            if info.last_read_date == today_str {
+                info.is_active_today = true;
+            } else if info.last_read_date == yesterday_str {
+                info.is_active_today = false;
+            } else if !info.last_read_date.is_empty() {
+                info.current_streak = 0;
+                info.today_chapters_count = 0;
+                info.is_active_today = false;
+                // Persist the break so every reader (widget, background worker,
+                // notifications) sees the expired streak instead of reviving the
+                // stale positive counter stored from the last read day.
+                conn.execute(
+                    "UPDATE reading_streak
+                     SET current_streak = 0, today_chapters_count = 0
+                     WHERE id = 1",
+                    [],
+                )?;
             }
-            None => Ok(ReadingStreakInfo {
-                current_streak: 0,
-                max_streak: 0,
-                last_read_date: String::new(),
-                today_chapters_count: 0,
-                is_active_today: false,
-                total_days_read: 0,
-                total_chapters_read: 0,
-                history_dates: Vec::new(),
-            }),
+            Ok(info)
         }
-    })
+        None => Ok(ReadingStreakInfo {
+            current_streak: 0,
+            max_streak: 0,
+            last_read_date: String::new(),
+            today_chapters_count: 0,
+            is_active_today: false,
+            total_days_read: 0,
+            total_chapters_read: 0,
+            history_dates: Vec::new(),
+        }),
+    }
 }
 
 pub(crate) fn record_chapter_read_for_streak() -> Result<ReadingStreakInfo> {
@@ -1447,5 +1458,56 @@ mod tests {
         save_reading_progress_for_conn(&conn, &progress(1, "2")).unwrap();
         let visible = continue_reading_for_conn(&conn).unwrap();
         assert_eq!(visible.len(), 2);
+    }
+
+    fn streak_connection() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE reading_streak (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                current_streak INTEGER NOT NULL DEFAULT 0,
+                max_streak INTEGER NOT NULL DEFAULT 0,
+                last_read_date TEXT NOT NULL DEFAULT '',
+                today_chapters_count INTEGER NOT NULL DEFAULT 0,
+                total_days_read INTEGER NOT NULL DEFAULT 0,
+                total_chapters_read INTEGER NOT NULL DEFAULT 0,
+                history_json TEXT NOT NULL DEFAULT '[]'
+            );",
+        )
+        .unwrap();
+        conn
+    }
+
+    #[test]
+    fn expired_streak_resets_the_persisted_counter() {
+        let conn = streak_connection();
+        conn.execute(
+            "INSERT INTO reading_streak
+             (id, current_streak, max_streak, last_read_date, today_chapters_count,
+              total_days_read, total_chapters_read, history_json)
+             VALUES (1, 5, 7, ?1, 3, 10, 20, '[]')",
+            params![local_date(3)],
+        )
+        .unwrap();
+
+        let info = get_reading_streak_for_conn(&conn).unwrap();
+        assert_eq!(info.current_streak, 0);
+        assert_eq!(info.today_chapters_count, 0);
+        let stored_streak: i64 = conn
+            .query_row(
+                "SELECT current_streak FROM reading_streak WHERE id = 1",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let stored_today: i64 = conn
+            .query_row(
+                "SELECT today_chapters_count FROM reading_streak WHERE id = 1",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored_streak, 0);
+        assert_eq!(stored_today, 0);
     }
 }
