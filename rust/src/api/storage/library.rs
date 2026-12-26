@@ -3,7 +3,7 @@
 use crate::api::models::{CustomUserList, LibraryEntry, ListType, MangaUpdateMark};
 use crate::api::storage::with_conn;
 use anyhow::Result;
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension};
 
 pub(crate) fn add_to_list(manga_id: i64, list_type: &str) -> Result<()> {
     with_conn(|conn| {
@@ -18,18 +18,32 @@ pub(crate) fn add_to_list(manga_id: i64, list_type: &str) -> Result<()> {
 }
 
 pub(crate) fn remove_from_list(manga_id: i64, list_type: &str) -> Result<()> {
-    with_conn(|conn| {
-        if list_type == "all" || list_type.is_empty() {
-            conn.execute("DELETE FROM user_lists WHERE manga_id = ?1", params![manga_id])?;
-            conn.execute("DELETE FROM manga_update_marks WHERE manga_id = ?1", params![manga_id])?;
-        } else {
-            conn.execute(
-                "DELETE FROM user_lists WHERE manga_id = ?1 AND list_type = ?2",
-                params![manga_id, list_type],
-            )?;
-        }
-        Ok(())
-    })
+    with_conn(|conn| remove_from_list_for_conn(conn, manga_id, list_type))
+}
+
+pub(crate) fn remove_from_list_for_conn(
+    conn: &Connection,
+    manga_id: i64,
+    list_type: &str,
+) -> Result<()> {
+    if list_type == "all" || list_type.is_empty() {
+        conn.execute("DELETE FROM user_lists WHERE manga_id = ?1", params![manga_id])?;
+        conn.execute("DELETE FROM manga_update_marks WHERE manga_id = ?1", params![manga_id])?;
+        // Removing a title from the library also takes it out of Continue Reading.
+        // Reading it again clears the hidden row in save_reading_progress.
+        conn.execute(
+            "INSERT INTO hidden_continue_reading (manga_id, hidden_at)
+             VALUES (?1, datetime('now'))
+             ON CONFLICT(manga_id) DO UPDATE SET hidden_at = datetime('now')",
+            params![manga_id],
+        )?;
+    } else {
+        conn.execute(
+            "DELETE FROM user_lists WHERE manga_id = ?1 AND list_type = ?2",
+            params![manga_id, list_type],
+        )?;
+    }
+    Ok(())
 }
 
 pub(crate) fn get_list(list_type: &str) -> Result<Vec<LibraryEntry>> {
@@ -363,4 +377,57 @@ pub(crate) fn clear_manga_update_mark(manga_id: i64) -> Result<()> {
         )?;
         Ok(())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::remove_from_list_for_conn;
+    use rusqlite::Connection;
+
+    #[test]
+    fn removing_from_library_hides_the_title_from_continue_reading() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE user_lists (
+                manga_id INTEGER NOT NULL,
+                list_type TEXT NOT NULL
+            );
+            CREATE TABLE manga_update_marks (
+                manga_id INTEGER PRIMARY KEY,
+                new_chapters_count INTEGER NOT NULL DEFAULT 0,
+                latest_chapter TEXT NOT NULL DEFAULT ''
+            );
+            CREATE TABLE hidden_continue_reading (
+                manga_id INTEGER PRIMARY KEY,
+                hidden_at TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+            INSERT INTO user_lists (manga_id, list_type) VALUES (42, 'reading');
+            INSERT INTO manga_update_marks (manga_id, new_chapters_count, latest_chapter)
+            VALUES (42, 2, '5');",
+        )
+        .unwrap();
+
+        remove_from_list_for_conn(&conn, 42, "all").unwrap();
+
+        let lists: i64 = conn
+            .query_row("SELECT COUNT(1) FROM user_lists WHERE manga_id = 42", [], |r| r.get(0))
+            .unwrap();
+        let marks: i64 = conn
+            .query_row(
+                "SELECT COUNT(1) FROM manga_update_marks WHERE manga_id = 42",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let hidden: i64 = conn
+            .query_row(
+                "SELECT COUNT(1) FROM hidden_continue_reading WHERE manga_id = 42",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(lists, 0);
+        assert_eq!(marks, 0);
+        assert_eq!(hidden, 1);
+    }
 }

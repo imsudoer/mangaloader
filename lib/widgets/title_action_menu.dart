@@ -88,10 +88,15 @@ Future<void> showTitleActionMenu(
       readVolume.isNotEmpty &&
       readNumber != null &&
       readNumber.isNotEmpty;
+  final continueItems = ref.read(continueReadingProvider).valueOrNull;
+  final actuallyInContinueReading = inContinueReading ||
+      (mangaId != null &&
+          continueItems != null &&
+          continueItems.any((item) => item.mangaId.toInt() == mangaId));
 
   final s = LibraryStrings.of(context);
   final d = DesktopStrings.of(context);
-  final readLabel = inContinueReading || entry?.lastReadChapter != null
+  final readLabel = actuallyInContinueReading || entry?.lastReadChapter != null
       ? d.continueReading
       : d.openReader;
 
@@ -103,7 +108,7 @@ Future<void> showTitleActionMenu(
       (action: _TitleAction.moveToList, icon: Icons.drive_file_move_outline, label: s.moveToList, destructive: false)
     else
       (action: _TitleAction.addToLibrary, icon: Icons.bookmark_add_outlined, label: s.addToLibrary, destructive: false),
-    if (inContinueReading)
+    if (actuallyInContinueReading)
       (action: _TitleAction.removeFromContinue, icon: Icons.remove_circle_outline_rounded, label: s.removeFromContinue, destructive: true),
     if (onSelect != null)
       (action: _TitleAction.select, icon: Icons.checklist_rounded, label: s.selectTitle, destructive: false),
@@ -270,6 +275,7 @@ Future<void> _handleTitleAction(
       );
       if (confirmed != true || !context.mounted) return;
       await ref.read(libraryProvider.notifier).removeFromList(mangaId, 'all');
+      ref.invalidate(continueReadingProvider);
       if (context.mounted) _showSnack(context, s.removedFromLibrary('1'));
   }
 }

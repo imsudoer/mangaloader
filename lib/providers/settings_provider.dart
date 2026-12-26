@@ -186,6 +186,23 @@ Future<void> loadPersistentSettings(WidgetRef ref) async {
     }
     restoreBool('chapter_digest', chapterDigestProvider);
     restoreBool('library_compact', libraryCompactProvider);
+    if (has('library_view_mode')) {
+      final raw = map['library_view_mode'];
+      final mode = LibraryViewMode.values.firstWhere(
+        (value) => value.name == raw,
+        orElse: () => LibraryViewMode.grid3,
+      );
+      ref.read(libraryViewModeProvider.notifier).setMode(mode, persist: false);
+    } else if (flag('library_compact')) {
+      // Older builds used the compact switch for a four-column grid.
+      ref
+          .read(libraryViewModeProvider.notifier)
+          .setMode(LibraryViewMode.grid4, persist: false);
+    }
+    restoreBool('library_show_progress', libraryShowProgressProvider);
+    restoreBool('library_show_unread', libraryShowUnreadProvider);
+    restoreBool('library_show_tags', libraryShowTagsProvider);
+    restoreBool('library_show_list_type', libraryShowListTypeProvider);
 
     // UI text scale; values outside the offered range fall back to 100%.
     if (has(uiTextScaleStorageKey)) {
@@ -890,7 +907,7 @@ final recapLayoutProvider = StateNotifierProvider<StringSettingNotifier, String>
   (ref) => StringSettingNotifier(defaultValue: 'poster', storageKey: 'recap_layout'),
 );
 
-/// Compact library layout: four grid columns on phones and denser list rows.
+/// Compact library layout: denser grid and list rows.
 final libraryCompactProvider =
     StateNotifierProvider<LibraryCompactNotifier, bool>(
   (ref) => LibraryCompactNotifier(),
@@ -904,6 +921,54 @@ class LibraryCompactNotifier extends PersistedSetting<bool> {
 
   void toggle() => set(!state);
 }
+
+enum LibraryViewMode { grid3, grid2, grid4, list }
+
+final libraryViewModeProvider =
+    StateNotifierProvider<LibraryViewModeNotifier, LibraryViewMode>(
+  (ref) => LibraryViewModeNotifier(),
+);
+
+class LibraryViewModeNotifier extends PersistedSetting<LibraryViewMode> {
+  LibraryViewModeNotifier()
+      : super(
+          defaultValue: LibraryViewMode.grid3,
+          storageKey: 'library_view_mode',
+          encode: (mode) => mode.name,
+        );
+
+  void setMode(LibraryViewMode mode, {bool persist = true}) =>
+      set(mode, persist: persist);
+}
+
+class _LibraryDisplayNotifier extends PersistedSetting<bool> {
+  _LibraryDisplayNotifier({required super.storageKey})
+      : super(defaultValue: true, encode: _boolText);
+
+  void setEnabled(bool value, {bool persist = true}) => set(value, persist: persist);
+
+  void toggle() => set(!state);
+}
+
+final libraryShowProgressProvider =
+    StateNotifierProvider<_LibraryDisplayNotifier, bool>(
+  (ref) => _LibraryDisplayNotifier(storageKey: 'library_show_progress'),
+);
+
+final libraryShowUnreadProvider =
+    StateNotifierProvider<_LibraryDisplayNotifier, bool>(
+  (ref) => _LibraryDisplayNotifier(storageKey: 'library_show_unread'),
+);
+
+final libraryShowTagsProvider =
+    StateNotifierProvider<_LibraryDisplayNotifier, bool>(
+  (ref) => _LibraryDisplayNotifier(storageKey: 'library_show_tags'),
+);
+
+final libraryShowListTypeProvider =
+    StateNotifierProvider<_LibraryDisplayNotifier, bool>(
+  (ref) => _LibraryDisplayNotifier(storageKey: 'library_show_list_type'),
+);
 
 class StringSettingNotifier extends PersistedSetting<String> {
   StringSettingNotifier({required super.defaultValue, required super.storageKey})

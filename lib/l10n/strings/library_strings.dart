@@ -18,6 +18,24 @@ class LibraryStrings extends AppStrings {
   String get search => isRu ? 'Поиск' : 'Search';
   String get viewList => isRu ? 'Список' : 'List';
   String get viewGrid => isRu ? 'Сетка' : 'Grid';
+  String get customizeView =>
+      isRu ? 'Настроить вид' : 'Customize view';
+  String get viewSettingsTitle =>
+      isRu ? 'Вид библиотеки' : 'Library view';
+  String get viewMode => isRu ? 'Режим отображения' : 'Layout';
+  String get viewGrid3 => isRu ? 'Сетка 3' : '3-column';
+  String get viewGrid2 => isRu ? 'Сетка 2' : '2-column';
+  String get viewGrid4 => isRu ? 'Сетка 4' : '4-column';
+  String get compactDensity =>
+      isRu ? 'Компактная плотность' : 'Compact density';
+  String get showProgress =>
+      isRu ? 'Прогресс чтения' : 'Reading progress';
+  String get showUnread =>
+      isRu ? 'Непрочитанные главы' : 'Unread chapters';
+  String get showTags => isRu ? 'Теги' : 'Tags';
+  String get showListType =>
+      isRu ? 'Категория в списке' : 'Category in list';
+  String get resetView => isRu ? 'Сбросить' : 'Reset';
   String get sort => isRu ? 'Сортировка' : 'Sort';
   String get sortDateAdded =>
       isRu ? 'По дате добавления' : 'Date added';
