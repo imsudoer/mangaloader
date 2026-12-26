@@ -158,6 +158,8 @@ class DownloadQueueService {
   bool _restored = false;
   bool _unmeteredConnection = true;
   bool? _isRu;
+  final Set<String> _cancelledRunIds = {};
+  final Set<String> _cancelledProgressKeys = {};
 
   List<DownloadQueueItem> get items => queue.value;
 
@@ -360,9 +362,47 @@ class DownloadQueueService {
   }
 
   Future<void> remove(DownloadQueueItem item) async {
-    if (_itemById(item.id) == null) return;
-    _setItems([for (final entry in items) if (entry.id != item.id) entry]);
+    final current = _itemById(item.id);
+    if (current == null) return;
+    if (current.status == DownloadQueueStatus.downloading) {
+      await cancel(current);
+      return;
+    }
+    _setItems([for (final entry in items) if (entry.id != current.id) entry]);
+    _clearProgress(current);
     await _persist();
+  }
+
+  /// Cancels a queued/running chapter. Removing it from the queue and clearing
+  /// its progress happens immediately; the engine drops the partial CBZ itself.
+  /// Only one chapter is ever active at a time, so the engine's global cancel
+  /// flag targets exactly this item.
+  Future<void> cancel(DownloadQueueItem item) async {
+    final current = _itemById(item.id);
+    if (current == null) return;
+    if (current.status == DownloadQueueStatus.downloading) {
+      _cancelledRunIds.add(current.id);
+      _cancelledProgressKeys.add(_progressKey(current));
+      rust_download.cancelDownloads();
+    }
+    _setItems([for (final entry in items) if (entry.id != current.id) entry]);
+    _clearProgress(current);
+    await _persist();
+  }
+
+  Future<void> cancelChapter({
+    required String slugUrl,
+    required int mangaId,
+    required String volume,
+    required String number,
+  }) async {
+    final item = itemFor(mangaId: mangaId, volume: volume, number: number);
+    if (item != null) {
+      await cancel(item);
+      return;
+    }
+    rust_download.cancelDownloads();
+    _clearProgressByValues(slugUrl, volume, number);
   }
 
   Future<void> clearCompleted() async {
@@ -473,6 +513,18 @@ class DownloadQueueService {
     try {
       final appDir = await getApplicationDocumentsDirectory();
       final progress = await _downloadChapter(started, appDir.path);
+      final wasCancelled = _cancelledRunIds.remove(started.id);
+      _cancelledProgressKeys.remove(_progressKey(started));
+      if (wasCancelled || _itemById(started.id) == null) {
+        // Cancelled while running: the engine stopped and cleaned its temp file.
+        // A chapter that already finished writing before the flag was observed is
+        // still a real download, so let views refresh from disk.
+        if (progress?.state == DownloadState.completed) {
+          _bumpCompletionTick();
+        }
+        _clearProgress(started);
+        return;
+      }
       if (progress == null) {
         await _markFailed(started, null);
         return;
@@ -491,6 +543,12 @@ class DownloadQueueService {
           await _markFailed(started, null);
       }
     } catch (error) {
+      final wasCancelled = _cancelledRunIds.remove(started.id);
+      _cancelledProgressKeys.remove(_progressKey(started));
+      if (wasCancelled || _itemById(started.id) == null) {
+        _clearProgress(started);
+        return;
+      }
       await _markFailed(started, _describeError(error));
     }
   }
@@ -538,6 +596,19 @@ class DownloadQueueService {
   }
 
   void _applyProgress(DownloadProgress progress) {
+    final progressKey = _progressKeyValues(
+      progress.mangaSlug,
+      progress.chapterVolume,
+      progress.chapterNumber,
+    );
+    if (_cancelledProgressKeys.contains(progressKey)) return;
+    final tracked = items.any(
+      (item) =>
+          item.slugUrl == progress.mangaSlug &&
+          item.volume == progress.chapterVolume &&
+          item.number == progress.chapterNumber,
+    );
+    if (!tracked) return;
     final container = _container;
     if (container != null) {
       try {
@@ -564,6 +635,7 @@ class DownloadQueueService {
       item.id,
       item.copyWith(status: DownloadQueueStatus.completed, clearError: true),
     );
+    _clearProgress(item);
     await _persist();
 
     try {
@@ -584,7 +656,32 @@ class DownloadQueueService {
         clearError: error == null || error.trim().isEmpty,
       ),
     );
+    _clearProgress(item);
     await _persist();
+  }
+
+  String _progressKey(DownloadQueueItem item) =>
+      _progressKeyValues(item.slugUrl, item.volume, item.number);
+
+  String _progressKeyValues(String slugUrl, String volume, String number) =>
+      '$slugUrl::$volume::$number';
+
+  void _clearProgress(DownloadQueueItem item) {
+    _clearProgressByValues(item.slugUrl, item.volume, item.number);
+  }
+
+  void _clearProgressByValues(String slugUrl, String volume, String number) {
+    final container = _container;
+    if (container == null) return;
+    try {
+      container.read(downloadProvider.notifier).remove(
+            mangaSlug: slugUrl,
+            volume: volume,
+            number: number,
+          );
+    } catch (error) {
+      debugPrint('Unable to clear download progress: $error');
+    }
   }
 
   Future<void> _autoCleanup({required DownloadQueueItem justCompleted}) async {

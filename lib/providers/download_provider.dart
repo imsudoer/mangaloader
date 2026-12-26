@@ -25,6 +25,21 @@ class DownloadNotifier extends StateNotifier<List<DownloadProgress>> {
     ];
   }
 
+  void remove({
+    required String mangaSlug,
+    required String volume,
+    required String number,
+  }) {
+    final next = [
+      for (final p in state)
+        if (!(p.mangaSlug == mangaSlug &&
+            p.chapterVolume == volume &&
+            p.chapterNumber == number))
+          p,
+    ];
+    if (next.length != state.length) state = next;
+  }
+
   void pauseAll() {
     rust_download.pauseDownloads();
   }

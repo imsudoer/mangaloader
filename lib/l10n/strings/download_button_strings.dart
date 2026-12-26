@@ -10,4 +10,5 @@ class DownloadButtonStrings extends AppStrings {
   String get retry => isRu ? 'Повтор' : 'Retry';
   String get waiting => isRu ? 'Ожидание' : 'Wait...';
   String get download => isRu ? 'Скачать' : 'Load';
+  String get cancel => isRu ? 'Отмена' : 'Cancel';
 }

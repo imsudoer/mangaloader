@@ -98,6 +98,26 @@ class DetailsStrings extends AppStrings {
       : 'Retrying Vol $volume Ch $number';
   String get alreadyDownloaded =>
       isRu ? 'Глава уже скачана' : 'Chapter is already downloaded';
+  String get cancelDownload => isRu ? 'Отменить загрузку' : 'Cancel download';
+  String get downloadCancelled =>
+      isRu ? 'Загрузка отменена' : 'Download cancelled';
+  String get deleteChapter =>
+      isRu ? 'Удалить скачанную главу' : 'Delete downloaded chapter';
+  String get deleteChapterTitle =>
+      isRu ? 'Удалить главу?' : 'Delete chapter?';
+  String deleteChapterMessage(String volume, String number) => isRu
+      ? 'Скачанный файл тома $volume главы $number будет удалён с устройства.'
+      : 'The downloaded file of Vol. $volume Ch. $number will be removed from this device.';
+  String get chapterDeleted =>
+      isRu ? 'Скачанная глава удалена' : 'Downloaded chapter deleted';
+  String get cancel => isRu ? 'Отмена' : 'Cancel';
+  String get deleteChapterFailed =>
+      isRu ? 'Не удалось удалить главу' : 'Could not delete the chapter';
+  String get shareChapter => isRu ? 'Поделиться CBZ' : 'Share CBZ';
+  String get shareChapterFailed =>
+      isRu ? 'Не удалось поделиться файлом' : 'Could not share the file';
+  String get chapterFileMissing =>
+      isRu ? 'Файл главы не найден' : 'Chapter file not found';
   String queuedChapter(String volume, String number) => isRu
       ? 'В очереди: Том $volume Гл $number'
       : 'Queued Vol $volume Ch $number';

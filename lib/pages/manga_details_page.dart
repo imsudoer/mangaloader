@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart' hide DownloadProgress;
 import 'package:window_manager/window_manager.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:mangaloader/l10n/strings/details_strings.dart';
 import 'package:mangaloader/l10n/strings/error_strings.dart';
 import 'package:mangaloader/providers/manga_provider.dart';
@@ -1321,6 +1322,145 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
     );
   }
 
+  Future<void> _openChapter({
+    required MangaDetails manga,
+    required Chapter chapter,
+    required DownloadedChapterInfo? localChapter,
+  }) async {
+    await rust_storage.saveManga(manga: manga);
+    final existing = await rust_storage.getMangaListType(mangaId: manga.id);
+    if (existing == null || existing.isEmpty) {
+      await rust_storage.addToList(mangaId: manga.id, listType: 'reading');
+    }
+    await ref.read(libraryProvider.notifier).loadAll();
+    if (!mounted) return;
+    if (localChapter != null) {
+      await context.push(
+        '/read-local?path=${Uri.encodeComponent(localChapter.downloadPath)}',
+      );
+    } else {
+      await context.push(
+        '/read/${manga.slugUrl}/${chapter.volume}/${chapter.number}?branchId=${chapter.branchId ?? ""}',
+      );
+    }
+    if (mounted) {
+      ref.read(libraryProvider.notifier).loadAll();
+      ref.invalidate(mangaHistoryProvider(manga.id));
+      ref.invalidate(mangaDownloadedChaptersProvider(manga.id));
+      ref.invalidate(continueReadingProvider);
+      ref.read(streakProvider.notifier).loadStreak();
+    }
+  }
+
+  Future<void> _deleteDownloadedChapter(
+    MangaDetails manga,
+    DownloadedChapterInfo chapter,
+    bool isRu,
+  ) async {
+    final s = DetailsStrings(isRu);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: context.tokens.surfaceRaised,
+        title: Text(s.deleteChapterTitle),
+        content: Text(s.deleteChapterMessage(chapter.volume, chapter.number)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: context.tokens.error,
+              foregroundColor: context.tokens.onAccent,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.deleteChapter),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await rust_storage.deleteDownloadedChapter(
+        mangaId: manga.id,
+        volume: chapter.volume,
+        number: chapter.number,
+      );
+      ref.invalidate(mangaDownloadedChaptersProvider(manga.id));
+      ref.invalidate(downloadedMangaIdsProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(s.chapterDeleted)),
+        );
+      }
+    } catch (error) {
+      debugPrint('Unable to delete downloaded chapter: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(s.deleteChapterFailed)),
+        );
+      }
+    }
+  }
+
+  Future<void> _shareDownloadedChapter(
+    MangaDetails manga,
+    DownloadedChapterInfo chapter,
+    bool isRu,
+  ) async {
+    final s = DetailsStrings(isRu);
+    final path = chapter.downloadPath;
+    try {
+      if (path.isEmpty || !await File(path).exists()) {
+        ref.invalidate(mangaDownloadedChaptersProvider(manga.id));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(s.chapterFileMissing)),
+          );
+        }
+        return;
+      }
+      final title = manga.rusName.isNotEmpty ? manga.rusName : manga.name;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(path)],
+          text: '$title — ${s.volumeChapter(chapter.volume, chapter.number)}',
+        ),
+      );
+    } catch (error) {
+      debugPrint('Unable to share downloaded chapter: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(s.shareChapterFailed)),
+        );
+      }
+    }
+  }
+
+  Widget _buildRoundChapterAction({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    Color? foreground,
+    Color? background,
+  }) {
+    return IconButton.filledTonal(
+      icon: Icon(icon, size: 19),
+      tooltip: tooltip,
+      style: IconButton.styleFrom(
+        shape: const CircleBorder(),
+        fixedSize: const Size.square(38),
+        minimumSize: const Size.square(38),
+        padding: EdgeInsets.zero,
+        backgroundColor:
+            background ?? context.tokens.accent.withValues(alpha: 0.2),
+        foregroundColor: foreground ?? context.tokens.textPrimary,
+      ),
+      onPressed: onPressed,
+    );
+  }
+
   Widget _buildChaptersTab(
     BuildContext context,
     WidgetRef ref,
@@ -1672,6 +1812,15 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                 (item) => item.mangaId == manga.id && item.volume == ch.volume && item.number == ch.number,
               ).firstOrNull;
               final isQueueFailed = queueItem?.status == DownloadQueueStatus.failed;
+              final isActiveDownload = queueItem != null &&
+                  (queueItem.status == DownloadQueueStatus.downloading ||
+                      queueItem.status == DownloadQueueStatus.queued ||
+                      queueItem.status == DownloadQueueStatus.waitingForWifi);
+              final hasActiveProgress = progressItem != null &&
+                  (progressItem.state == DownloadState.queued ||
+                      progressItem.state == DownloadState.downloading ||
+                      progressItem.state == DownloadState.waitingForNetwork ||
+                      progressItem.state == DownloadState.paused);
 
                 final double downloadProgress;
                 if (progressItem != null) {
@@ -1750,11 +1899,15 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                       ),
                   title: Row(
                     children: [
-                      Text(
-                        s.volumeChapter(ch.volume, ch.number),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: isRead ? context.tokens.textSecondary : context.tokens.textStrong,
+                      Flexible(
+                        child: Text(
+                          s.volumeChapter(ch.volume, ch.number),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: isRead ? context.tokens.textSecondary : context.tokens.textStrong,
+                          ),
                         ),
                       ),
                       if (localChapter != null && localChapter.pageCount > 0) ...[
@@ -1770,20 +1923,6 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                             '${history.firstWhere((h) => h.volume == ch.volume && h.number == ch.number).totalPages}',
                           ),
                           style: TextStyle(fontSize: 11, color: context.tokens.textSecondary),
-                        ),
-                      ],
-                      if (isDownloadedLocally) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: context.tokens.accent.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'CBZ',
-                            style: TextStyle(fontSize: 10, color: context.tokens.textPrimary, fontWeight: FontWeight.bold),
-                          ),
                         ),
                       ],
                       if (ch.isPaid) ...[
@@ -1816,109 +1955,117 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Direct Read Play Button
-                      IconButton.filledTonal(
-                        icon: Icon(ch.isPaid ? Icons.lock_outline_rounded : (isDownloadedLocally ? Icons.folder_zip_rounded : Icons.play_arrow_rounded), size: 18),
-                        tooltip: ch.isPaid 
-                          ? s.paidAccess
-                          : (isDownloadedLocally 
-                              ? s.readOffline
-                              : s.readOnline),
-                        style: IconButton.styleFrom(
-                          backgroundColor: ch.isPaid 
-                            ? Colors.amber.shade900.withValues(alpha: 0.2) 
-                            : context.tokens.accent.withValues(alpha: 0.2),
-                          foregroundColor: ch.isPaid ? context.tokens.caution : context.tokens.textPrimary,
-                          minimumSize: const Size(32, 32),
-                          padding: EdgeInsets.zero,
+                      if (isDownloadedLocally && !ch.isPaid) ...[
+                        _buildRoundChapterAction(
+                          icon: Icons.delete_outline_rounded,
+                          tooltip: s.deleteChapter,
+                          foreground: context.tokens.error,
+                          onPressed: () =>
+                              _deleteDownloadedChapter(manga, localChapter, isRu),
                         ),
-                        onPressed: () async {
-                          await rust_storage.saveManga(manga: manga);
-                          final existing = await rust_storage.getMangaListType(mangaId: manga.id);
-                          if (existing == null || existing.isEmpty) {
-                            await rust_storage.addToList(mangaId: manga.id, listType: 'reading');
-                          }
-                          ref.read(libraryProvider.notifier).loadAll();
-                          if (context.mounted) {
-                            if (localChapter != null) {
-                              await context.push('/read-local?path=${Uri.encodeComponent(localChapter.downloadPath)}');
-                            } else {
-                              await context.push('/read/${manga.slugUrl}/${ch.volume}/${ch.number}?branchId=${ch.branchId ?? ""}');
-                            }
-                            if (context.mounted) {
-                              ref.read(libraryProvider.notifier).loadAll();
-                              ref.invalidate(mangaHistoryProvider(manga.id));
-                              ref.invalidate(mangaDownloadedChaptersProvider(manga.id));
-                            }
-                          }
-                        },
-                      ),
-                      const SizedBox(width: 6),
-                      if (!ch.isPaid)
-                        DownloadButton(
-                          progress: downloadProgress,
-                          failed: isQueueFailed,
-                          onPressed: () async {
-                            if (isQueueFailed && queueItem != null) {
-                              await DownloadQueueService.instance.retry(queueItem);
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(s.retryChapter(ch.volume, ch.number))),
-                                );
-                              }
-                              return;
-                            }
-                            if (localChapter != null) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(s.alreadyDownloaded)),
-                                );
-                              }
-                              return;
-                            }
-                            await DownloadQueueService.instance.enqueue(
-                              ref: ref,
-                              slugUrl: manga.slugUrl,
-                              mangaId: manga.id,
-                              chapters: [
-                                ChapterDownloadRequest(
+                        const SizedBox(width: 4),
+                        _buildRoundChapterAction(
+                          icon: Icons.share_rounded,
+                          tooltip: s.shareChapter,
+                          onPressed: () =>
+                              _shareDownloadedChapter(manga, localChapter, isRu),
+                        ),
+                        const SizedBox(width: 4),
+                        _buildRoundChapterAction(
+                          icon: Icons.play_arrow_rounded,
+                          tooltip: s.readOffline,
+                          foreground: context.tokens.onAccent,
+                          background: context.tokens.accent,
+                          onPressed: () => _openChapter(
+                            manga: manga,
+                            chapter: ch,
+                            localChapter: localChapter,
+                          ),
+                        ),
+                      ] else ...[
+                        _buildRoundChapterAction(
+                          icon: ch.isPaid
+                              ? Icons.lock_outline_rounded
+                              : Icons.play_arrow_rounded,
+                          tooltip: ch.isPaid ? s.paidAccess : s.readOnline,
+                          foreground: ch.isPaid
+                              ? context.tokens.caution
+                              : context.tokens.textPrimary,
+                          background: ch.isPaid
+                              ? Colors.amber.shade900.withValues(alpha: 0.2)
+                              : context.tokens.accent.withValues(alpha: 0.2),
+                          onPressed: () => _openChapter(
+                            manga: manga,
+                            chapter: ch,
+                            localChapter: localChapter,
+                          ),
+                        ),
+                        if (!ch.isPaid) ...[
+                          const SizedBox(width: 4),
+                          DownloadButton(
+                            progress: downloadProgress,
+                            failed: isQueueFailed,
+                            onPressed: () async {
+                              if (isActiveDownload || hasActiveProgress) {
+                                await DownloadQueueService.instance.cancelChapter(
+                                  slugUrl: manga.slugUrl,
+                                  mangaId: manga.id,
                                   volume: ch.volume,
                                   number: ch.number,
-                                  branchId: ch.branchId,
-                                ),
-                              ],
-                            );
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(s.queuedChapter(ch.volume, ch.number))),
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(s.downloadCancelled)),
+                                  );
+                                }
+                                return;
+                              }
+                              if (isQueueFailed && queueItem != null) {
+                                await DownloadQueueService.instance.retry(queueItem);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(s.retryChapter(ch.volume, ch.number))),
+                                  );
+                                }
+                                return;
+                              }
+                              if (localChapter != null ||
+                                  queueItem?.status == DownloadQueueStatus.completed) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(s.alreadyDownloaded)),
+                                  );
+                                }
+                                return;
+                              }
+                              await DownloadQueueService.instance.enqueue(
+                                ref: ref,
+                                slugUrl: manga.slugUrl,
+                                mangaId: manga.id,
+                                chapters: [
+                                  ChapterDownloadRequest(
+                                    volume: ch.volume,
+                                    number: ch.number,
+                                    branchId: ch.branchId,
+                                  ),
+                                ],
                               );
-                            }
-                          },
-                        ),
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(s.queuedChapter(ch.volume, ch.number))),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ],
                     ],
                   ),
-                  onTap: () async {
-                    await rust_storage.saveManga(manga: manga);
-                    final existing = await rust_storage.getMangaListType(mangaId: manga.id);
-                    if (existing == null || existing.isEmpty) {
-                      await rust_storage.addToList(mangaId: manga.id, listType: 'reading');
-                    }
-                    ref.read(libraryProvider.notifier).loadAll();
-                    if (context.mounted) {
-                      if (localChapter != null) {
-                        await context.push('/read-local?path=${Uri.encodeComponent(localChapter.downloadPath)}');
-                      } else {
-                        await context.push('/read/${manga.slugUrl}/${ch.volume}/${ch.number}?branchId=${ch.branchId ?? ""}');
-                      }
-                      if (context.mounted) {
-                        ref.read(libraryProvider.notifier).loadAll();
-                        ref.invalidate(mangaHistoryProvider(manga.id));
-                        ref.invalidate(mangaDownloadedChaptersProvider(manga.id));
-                        ref.invalidate(continueReadingProvider);
-                        ref.read(streakProvider.notifier).loadStreak();
-                      }
-                    }
-                  },
+                  onTap: () => _openChapter(
+                    manga: manga,
+                    chapter: ch,
+                    localChapter: localChapter,
+                  ),
                 ),
               );
             },
@@ -3163,6 +3310,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
     Future<void> removeFromLibrary() async {
       await ref.read(libraryProvider.notifier).removeFromList(manga.id, 'all');
       ref.invalidate(libraryProvider);
+      ref.invalidate(continueReadingProvider);
       setState(() {});
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

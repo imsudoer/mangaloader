@@ -73,11 +73,13 @@ class _DownloadButtonState extends State<DownloadButton> {
         ? Icons.sync_problem_rounded
         : isComplete
             ? Icons.check_circle_outline_rounded
-            : isWaiting
-                ? Icons.hourglass_empty_rounded
+            : (isDownloading || isWaiting)
+                ? Icons.close_rounded
                 : Icons.file_download_outlined;
 
-    return InkWell(
+    return Tooltip(
+      message: (isDownloading || isWaiting) ? s.cancel : s.download,
+      child: InkWell(
       onTap: widget.onPressed,
       borderRadius: BorderRadius.circular(10),
       child: AnimatedContainer(
@@ -131,6 +133,7 @@ class _DownloadButtonState extends State<DownloadButton> {
             );
           },
         ),
+      ),
       ),
     );
   }
