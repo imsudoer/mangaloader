@@ -10,6 +10,7 @@ import 'api/cbz_export.dart';
 import 'api/download_engine.dart';
 import 'api/mangalib_client.dart';
 import 'api/models.dart';
+import 'api/page_effects.dart';
 import 'api/storage.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -217,6 +218,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Int64List dco_decode_list_prim_i_64_strict(dynamic raw);
 
   @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -287,6 +291,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReadingPosition? dco_decode_opt_box_autoadd_reading_position(dynamic raw);
+
+  @protected
+  ParallaxDepth dco_decode_parallax_depth(dynamic raw);
 
   @protected
   Person dco_decode_person(dynamic raw);
@@ -557,6 +564,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer);
 
   @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -638,6 +648,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   ReadingPosition? sse_decode_opt_box_autoadd_reading_position(
       SseDeserializer deserializer);
+
+  @protected
+  ParallaxDepth sse_decode_parallax_depth(SseDeserializer deserializer);
 
   @protected
   Person sse_decode_person(SseDeserializer deserializer);
@@ -927,6 +940,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       Int64List self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
       Uint8List self, SseSerializer serializer);
 
@@ -1017,6 +1033,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_reading_position(
       ReadingPosition? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_parallax_depth(ParallaxDepth self, SseSerializer serializer);
 
   @protected
   void sse_encode_person(Person self, SseSerializer serializer);
