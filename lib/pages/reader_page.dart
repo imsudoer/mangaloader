@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
@@ -32,6 +33,8 @@ import 'package:mangaloader/services/screen_wake_lock.dart';
 import 'package:mangaloader/widgets/manga_comments_modal.dart';
 import 'package:mangaloader/widgets/error_placeholder.dart';
 import 'package:mangaloader/widgets/reader_tiled_page.dart';
+import 'package:mangaloader/widgets/reader_atmosphere_overlay.dart';
+import 'package:mangaloader/widgets/reader_parallax_page.dart';
 import 'package:mangaloader/utils/reader_metrics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -199,6 +202,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   bool _keepScreenOn = false;
   bool _wakeLockHeld = false;
   bool _isAppForeground = true;
+  ReaderAtmosphere _atmosphere = ReaderAtmosphere.off;
+  double _atmosphereIntensity = 0.6;
+  bool _parallaxEnabled = false;
+  final ValueNotifier<double> _pagePosition = ValueNotifier<double>(0);
 
   bool? _appliedDualLayout;
   
@@ -341,6 +348,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _autoNextChapter = prefs.autoNextChapter;
     _prefetchNeighbours = prefs.prefetchNeighbours;
     _keepScreenOn = prefs.keepScreenOn;
+    _atmosphere = switch (prefs.atmosphere) {
+      'rain' => ReaderAtmosphere.rain,
+      'snow' => ReaderAtmosphere.snow,
+      'dust' => ReaderAtmosphere.dust,
+      'petals' => ReaderAtmosphere.petals,
+      _ => ReaderAtmosphere.off,
+    };
+    _atmosphereIntensity = prefs.atmosphereIntensity.clamp(0.2, 1.0);
+    _parallaxEnabled = prefs.parallax;
     _syncWakeLock();
     AchievementEvents.instance.addToSet(
       '${_readMode.name}_days',
@@ -366,6 +382,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         autoNextChapter: _autoNextChapter,
         prefetchNeighbours: _prefetchNeighbours,
         keepScreenOn: _keepScreenOn,
+        atmosphere: _atmosphere.name,
+        atmosphereIntensity: _atmosphereIntensity,
+        parallax: _parallaxEnabled,
       );
 
   @override
@@ -415,6 +434,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       if (modeChanged) {
         _pageController?.dispose();
         _pageController = null;
+        _pagePosition.value = 0;
         _appliedDualLayout = null;
         _zoomedPageIndex = null;
         _verticalZoomTransform.value = Matrix4.identity();
@@ -671,10 +691,17 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final slide = _slideForPageIndex(_currentPageIndex, isDual)
         .clamp(0, _slideCount(isDual) > 0 ? _slideCount(isDual) - 1 : 0);
     final previous = _pageController;
-    _pageController = PageController(initialPage: slide);
+    _pageController = _newPageController(slide);
     if (previous != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
     }
+  }
+
+  PageController _newPageController(int initialPage) {
+    final controller = PageController(initialPage: initialPage);
+    controller.addListener(_syncPagePosition);
+    _pagePosition.value = initialPage.toDouble();
+    return controller;
   }
 
   void _onVerticalScroll() {
@@ -730,6 +757,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _saveTimer?.cancel();
     _showControlsNotifier.dispose();
     _pageIndexNotifier.dispose();
+    _pagePosition.dispose();
     if (!_progressFlushed && _mangaId > 0 && _totalPages > 0) {
       rust_storage.saveReadingProgress(
         progress: ReadingPosition(
@@ -1259,6 +1287,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       debugPrint("Error splitting CBZ page $index: $e");
       return null;
     }
+  }
+
+  void _syncPagePosition() {
+    final controller = _pageController;
+    if (controller == null || !controller.hasClients) return;
+    final page = controller.page;
+    if (page == null || !page.isFinite) return;
+    _pagePosition.value = page;
   }
 
   void _onPageChanged(int index) {
@@ -2300,6 +2336,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
     final isRu = Localizations.localeOf(context).languageCode == 'ru';
     final s = ReaderStrings(isRu);
+    final parallaxActive =
+        _parallaxEnabled && ref.watch(experimentalParallaxProvider);
 
     if (_isLoading) {
       return _guardExit(
@@ -2436,7 +2474,21 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           onTapUp: _handleTap,
           child: Stack(
             children: [
-              _buildReaderContent(isRu),
+              _buildReaderContent(isRu, parallaxActive: parallaxActive),
+
+              if (_atmosphere != ReaderAtmosphere.off &&
+                  _isAppForeground &&
+                  !MediaQuery.disableAnimationsOf(context))
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ReaderAtmosphereOverlay(
+                      key: const ValueKey('reader-atmosphere-overlay'),
+                      atmosphere: _atmosphere,
+                      intensity: _atmosphereIntensity,
+                      active: _isAppForeground,
+                    ),
+                  ),
+                ),
 
               if (_showHud && _totalPages > 0 && !isDesktopPlatform)
             Positioned(
@@ -2873,7 +2925,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     );
   }
 
-  Widget _buildReaderContent(bool isRu) {
+  Widget _buildReaderContent(bool isRu, {required bool parallaxActive}) {
     final s = ReaderStrings(isRu);
     if (_totalPages == 0) {
       return Center(
@@ -2997,9 +3049,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _syncDualLayout(isDual);
       final dualSlidesCount = _slideCount(isDual);
       final totalItemsCount = dualSlidesCount + 1;
-      final controller = _pageController ??= PageController(
-        initialPage: _slideForPageIndex(_currentPageIndex, isDual),
-      );
+      if (_pageController == null) {
+        final initialPage = _slideForPageIndex(_currentPageIndex, isDual);
+        _pageController = _newPageController(initialPage);
+      }
+      final controller = _pageController!;
 
       final pageView = PageView.builder(
         controller: controller,
@@ -3041,6 +3095,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
               boxFit: _resolvedBoxFit,
               applyColorFilter: _applyColorFilter,
               onZoomChanged: (zoomed) => _handlePageZoomChanged(index, zoomed),
+              parallaxEnabled: parallaxActive && !isDual,
+              pagePosition: _pagePosition,
+              parallaxCacheKey: _isDownloaded
+                  ? 'cbz:$index:$_cbzPath'
+                  : (index < _onlinePages.length
+                      ? _resolveImageUrl(_onlinePages[index].url)
+                      : 'page:$index'),
             );
           }
 
@@ -4086,6 +4147,37 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                               ],
                             ),
                             _ReaderSheetCard(
+                              icon: Icons.water_drop_outlined,
+                              title: s.sectionAtmosphere,
+                              children: [
+                                _ReaderSheetRow(
+                                  label: s.atmosphere,
+                                  control: _ReaderSheetSelect<ReaderAtmosphere>(
+                                    value: _atmosphere,
+                                    options: [
+                                      _ReaderSheetOption(ReaderAtmosphere.off, s.atmosphereOff),
+                                      _ReaderSheetOption(ReaderAtmosphere.rain, s.atmosphereRain),
+                                      _ReaderSheetOption(ReaderAtmosphere.snow, s.atmosphereSnow),
+                                      _ReaderSheetOption(ReaderAtmosphere.dust, s.atmosphereDust),
+                                      _ReaderSheetOption(ReaderAtmosphere.petals, s.atmospherePetals),
+                                    ],
+                                    onChanged: (value) =>
+                                        select(_currentPrefs.copyWith(atmosphere: value.name)),
+                                  ),
+                                ),
+                                if (_atmosphere != ReaderAtmosphere.off)
+                                  sliderRow(
+                                    label: s.atmosphereIntensity,
+                                    value: '${(_atmosphereIntensity * 100).round()}%',
+                                    min: 0.2,
+                                    max: 1.0,
+                                    divisions: 8,
+                                    current: _atmosphereIntensity,
+                                    apply: (val) => _atmosphereIntensity = val,
+                                  ),
+                              ],
+                            ),
+                            _ReaderSheetCard(
                               icon: Icons.screen_lock_portrait_rounded,
                               title: s.sectionScreen,
                               children: [
@@ -4098,6 +4190,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                         select(_currentPrefs.copyWith(keepScreenOn: val)),
                                   ),
                                 ),
+                                if (ref.read(experimentalParallaxProvider))
+                                  _ReaderSheetRow(
+                                    label: s.parallax,
+                                    subtitle: s.parallaxSubtitle,
+                                    control: Switch(
+                                      value: _parallaxEnabled,
+                                      onChanged: (val) =>
+                                          select(_currentPrefs.copyWith(parallax: val)),
+                                    ),
+                                  ),
                               ],
                             ),
                             _ReaderSheetCard(
@@ -4711,6 +4813,9 @@ class _HorizontalReaderPageItem extends StatefulWidget {
   final BoxFit boxFit;
   final Widget Function(Widget) applyColorFilter;
   final void Function(bool zoomed) onZoomChanged;
+  final bool parallaxEnabled;
+  final ValueListenable<double>? pagePosition;
+  final String parallaxCacheKey;
 
   const _HorizontalReaderPageItem({
     super.key,
@@ -4728,6 +4833,9 @@ class _HorizontalReaderPageItem extends StatefulWidget {
     required this.boxFit,
     required this.applyColorFilter,
     required this.onZoomChanged,
+    this.parallaxEnabled = false,
+    this.pagePosition,
+    this.parallaxCacheKey = '',
   });
 
   @override
@@ -4875,6 +4983,32 @@ class _HorizontalReaderPageItemState extends State<_HorizontalReaderPageItem>
       );
     } else {
       content = const Center(child: Icon(Icons.broken_image, color: Colors.white54));
+    }
+
+    if (widget.parallaxEnabled && widget.pagePosition != null) {
+      if (widget.isDownloaded) {
+        if (_cbzBytes != null) {
+          content = ReaderParallaxPage(
+            cacheKey: widget.parallaxCacheKey,
+            fallback: content,
+            fit: widget.boxFit,
+            pagePosition: widget.pagePosition!,
+            pageIndex: widget.index,
+            pageBytes: _cbzBytes,
+            decodeWidth: cacheWidth,
+          );
+        }
+      } else if (widget.index < widget.onlinePages.length) {
+        content = ReaderParallaxPage(
+          cacheKey: widget.parallaxCacheKey,
+          fallback: content,
+          fit: widget.boxFit,
+          pagePosition: widget.pagePosition!,
+          pageIndex: widget.index,
+          pageUrl: widget.resolveImageUrl(widget.onlinePages[widget.index].url),
+          decodeWidth: cacheWidth,
+        );
+      }
     }
 
     if (widget.cropBorders) {

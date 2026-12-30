@@ -542,6 +542,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _hit(query, [s.clearCache, s.clearCacheSubtitle, s.clear]);
     final showStorage = showAutoClearCache || showClearCache;
 
+    final showExperimentalSection = _hit(query, [s.experimental]);
+    final showExperimentalParallax = showExperimentalSection ||
+        _hit(query, [s.experimentalParallax, s.experimentalParallaxSubtitle]);
+    final showExperimental = showExperimentalParallax;
+
     final showUpdatesSection = _hit(query, [s.updates]);
     final showUpdatesStatus = showUpdatesSection || _hit(query, [
           s.versionLabel(currentVersionStr),
@@ -572,6 +577,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         showDownloads ||
         showBackups ||
         showStorage ||
+        showExperimental ||
         showUpdates ||
         showAbout;
 
@@ -1310,6 +1316,33 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       : Text(s.clear),
                   ),
                 ),
+              ], dividerIndent: 56),
+            ),
+          ),
+          const SizedBox(height: 20),
+          ],
+
+          // 6.1 Experimental features
+          if (showExperimental) ...[
+          _buildSectionHeader(s.experimental, Icons.science_outlined),
+          Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: context.tokens.border),
+            ),
+            child: Column(
+              children: _withDividers([
+                if (showExperimentalParallax)
+                  SwitchListTile(
+                    secondary: Icon(Icons.view_in_ar_rounded, color: context.tokens.accent),
+                    title: Text(s.experimentalParallax),
+                    subtitle: Text(
+                      s.experimentalParallaxSubtitle,
+                      style: TextStyle(fontSize: 12, color: context.tokens.textPrimary),
+                    ),
+                    value: ref.watch(experimentalParallaxProvider),
+                    onChanged: (val) => ref.read(experimentalParallaxProvider.notifier).setEnabled(val),
+                  ),
               ], dividerIndent: 56),
             ),
           ),

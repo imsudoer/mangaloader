@@ -235,6 +235,9 @@ Future<void> loadPersistentSettings(WidgetRef ref) async {
       ref.read(recapLayoutProvider.notifier).set(map['recap_layout']!, persist: false);
     }
 
+    // 12.6 Experimental toggles
+    restoreBool('experimental_parallax', experimentalParallaxProvider);
+
     // 13. Cookies & User Profile
     if (map.containsKey('cookies')) {
       final cookies = map['cookies']!;
@@ -494,6 +497,14 @@ class ReaderPrefs {
   /// Keeps the display awake while the reader is open in the foreground.
   final bool keepScreenOn;
 
+  /// Screen-space atmosphere particles over reader pages.
+  final String atmosphere;
+  final double atmosphereIntensity;
+
+  /// Experimental 2.5D shift during page turns; gated by the global
+  /// experimental settings switch before the reader exposes it.
+  final bool parallax;
+
   const ReaderPrefs({
     this.mode = 'vertical',
     this.background = 'black',
@@ -511,6 +522,9 @@ class ReaderPrefs {
     this.autoNextChapter = false,
     this.prefetchNeighbours = true,
     this.keepScreenOn = false,
+    this.atmosphere = 'off',
+    this.atmosphereIntensity = 0.6,
+    this.parallax = false,
   });
 
   ReaderPrefs copyWith({
@@ -530,6 +544,9 @@ class ReaderPrefs {
     bool? autoNextChapter,
     bool? prefetchNeighbours,
     bool? keepScreenOn,
+    String? atmosphere,
+    double? atmosphereIntensity,
+    bool? parallax,
   }) {
     return ReaderPrefs(
       mode: mode ?? this.mode,
@@ -548,6 +565,9 @@ class ReaderPrefs {
       autoNextChapter: autoNextChapter ?? this.autoNextChapter,
       prefetchNeighbours: prefetchNeighbours ?? this.prefetchNeighbours,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+      atmosphere: atmosphere ?? this.atmosphere,
+      atmosphereIntensity: atmosphereIntensity ?? this.atmosphereIntensity,
+      parallax: parallax ?? this.parallax,
     );
   }
 
@@ -568,6 +588,9 @@ class ReaderPrefs {
         'autoNextChapter': autoNextChapter,
         'prefetchNeighbours': prefetchNeighbours,
         'keepScreenOn': keepScreenOn,
+        'atmosphere': atmosphere,
+        'atmosphereIntensity': atmosphereIntensity,
+        'parallax': parallax,
       };
 
   factory ReaderPrefs.fromJson(Map<String, dynamic> json) {
@@ -603,6 +626,9 @@ class ReaderPrefs {
       autoNextChapter: json['autoNextChapter'] == true,
       prefetchNeighbours: json['prefetchNeighbours'] != false,
       keepScreenOn: json['keepScreenOn'] == true,
+      atmosphere: readString('atmosphere', 'off'),
+      atmosphereIntensity: readDouble('atmosphereIntensity', 0.6).clamp(0.2, 1.0),
+      parallax: json['parallax'] == true,
     );
   }
 }
@@ -662,6 +688,23 @@ class TitleReaderPrefsNotifier extends StateNotifier<Map<String, ReaderPrefs>> {
     );
     rust_storage.setSetting(key: 'reader_prefs_titles', value: encoded);
   }
+}
+
+/// Experimental features stay hidden in reader settings until switched on here.
+final experimentalParallaxProvider =
+    StateNotifierProvider<ExperimentalParallaxNotifier, bool>(
+  (ref) => ExperimentalParallaxNotifier(),
+);
+
+class ExperimentalParallaxNotifier extends PersistedSetting<bool> {
+  ExperimentalParallaxNotifier()
+      : super(
+          defaultValue: false,
+          storageKey: 'experimental_parallax',
+          encode: _boolText,
+        );
+
+  void setEnabled(bool value, {bool persist = true}) => set(value, persist: persist);
 }
 
 /// Download over Wi-Fi only.

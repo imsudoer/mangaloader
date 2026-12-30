@@ -219,4 +219,17 @@ class ReaderStrings extends AppStrings {
       : 'Next: Volume $volume Chapter $number';
   String get readNextChapter =>
       isRu ? 'Читать следующую главу' : 'Read Next Chapter';
+
+  String get sectionAtmosphere => isRu ? 'Атмосфера' : 'Atmosphere';
+  String get atmosphere => isRu ? 'Погода на экране' : 'Screen weather';
+  String get atmosphereOff => isRu ? 'Выкл' : 'Off';
+  String get atmosphereRain => isRu ? 'Дождь' : 'Rain';
+  String get atmosphereSnow => isRu ? 'Снег' : 'Snow';
+  String get atmosphereDust => isRu ? 'Пыль в лучах' : 'Dust in rays';
+  String get atmospherePetals => isRu ? 'Лепестки' : 'Petals';
+  String get atmosphereIntensity => isRu ? 'Интенсивность' : 'Intensity';
+  String get parallax => isRu ? '2.5D-параллакс' : '2.5D parallax';
+  String get parallaxSubtitle => isRu
+      ? 'Лёгкий сдвиг слоёв при перелистывании (5–10 px), только в постраничном режиме'
+      : 'Subtle layer shift while turning pages (5–10 px), paged mode only';
 }

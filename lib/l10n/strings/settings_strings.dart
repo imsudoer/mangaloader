@@ -303,4 +303,11 @@ class SettingsStrings extends AppStrings {
   String get aboutDescription => isRu
       ? 'Современный загрузчик и ридер манги с аппаратным декодированием, масштабированием, автоскроллом и оффлайн-режимом CBZ.'
       : 'Modern manga reader and downloader with hardware decoding, scaling, auto-scroll and offline CBZ mode.';
+
+  // Experimental
+  String get experimental => isRu ? 'Экспериментальные' : 'Experimental';
+  String get experimentalParallax => isRu ? '2.5D-параллакс' : '2.5D parallax';
+  String get experimentalParallaxSubtitle => isRu
+      ? 'Добавляет переключатель параллакса в настройки читалки; по умолчанию выключен'
+      : 'Adds a parallax switch to reader settings; off by default';
 }
