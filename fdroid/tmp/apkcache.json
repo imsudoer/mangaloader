@@ -366,5 +366,188 @@
     "size": 32526331,
     "apkName": "mangaloader-1.9.9-x86_64.apk",
     "added": 1796810763.0
+  },
+  "mangaloader-1.9.10-arm64-v8a.apk": {
+    "hash": "654ec1ce4f3c203eabd55a8314aa2e13b3c98cdca813c0f8f506f540b4296c6d",
+    "hashType": "sha256",
+    "uses-permission": [
+      [
+        "android.permission.INTERNET",
+        null
+      ],
+      [
+        "android.permission.POST_NOTIFICATIONS",
+        null
+      ],
+      [
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        null
+      ],
+      [
+        "android.permission.VIBRATE",
+        null
+      ],
+      [
+        "android.permission.ACCESS_NETWORK_STATE",
+        null
+      ],
+      [
+        "android.permission.FOREGROUND_SERVICE",
+        null
+      ],
+      [
+        "android.permission.FOREGROUND_SERVICE_SHORT_SERVICE",
+        null
+      ],
+      [
+        "android.permission.WAKE_LOCK",
+        null
+      ],
+      [
+        "bshv.mangaloader.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        null
+      ]
+    ],
+    "uses-permission-sdk-23": [],
+    "features": [],
+    "icons_src": {},
+    "icons": {},
+    "antiFeatures": {},
+    "packageName": "bshv.mangaloader.app",
+    "versionCode": 2083,
+    "name": "Manga Loader",
+    "versionName": "1.9.10",
+    "minSdkVersion": 24,
+    "targetSdkVersion": 35,
+    "nativecode": [
+      "arm64-v8a"
+    ],
+    "sig": "8e1ebe121738f239917295b6456f9e34",
+    "signer": "e20154ea376d4f9583461524f44f84e64df25c43853d82c41fea4339548282be",
+    "size": 30982561,
+    "apkName": "mangaloader-1.9.10-arm64-v8a.apk",
+    "added": 1798598929.700168
+  },
+  "mangaloader-1.9.10-armeabi-v7a.apk": {
+    "hash": "b2b7c6045c73bb0cba9f10df8f5e13da392027d72efad8001934b2ac6270a46a",
+    "hashType": "sha256",
+    "uses-permission": [
+      [
+        "android.permission.INTERNET",
+        null
+      ],
+      [
+        "android.permission.POST_NOTIFICATIONS",
+        null
+      ],
+      [
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        null
+      ],
+      [
+        "android.permission.VIBRATE",
+        null
+      ],
+      [
+        "android.permission.ACCESS_NETWORK_STATE",
+        null
+      ],
+      [
+        "android.permission.FOREGROUND_SERVICE",
+        null
+      ],
+      [
+        "android.permission.FOREGROUND_SERVICE_SHORT_SERVICE",
+        null
+      ],
+      [
+        "android.permission.WAKE_LOCK",
+        null
+      ],
+      [
+        "bshv.mangaloader.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        null
+      ]
+    ],
+    "uses-permission-sdk-23": [],
+    "features": [],
+    "icons_src": {},
+    "icons": {},
+    "antiFeatures": {},
+    "packageName": "bshv.mangaloader.app",
+    "versionCode": 1083,
+    "name": "Manga Loader",
+    "versionName": "1.9.10",
+    "minSdkVersion": 24,
+    "targetSdkVersion": 35,
+    "nativecode": [
+      "armeabi-v7a"
+    ],
+    "sig": "8e1ebe121738f239917295b6456f9e34",
+    "signer": "e20154ea376d4f9583461524f44f84e64df25c43853d82c41fea4339548282be",
+    "size": 26792783,
+    "apkName": "mangaloader-1.9.10-armeabi-v7a.apk",
+    "added": 1798598929.966968
+  },
+  "mangaloader-1.9.10-x86_64.apk": {
+    "hash": "de869b6f8e6618988d816d5c67e7cc9b636d0ae6991a8eb50195d8abdd4c2dea",
+    "hashType": "sha256",
+    "uses-permission": [
+      [
+        "android.permission.INTERNET",
+        null
+      ],
+      [
+        "android.permission.POST_NOTIFICATIONS",
+        null
+      ],
+      [
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        null
+      ],
+      [
+        "android.permission.VIBRATE",
+        null
+      ],
+      [
+        "android.permission.ACCESS_NETWORK_STATE",
+        null
+      ],
+      [
+        "android.permission.FOREGROUND_SERVICE",
+        null
+      ],
+      [
+        "android.permission.FOREGROUND_SERVICE_SHORT_SERVICE",
+        null
+      ],
+      [
+        "android.permission.WAKE_LOCK",
+        null
+      ],
+      [
+        "bshv.mangaloader.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        null
+      ]
+    ],
+    "uses-permission-sdk-23": [],
+    "features": [],
+    "icons_src": {},
+    "icons": {},
+    "antiFeatures": {},
+    "packageName": "bshv.mangaloader.app",
+    "versionCode": 4083,
+    "name": "Manga Loader",
+    "versionName": "1.9.10",
+    "minSdkVersion": 24,
+    "targetSdkVersion": 35,
+    "nativecode": [
+      "x86_64"
+    ],
+    "sig": "8e1ebe121738f239917295b6456f9e34",
+    "signer": "e20154ea376d4f9583461524f44f84e64df25c43853d82c41fea4339548282be",
+    "size": 33190128,
+    "apkName": "mangaloader-1.9.10-x86_64.apk",
+    "added": 1798598930.243067
   }
 }
