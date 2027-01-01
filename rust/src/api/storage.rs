@@ -187,6 +187,7 @@ pub async fn init_database(app_dir: String) -> Result<()> {
             branch_id INTEGER,
             branches_count INTEGER DEFAULT 0,
             is_paid BOOLEAN DEFAULT 0,
+            chapter_index INTEGER DEFAULT 0,
             created_at TEXT DEFAULT '',
             PRIMARY KEY (manga_id, volume, number)
         );
@@ -253,6 +254,7 @@ pub async fn init_database(app_dir: String) -> Result<()> {
         "ALTER TABLE cached_chapters ADD COLUMN id INTEGER DEFAULT 0",
         "ALTER TABLE cached_chapters ADD COLUMN branches_count INTEGER DEFAULT 0",
         "ALTER TABLE cached_chapters ADD COLUMN page_count INTEGER DEFAULT 0",
+        "ALTER TABLE cached_chapters ADD COLUMN chapter_index INTEGER DEFAULT 0",
     ];
     for sql in migrations {
         let _ = conn.execute(sql, []);

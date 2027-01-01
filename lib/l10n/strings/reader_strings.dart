@@ -150,14 +150,18 @@ class ReaderStrings extends AppStrings {
   String get keepScreenOnSubtitle => isRu
       ? 'Экран не гаснет, пока открыта читалка'
       : 'The screen stays on while the reader is open';
-  String get autoNextChapterTitle =>
-      isRu ? 'Плавный переход к следующей главе' : 'Seamless next chapter';
-  String get autoNextChapterSubtitle => isRu
-      ? 'Следующая глава готовится заранее, пока вы читаете эту'
-      : 'The next chapter is prepared in advance while you read';
-  String nextChapterBanner(String number) =>
-      isRu ? 'Далее: Глава $number' : 'Next: Ch. $number';
-  String get nextChapterReady => isRu ? 'готово' : 'ready';
+  String get seamlessChaptersTitle =>
+      isRu ? 'Бесшовная лента глав' : 'Seamless chapter feed';
+  String get seamlessChaptersSubtitle => isRu
+      ? 'Следующая глава продолжает ленту сразу после текущей — без кнопки «Читать следующую»'
+      : 'The next chapter continues the feed right after this one, with no Next Chapter button';
+  String get loadingNextChapter =>
+      isRu ? 'Загрузка следующей главы...' : 'Loading next chapter...';
+  String chapterDivider(String volume, String number, String? name) {
+    final trimmed = (name ?? '').trim();
+    final label = isRu ? 'Глава $number' : 'Chapter $number';
+    return trimmed.isEmpty ? label : '$label — $trimmed';
+  }
   String get youAreHere => isRu ? 'вы здесь' : 'you are here';
   String get prefetchNeighboursTitle =>
       isRu ? 'Готовить соседние главы' : 'Warm neighbouring chapters';
@@ -220,16 +224,52 @@ class ReaderStrings extends AppStrings {
   String get readNextChapter =>
       isRu ? 'Читать следующую главу' : 'Read Next Chapter';
 
-  String get sectionAtmosphere => isRu ? 'Атмосфера' : 'Atmosphere';
-  String get atmosphere => isRu ? 'Погода на экране' : 'Screen weather';
-  String get atmosphereOff => isRu ? 'Выкл' : 'Off';
-  String get atmosphereRain => isRu ? 'Дождь' : 'Rain';
-  String get atmosphereSnow => isRu ? 'Снег' : 'Snow';
-  String get atmosphereDust => isRu ? 'Пыль в лучах' : 'Dust in rays';
-  String get atmospherePetals => isRu ? 'Лепестки' : 'Petals';
-  String get atmosphereIntensity => isRu ? 'Интенсивность' : 'Intensity';
   String get parallax => isRu ? '2.5D-параллакс' : '2.5D parallax';
   String get parallaxSubtitle => isRu
-      ? 'Лёгкий сдвиг слоёв при перелистывании (5–10 px), только в постраничном режиме'
-      : 'Subtle layer shift while turning pages (5–10 px), paged mode only';
+      ? 'Лёгкий сдвиг слоёв при перелистывании и прокрутке (5–10 px)'
+      : 'Subtle layer shift while turning pages and scrolling (5–10 px)';
+
+  String get sectionColoring => isRu ? 'Покраска' : 'Coloring';
+  String get coloringMode => isRu ? 'Покраска' : 'Coloring';
+  String get coloringOff => isRu ? 'Выкл' : 'Off';
+  String get coloringCode => isRu ? 'Кодом' : 'Code';
+  String get coloringIntensity => isRu ? 'Интенсивность' : 'Intensity';
+  String get coloringPreview => isRu ? 'Предпросмотр до/после' : 'Before/after preview';
+  String get coloringOpen => isRu ? 'Открыть' : 'Open';
+  String get coloringPreviewTitle => isRu
+      ? 'Покраска: до и после'
+      : 'Coloring: before and after';
+  String get coloringBefore => isRu ? 'До' : 'Before';
+  String get coloringAfter => isRu ? 'После' : 'After';
+  String get coloringPreviewFailed => isRu
+      ? 'Не удалось подготовить предпросмотр'
+      : 'Could not build preview';
+  String get coloringClose => isRu ? 'Закрыть' : 'Close';
+  String get coloringChapter => isRu ? 'Покрасить главу' : 'Color chapter';
+  String get coloringVolume => isRu ? 'Покрасить том' : 'Color volume';
+  String get coloringPreparing => isRu ? 'Подготовка страниц...' : 'Preparing pages...';
+  String coloringProgress(int done, int total) => isRu
+      ? 'Обработано $done из $total'
+      : '$done of $total processed';
+  String get coloringRunning => isRu ? 'Покраска в фоне' : 'Coloring in background';
+  String get coloringCancel => isRu ? 'Остановить' : 'Stop';
+  String get coloringCancelled => isRu ? 'Покраска остановлена' : 'Coloring stopped';
+  String coloringDone(int total) =>
+      isRu ? 'Готово: $total стр.' : 'Done: $total pages';
+  String get coloringNoPages => isRu ? 'Нет страниц для покраски' : 'No pages to color';
+  String get coloringCache => isRu ? 'Кэш покраски' : 'Coloring cache';
+  String coloringCacheSize(String size) => isRu ? 'Кэш: $size' : 'Cache: $size';
+  String get coloringClearCache => isRu ? 'Очистить кэш' : 'Clear cache';
+  String get coloringCacheCleared =>
+      isRu ? 'Кэш покраски очищен' : 'Coloring cache cleared';
+
+  String formatSize(int bytes) {
+    if (bytes < 1024 * 1024) {
+      final kb = (bytes / 1024).ceil();
+      return isRu ? '$kb КБ' : '$kb KB';
+    }
+    final mb = bytes / (1024 * 1024);
+    final text = mb >= 100 ? mb.toStringAsFixed(0) : mb.toStringAsFixed(1);
+    return isRu ? '$text МБ' : '$text MB';
+  }
 }

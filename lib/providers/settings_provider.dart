@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangaloader/services/update_checker.dart';
@@ -487,8 +487,8 @@ class ReaderPrefs {
   /// How many pages ahead of the current one are preloaded (1-12).
   final int preloadRadius;
 
-  /// Prepares the next chapter while the end of the current one is in view.
-  final bool autoNextChapter;
+  /// Continues the vertical feed into the next chapter inline.
+  final bool seamlessChapters;
 
   /// Warms the first pages of the previous and next chapters right after a
   /// chapter opens, so switching back and forth does not hit the network.
@@ -497,13 +497,13 @@ class ReaderPrefs {
   /// Keeps the display awake while the reader is open in the foreground.
   final bool keepScreenOn;
 
-  /// Screen-space atmosphere particles over reader pages.
-  final String atmosphere;
-  final double atmosphereIntensity;
-
   /// Experimental 2.5D shift during page turns; gated by the global
   /// experimental settings switch before the reader exposes it.
   final bool parallax;
+
+  /// Code-based page coloring: `off` or `code`.
+  final String colorMode;
+  final double colorIntensity;
 
   const ReaderPrefs({
     this.mode = 'vertical',
@@ -519,12 +519,12 @@ class ReaderPrefs {
     this.brightness = 1.0,
     this.autoScrollSpeed = 1.0,
     this.preloadRadius = 4,
-    this.autoNextChapter = false,
+    this.seamlessChapters = true,
     this.prefetchNeighbours = true,
     this.keepScreenOn = false,
-    this.atmosphere = 'off',
-    this.atmosphereIntensity = 0.6,
     this.parallax = false,
+    this.colorMode = 'off',
+    this.colorIntensity = 0.85,
   });
 
   ReaderPrefs copyWith({
@@ -541,12 +541,12 @@ class ReaderPrefs {
     double? brightness,
     double? autoScrollSpeed,
     int? preloadRadius,
-    bool? autoNextChapter,
+    bool? seamlessChapters,
     bool? prefetchNeighbours,
     bool? keepScreenOn,
-    String? atmosphere,
-    double? atmosphereIntensity,
     bool? parallax,
+    String? colorMode,
+    double? colorIntensity,
   }) {
     return ReaderPrefs(
       mode: mode ?? this.mode,
@@ -562,12 +562,12 @@ class ReaderPrefs {
       brightness: brightness ?? this.brightness,
       autoScrollSpeed: autoScrollSpeed ?? this.autoScrollSpeed,
       preloadRadius: preloadRadius ?? this.preloadRadius,
-      autoNextChapter: autoNextChapter ?? this.autoNextChapter,
+      seamlessChapters: seamlessChapters ?? this.seamlessChapters,
       prefetchNeighbours: prefetchNeighbours ?? this.prefetchNeighbours,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
-      atmosphere: atmosphere ?? this.atmosphere,
-      atmosphereIntensity: atmosphereIntensity ?? this.atmosphereIntensity,
       parallax: parallax ?? this.parallax,
+      colorMode: colorMode ?? this.colorMode,
+      colorIntensity: colorIntensity ?? this.colorIntensity,
     );
   }
 
@@ -585,12 +585,12 @@ class ReaderPrefs {
         'brightness': brightness,
         'autoScrollSpeed': autoScrollSpeed,
         'preloadRadius': preloadRadius,
-        'autoNextChapter': autoNextChapter,
+        'seamlessChapters': seamlessChapters,
         'prefetchNeighbours': prefetchNeighbours,
         'keepScreenOn': keepScreenOn,
-        'atmosphere': atmosphere,
-        'atmosphereIntensity': atmosphereIntensity,
         'parallax': parallax,
+        'colorMode': colorMode,
+        'colorIntensity': colorIntensity,
       };
 
   factory ReaderPrefs.fromJson(Map<String, dynamic> json) {
@@ -623,12 +623,12 @@ class ReaderPrefs {
               ? (json['preloadRadius'] as num).toInt()
               : 4)
           .clamp(1, 12),
-      autoNextChapter: json['autoNextChapter'] == true,
+      seamlessChapters: json['seamlessChapters'] != false,
       prefetchNeighbours: json['prefetchNeighbours'] != false,
       keepScreenOn: json['keepScreenOn'] == true,
-      atmosphere: readString('atmosphere', 'off'),
-      atmosphereIntensity: readDouble('atmosphereIntensity', 0.6).clamp(0.2, 1.0),
       parallax: json['parallax'] == true,
+      colorMode: readString('colorMode', 'off') == 'code' ? 'code' : 'off',
+      colorIntensity: readDouble('colorIntensity', 0.85).clamp(0.2, 1.0),
     );
   }
 }
@@ -1162,3 +1162,4 @@ class HomeSectionsNotifier extends StateNotifier<List<HomeSectionPref>> {
     }
   }
 }
+

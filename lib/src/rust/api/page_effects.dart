@@ -6,15 +6,16 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `box_blur`, `build_parallax_depth_from_bytes`
+// These functions are ignored because they are not marked as `pub`: `box_blur`, `build_model_depth_if_available`, `build_model_depth`, `build_parallax_depth_from_bytes`, `depth_dimensions`, `preprocess_depth`
 
-Future<ParallaxDepth> buildParallaxDepth({required List<int> imageBytes}) =>
-    RustLib.instance.api
-        .crateApiPageEffectsBuildParallaxDepth(imageBytes: imageBytes);
+Future<ParallaxDepth> buildParallaxDepth(
+        {required List<int> imageBytes, String? modelsDir}) =>
+    RustLib.instance.api.crateApiPageEffectsBuildParallaxDepth(
+        imageBytes: imageBytes, modelsDir: modelsDir);
 
-/// Low-resolution RGBA depth proxy used by the reader's experimental 2.5D
-/// parallax shader. It is deliberately tiny: the shader only needs a smooth
-/// near/far gradient to offset layers by a few pixels during page turns.
+/// Low-resolution RGBA depth map used by the reader's experimental 2.5D
+/// parallax shader. The trained depth model is used when installed; otherwise a
+/// heuristic ink/lines proxy keeps the feature usable without downloads.
 class ParallaxDepth {
   final PlatformInt64 width;
   final PlatformInt64 height;

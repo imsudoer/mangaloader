@@ -15,6 +15,9 @@ import 'package:mangaloader/services/update_downloader.dart';
 import 'package:mangaloader/services/streak_notification_service.dart';
 import 'package:mangaloader/services/backup_service.dart';
 import 'package:mangaloader/l10n/strings/settings_strings.dart';
+import 'package:mangaloader/l10n/strings/models_strings.dart';
+import 'package:mangaloader/services/model_manager_service.dart';
+import 'package:mangaloader/src/rust/api/model_manager.dart' show ModelInfo;
 import 'package:mangaloader/pages/profile_page.dart' show showMalUrlImportDialog;
 import 'package:mangaloader/utils/plural.dart';
 import 'package:mangaloader/utils/tab_reselect.dart';
@@ -543,9 +546,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final showStorage = showAutoClearCache || showClearCache;
 
     final showExperimentalSection = _hit(query, [s.experimental]);
+    final ms = ModelsStrings(isRu);
     final showExperimentalParallax = showExperimentalSection ||
         _hit(query, [s.experimentalParallax, s.experimentalParallaxSubtitle]);
-    final showExperimental = showExperimentalParallax;
+    final showExperimentalModels = showExperimentalSection ||
+        _hit(query, [
+          ms.sectionTitle,
+          ms.sectionSubtitle,
+          ms.depthPurpose,
+          ms.depthDescription,
+          ms.download,
+          ms.installed,
+          ms.notInstalled,
+        ]);
+    final showExperimental = showExperimentalParallax || showExperimentalModels;
+    final modelService = ref.watch(modelManagerProvider);
 
     final showUpdatesSection = _hit(query, [s.updates]);
     final showUpdatesStatus = showUpdatesSection || _hit(query, [
@@ -1343,6 +1358,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     value: ref.watch(experimentalParallaxProvider),
                     onChanged: (val) => ref.read(experimentalParallaxProvider.notifier).setEnabled(val),
                   ),
+                if (showExperimentalModels)
+                  _buildExperimentalModels(ms, modelService),
               ], dividerIndent: 56),
             ),
           ),
@@ -1758,6 +1775,255 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       return s.backupsOff;
     }
     return s.backupEvery(Plural.days(days, isRu ? 'ru' : 'en'));
+  }
+
+  Widget _buildExperimentalModels(
+    ModelsStrings ms,
+    ModelManagerService service,
+  ) {
+    final models = service.models;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.memory_rounded, color: context.tokens.accent, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ms.sectionTitle,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: context.tokens.textStrong,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      ms.sectionSubtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.tokens.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (models.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            )
+          else
+            for (var i = 0; i < models.length; i++) ...[
+              if (i > 0)
+                Divider(height: 20, color: context.tokens.border),
+              _buildModelRow(ms, service, models[i]),
+            ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModelRow(
+    ModelsStrings ms,
+    ModelManagerService service,
+    ModelInfo model,
+  ) {
+    final purpose =
+        model.purpose == 'depth' ? ms.depthPurpose : ms.sectionTitle;
+    final description =
+        model.purpose == 'depth' ? ms.depthDescription : '';
+    final downloading = service.isDownloading(model.id);
+    final progress = service.progressFor(model.id).clamp(0.0, 1.0);
+    final failed = service.hasFailed(model.id);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                model.purpose == 'depth'
+                    ? Icons.terrain_rounded
+                    : Icons.extension_outlined,
+                size: 20,
+                color: context.tokens.accent,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          purpose,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: context.tokens.textStrong,
+                          ),
+                        ),
+                      ),
+                      if (model.installed)
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          size: 16,
+                          color: Colors.green,
+                        ),
+                    ],
+                  ),
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      description,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.tokens.textPrimary,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    '${ms.size(model.sizeBytes)} · ${ms.license(model.license)}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: context.tokens.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (downloading)
+          Row(
+            children: [
+              Expanded(
+                child: LinearProgressIndicator(
+                  value: progress.toDouble(),
+                  minHeight: 4,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                ms.percent((progress * 100).round()),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: context.tokens.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 4),
+              TextButton(
+                onPressed: () => service.cancelDownload(model.id),
+                child: Text(ms.cancel),
+              ),
+            ],
+          )
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (failed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    ms.downloadFailed,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.redAccent,
+                    ),
+                  ),
+                ),
+              Row(
+                children: [
+                  if (model.installed)
+                    OutlinedButton.icon(
+                      onPressed: () => _confirmDeleteModel(
+                        ms,
+                        service,
+                        model.id,
+                        purpose,
+                      ),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                      label: Text(ms.delete),
+                    )
+                  else
+                    FilledButton.icon(
+                      onPressed: () => service.download(model.id),
+                      icon: const Icon(Icons.download_rounded, size: 16),
+                      label: Text(ms.download),
+                    ),
+                  const SizedBox(width: 10),
+                  Text(
+                    model.installed ? ms.installed : ms.notInstalled,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: context.tokens.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Future<void> _confirmDeleteModel(
+    ModelsStrings ms,
+    ModelManagerService service,
+    String modelId,
+    String purpose,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ms.deleteTitle),
+        content: Text(ms.deleteConfirm(purpose)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(ms.keepAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(ms.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await service.deleteModel(modelId);
+    } catch (error) {
+      debugPrint('Model delete failed: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ms.downloadFailed)),
+        );
+      }
+    }
   }
 
   Widget _buildSectionHeader(String title, IconData icon) {

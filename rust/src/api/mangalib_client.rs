@@ -943,44 +943,76 @@ pub async fn get_manga_details(slug_url: String) -> Result<MangaDetails> {
     Ok(details)
 }
 
-pub async fn get_chapters(slug_url: String) -> Result<Vec<Chapter>> {
-    let url = format!("https://api.cdnlibs.org/api/manga/{}/chapters", slug_url);
-    let res = get_json_cached(&url).await?;
-    let data_opt = res.get("data").and_then(|v| v.as_array());
-    let data = match data_opt {
-        Some(d) => d,
-        None => return Ok(Vec::new()),
+fn json_value_text(value: Option<&Value>) -> String {
+    match value {
+        Some(Value::String(text)) => text.trim().to_string(),
+        Some(Value::Number(number)) => number.to_string(),
+        _ => String::new(),
+    }
+}
+
+fn parse_chapters_response(res: &Value) -> Vec<Chapter> {
+    let data = res
+        .get("data")
+        .and_then(|value| value.as_array())
+        .or_else(|| {
+            res.get("data")
+                .and_then(|data| data.get("chapters"))
+                .and_then(|value| value.as_array())
+        });
+    let Some(data) = data else {
+        return Vec::new();
     };
 
     let mut chapters = Vec::new();
-    for c in data {
-        let is_paid = c.get("restricted_view")
-            .or_else(|| c.get("branches").and_then(|b| b.as_array()).and_then(|arr| arr.first()).and_then(|b| b.get("restricted_view")))
-            .map(|rv| {
-                !rv.get("is_open").and_then(|v| v.as_bool()).unwrap_or(true)
+    for (position, c) in data.iter().enumerate() {
+        let is_paid = c
+            .get("restricted_view")
+            .or_else(|| {
+                c.get("branches")
+                    .and_then(|b| b.as_array())
+                    .and_then(|arr| arr.first())
+                    .and_then(|b| b.get("restricted_view"))
             })
+            .map(|rv| !rv.get("is_open").and_then(|v| v.as_bool()).unwrap_or(true))
             .unwrap_or(false);
+        let index = c
+            .get("index")
+            .and_then(|v| v.as_i64())
+            .or_else(|| c.get("item_number").and_then(|v| v.as_i64()))
+            .unwrap_or((position + 1) as i64);
         chapters.push(Chapter {
             id: c.get("id").and_then(|v| v.as_i64()).unwrap_or(0),
-            volume: c.get("volume").and_then(|v| v.as_str().map(|s| s.to_string()).or_else(|| v.as_i64().map(|n| n.to_string()))).unwrap_or_default(),
-            number: c.get("number").and_then(|v| v.as_str().map(|s| s.to_string()).or_else(|| v.as_f64().map(|n| n.to_string()))).unwrap_or_default(),
-            name: c.get("name").and_then(|v| v.as_str()).map(|s| s.to_string()),
-            branch_id: c.get("branches").and_then(|b| b.as_array()).and_then(|arr| arr.first()).and_then(|b| b.get("branch_id")).and_then(|v| v.as_i64()),
+            index,
+            volume: json_value_text(c.get("volume")),
+            number: json_value_text(c.get("number")),
+            name: c
+                .get("name")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string()),
+            branch_id: c
+                .get("branches")
+                .and_then(|b| b.as_array())
+                .and_then(|arr| arr.first())
+                .and_then(|b| b.get("branch_id"))
+                .and_then(|v| v.as_i64()),
             branches_count: c.get("branches_count").and_then(|v| v.as_i64()).unwrap_or(1),
             is_paid,
         });
     }
 
-    chapters.sort_by(|a, b| {
-        let vol_a = a.volume.parse::<f64>().unwrap_or(0.0);
-        let vol_b = b.volume.parse::<f64>().unwrap_or(0.0);
-        let num_a = a.number.parse::<f64>().unwrap_or(0.0);
-        let num_b = b.number.parse::<f64>().unwrap_or(0.0);
-        vol_a.partial_cmp(&vol_b).unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| num_a.partial_cmp(&num_b).unwrap_or(std::cmp::Ordering::Equal))
-    });
+    // The API returns chapters in reading order. Its index is authoritative:
+    // volume/number are not monotonic on every title (specials, renumbered
+    // volumes, cross-volume chapter numbering), and re-sorting by them can
+    // move later chapters before the current one.
+    chapters.sort_by_key(|chapter| chapter.index);
+    chapters
+}
 
-    Ok(chapters)
+pub async fn get_chapters(slug_url: String) -> Result<Vec<Chapter>> {
+    let url = format!("https://api.cdnlibs.org/api/manga/{}/chapters", slug_url);
+    let res = get_json_cached(&url).await?;
+    Ok(parse_chapters_response(&res))
 }
 
 
@@ -1930,6 +1962,40 @@ mod cookie_tests {
         assert_eq!(api_message("plain text"), "plain text");
         assert_eq!(api_message(r#"{"data":{"popular":[]}}"#), "");
         assert_eq!(api_message("<!DOCTYPE html><html></html>"), "");
+    }
+
+    #[test]
+    fn chapter_list_uses_api_reading_order_and_numeric_fields() {
+        let res = serde_json::json!({
+            "data": [
+                {"id": 3, "index": 3, "volume": 2, "number": 33, "name": "Next"},
+                {"id": 1, "index": 1, "volume": 4, "number": 12, "name": "First"},
+                {
+                    "id": 2,
+                    "index": 2,
+                    "volume": 1,
+                    "number": "12.5",
+                    "branches": [{"branch_id": 7}]
+                }
+            ]
+        });
+        let chapters = parse_chapters_response(&res);
+        let ids: Vec<i64> = chapters.iter().map(|chapter| chapter.id).collect();
+        assert_eq!(ids, vec![1, 2, 3]);
+        assert_eq!(chapters[0].volume, "4");
+        assert_eq!(chapters[2].number, "33");
+        assert_eq!(chapters[1].branch_id, Some(7));
+    }
+
+    #[test]
+    fn chapter_list_accepts_nested_chapters_payload() {
+        let res = serde_json::json!({
+            "data": {"chapters": [{"id": 5, "volume": "1", "number": "5"}]}
+        });
+        let chapters = parse_chapters_response(&res);
+        assert_eq!(chapters.len(), 1);
+        assert_eq!(chapters[0].id, 5);
+        assert_eq!(chapters[0].index, 1);
     }
 }
 

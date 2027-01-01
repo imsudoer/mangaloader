@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -529927335;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -991091296;
 
 // Section: executor
 
@@ -229,12 +229,16 @@ fn wire__crate__api__page_effects__build_parallax_depth_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_image_bytes = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_models_dir = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || async move {
-                        let output_ok =
-                            crate::api::page_effects::build_parallax_depth(api_image_bytes).await?;
+                        let output_ok = crate::api::page_effects::build_parallax_depth(
+                            api_image_bytes,
+                            api_models_dir,
+                        )
+                        .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -352,6 +356,38 @@ fn wire__crate__api__download_engine__cancel_downloads_impl(
         },
     )
 }
+fn wire__crate__api__model_manager__cancel_model_download_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "cancel_model_download",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_model_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::model_manager::cancel_model_download(api_model_id);
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__cbz_export__cancel_recompress_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -380,6 +416,43 @@ fn wire__crate__api__cbz_export__cancel_recompress_impl(
                 })?;
                 Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__coloring__clear_coloring_cache_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "clear_coloring_cache",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cache_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::coloring::clear_coloring_cache(api_cache_dir).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
         },
     )
 }
@@ -455,6 +528,170 @@ fn wire__crate__api__storage__clear_reading_history_impl(
         },
     )
 }
+fn wire__crate__api__coloring__coloring_cache_path_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "coloring_cache_path",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cache_dir = <String>::sse_decode(&mut deserializer);
+            let api_palette =
+                <Vec<crate::api::coloring::PaletteColor>>::sse_decode(&mut deserializer);
+            let api_image_bytes = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::coloring::coloring_cache_path(
+                            api_cache_dir,
+                            api_palette,
+                            api_image_bytes,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__coloring__coloring_cache_size_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "coloring_cache_size",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cache_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Result::<_, ()>::Ok(
+                            crate::api::coloring::coloring_cache_size(api_cache_dir).await,
+                        )?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__coloring__colorize_page_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "colorize_page",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_image_bytes = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_palette =
+                <Vec<crate::api::coloring::PaletteColor>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::coloring::colorize_page(api_image_bytes, api_palette)?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__coloring__colorize_page_cached_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "colorize_page_cached",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cache_dir = <String>::sse_decode(&mut deserializer);
+            let api_palette =
+                <Vec<crate::api::coloring::PaletteColor>>::sse_decode(&mut deserializer);
+            let api_image_bytes = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::coloring::colorize_page_cached(
+                            api_cache_dir,
+                            api_palette,
+                            api_image_bytes,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__storage__create_custom_list_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -489,6 +726,38 @@ fn wire__crate__api__storage__create_custom_list_impl(
                     })()
                     .await,
                 )
+            }
+        },
+    )
+}
+fn wire__crate__api__coloring__default_palette_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "default_palette",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Result::<_, ()>::Ok(crate::api::coloring::default_palette())?;
+                    Ok(output_ok)
+                })())
             }
         },
     )
@@ -648,6 +917,40 @@ fn wire__crate__api__mangalib_client__delete_manga_bookmark_impl(
         },
     )
 }
+fn wire__crate__api__model_manager__delete_model_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "delete_model",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_models_dir = <String>::sse_decode(&mut deserializer);
+            let api_model_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok =
+                        crate::api::model_manager::delete_model(api_models_dir, api_model_id)?;
+                    Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__storage__delete_reading_history_item_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -720,6 +1023,52 @@ fn wire__crate__api__mangalib_client__download_image_impl(
                     (move || async move {
                         let output_ok =
                             crate::api::mangalib_client::download_image(api_url).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__model_manager__download_model_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "download_model",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_models_dir = <String>::sse_decode(&mut deserializer);
+            let api_model_id = <String>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::model_manager::ModelDownloadProgress,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::model_manager::download_model(
+                            api_models_dir,
+                            api_model_id,
+                            api_sink,
+                        )
+                        .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -885,6 +1234,41 @@ fn wire__crate__api__cbz_export__export_manga_as_cbz_impl(
                         Ok(output_ok)
                     })()
                     .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__coloring__extract_palette_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "extract_palette",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cover_bytes = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::coloring::extract_palette(api_cover_bytes)?;
+                        Ok(output_ok)
+                    })(),
                 )
             }
         },
@@ -3083,6 +3467,41 @@ fn wire__crate__api__storage__is_chapter_downloaded_impl(
         },
     )
 }
+fn wire__crate__api__model_manager__list_models_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_models",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_models_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Result::<_, ()>::Ok(crate::api::model_manager::list_models(
+                        api_models_dir,
+                    ))?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__models__list_type_as_str_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -4287,6 +4706,19 @@ impl SseDecode
 
 impl SseDecode
     for StreamSink<
+        crate::api::model_manager::ModelDownloadProgress,
+        flutter_rust_bridge::for_generated::SseCodec,
+    >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<
         crate::api::cbz_export::RecompressProgress,
         flutter_rust_bridge::for_generated::SseCodec,
     >
@@ -4474,6 +4906,7 @@ impl SseDecode for crate::api::models::Chapter {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_id = <i64>::sse_decode(deserializer);
+        let mut var_index = <i64>::sse_decode(deserializer);
         let mut var_volume = <String>::sse_decode(deserializer);
         let mut var_number = <String>::sse_decode(deserializer);
         let mut var_name = <Option<String>>::sse_decode(deserializer);
@@ -4482,6 +4915,7 @@ impl SseDecode for crate::api::models::Chapter {
         let mut var_isPaid = <bool>::sse_decode(deserializer);
         return crate::api::models::Chapter {
             id: var_id,
+            index: var_index,
             volume: var_volume,
             number: var_number,
             name: var_name,
@@ -5169,6 +5603,34 @@ impl SseDecode for Vec<crate::api::models::MangaUpdateMark> {
     }
 }
 
+impl SseDecode for Vec<crate::api::model_manager::ModelInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::model_manager::ModelInfo>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::coloring::PaletteColor> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::coloring::PaletteColor>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::models::Person> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5578,6 +6040,42 @@ impl SseDecode for crate::api::models::MangaUpdateMark {
     }
 }
 
+impl SseDecode for crate::api::model_manager::ModelDownloadProgress {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_modelId = <String>::sse_decode(deserializer);
+        let mut var_downloadedBytes = <i64>::sse_decode(deserializer);
+        let mut var_totalBytes = <i64>::sse_decode(deserializer);
+        let mut var_done = <bool>::sse_decode(deserializer);
+        return crate::api::model_manager::ModelDownloadProgress {
+            model_id: var_modelId,
+            downloaded_bytes: var_downloadedBytes,
+            total_bytes: var_totalBytes,
+            done: var_done,
+        };
+    }
+}
+
+impl SseDecode for crate::api::model_manager::ModelInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_purpose = <String>::sse_decode(deserializer);
+        let mut var_sizeBytes = <i64>::sse_decode(deserializer);
+        let mut var_installed = <bool>::sse_decode(deserializer);
+        let mut var_installedBytes = <i64>::sse_decode(deserializer);
+        let mut var_license = <String>::sse_decode(deserializer);
+        return crate::api::model_manager::ModelInfo {
+            id: var_id,
+            purpose: var_purpose,
+            size_bytes: var_sizeBytes,
+            installed: var_installed,
+            installed_bytes: var_installedBytes,
+            license: var_license,
+        };
+    }
+}
+
 impl SseDecode for crate::api::models::NotificationCountInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5644,6 +6142,20 @@ impl SseDecode for Option<crate::api::models::ReadingPosition> {
         } else {
             return None;
         }
+    }
+}
+
+impl SseDecode for crate::api::coloring::PaletteColor {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_r = <u8>::sse_decode(deserializer);
+        let mut var_g = <u8>::sse_decode(deserializer);
+        let mut var_b = <u8>::sse_decode(deserializer);
+        return crate::api::coloring::PaletteColor {
+            r: var_r,
+            g: var_g,
+            b: var_b,
+        };
     }
 }
 
@@ -6023,385 +6535,404 @@ fn pde_ffi_dispatcher_primary_impl(
             wire__crate__api__storage__bulk_import_bookmarks_impl(port, ptr, rust_vec_len, data_len)
         }
         7 => wire__crate__api__storage__cache_chapters_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__storage__clear_manga_update_mark_impl(
+        11 => {
+            wire__crate__api__coloring__clear_coloring_cache_impl(port, ptr, rust_vec_len, data_len)
+        }
+        12 => wire__crate__api__storage__clear_manga_update_mark_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        11 => {
+        13 => {
             wire__crate__api__storage__clear_reading_history_impl(port, ptr, rust_vec_len, data_len)
         }
-        12 => wire__crate__api__storage__create_custom_list_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__storage__delete_custom_list_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__storage__delete_downloaded_chapter_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        15 => wire__crate__api__storage__delete_downloaded_manga_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        16 => wire__crate__api__mangalib_client__delete_manga_bookmark_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        17 => wire__crate__api__storage__delete_reading_history_item_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        18 => wire__crate__api__mangalib_client__download_image_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        19 => wire__crate__api__storage__export_backup_json_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__cbz_export__export_chapter_as_cbz_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        21 => wire__crate__api__storage__export_mal_xml_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__cbz_export__export_manga_as_cbz_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        23 => wire__crate__api__mangalib_client__find_working_cdn_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        24 => wire__crate__api__storage__get_achievement_snapshot_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        25 => {
-            wire__crate__api__storage__get_all_custom_tags_impl(port, ptr, rust_vec_len, data_len)
+        14 => {
+            wire__crate__api__coloring__coloring_cache_path_impl(port, ptr, rust_vec_len, data_len)
         }
-        26 => wire__crate__api__storage__get_all_downloaded_chapters_impl(
+        15 => {
+            wire__crate__api__coloring__coloring_cache_size_impl(port, ptr, rust_vec_len, data_len)
+        }
+        16 => wire__crate__api__coloring__colorize_page_impl(port, ptr, rust_vec_len, data_len),
+        17 => {
+            wire__crate__api__coloring__colorize_page_cached_impl(port, ptr, rust_vec_len, data_len)
+        }
+        18 => wire__crate__api__storage__create_custom_list_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__coloring__default_palette_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__storage__delete_custom_list_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__storage__delete_downloaded_chapter_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        22 => wire__crate__api__storage__delete_downloaded_manga_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        23 => wire__crate__api__mangalib_client__delete_manga_bookmark_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        25 => wire__crate__api__storage__delete_reading_history_item_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        26 => wire__crate__api__mangalib_client__download_image_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
         27 => {
+            wire__crate__api__model_manager__download_model_impl(port, ptr, rust_vec_len, data_len)
+        }
+        28 => wire__crate__api__storage__export_backup_json_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__cbz_export__export_chapter_as_cbz_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        30 => wire__crate__api__storage__export_mal_xml_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__cbz_export__export_manga_as_cbz_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        32 => wire__crate__api__coloring__extract_palette_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__mangalib_client__find_working_cdn_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        34 => wire__crate__api__storage__get_achievement_snapshot_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        35 => {
+            wire__crate__api__storage__get_all_custom_tags_impl(port, ptr, rust_vec_len, data_len)
+        }
+        36 => wire__crate__api__storage__get_all_downloaded_chapters_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        37 => {
             wire__crate__api__storage__get_all_library_manga_impl(port, ptr, rust_vec_len, data_len)
         }
-        28 => wire__crate__api__storage__get_all_settings_impl(port, ptr, rust_vec_len, data_len),
-        30 => {
+        38 => wire__crate__api__storage__get_all_settings_impl(port, ptr, rust_vec_len, data_len),
+        40 => {
             wire__crate__api__storage__get_cached_chapters_impl(port, ptr, rust_vec_len, data_len)
         }
-        31 => wire__crate__api__storage__get_cached_manga_impl(port, ptr, rust_vec_len, data_len),
-        32 => {
+        41 => wire__crate__api__storage__get_cached_manga_impl(port, ptr, rust_vec_len, data_len),
+        42 => {
             wire__crate__api__mangalib_client__get_catalog_impl(port, ptr, rust_vec_len, data_len)
         }
-        33 => {
+        43 => {
             wire__crate__api__cbz_export__get_cbz_comic_info_impl(port, ptr, rust_vec_len, data_len)
         }
-        34 => {
+        44 => {
             wire__crate__api__cbz_export__get_cbz_page_count_impl(port, ptr, rust_vec_len, data_len)
         }
-        35 => {
+        45 => {
             wire__crate__api__cbz_export__get_cbz_page_sizes_impl(port, ptr, rust_vec_len, data_len)
         }
-        36 => {
+        46 => {
             wire__crate__api__storage__get_chapter_history_impl(port, ptr, rust_vec_len, data_len)
         }
-        37 => wire__crate__api__mangalib_client__get_chapter_pages_impl(
+        47 => wire__crate__api__mangalib_client__get_chapter_pages_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        38 => {
+        48 => {
             wire__crate__api__mangalib_client__get_chapters_impl(port, ptr, rust_vec_len, data_len)
         }
-        39 => wire__crate__api__mangalib_client__get_collection_details_impl(
+        49 => wire__crate__api__mangalib_client__get_collection_details_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        40 => wire__crate__api__mangalib_client__get_collections_impl(
+        50 => wire__crate__api__mangalib_client__get_collections_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        41 => {
+        51 => {
             wire__crate__api__mangalib_client__get_comments_impl(port, ptr, rust_vec_len, data_len)
         }
-        42 => {
+        52 => {
             wire__crate__api__mangalib_client__get_constants_impl(port, ptr, rust_vec_len, data_len)
         }
-        43 => wire__crate__api__storage__get_continue_reading_manga_impl(
+        53 => wire__crate__api__storage__get_continue_reading_manga_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        44 => wire__crate__api__storage__get_custom_list_entries_impl(
+        54 => wire__crate__api__storage__get_custom_list_entries_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        45 => wire__crate__api__storage__get_custom_lists_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__storage__get_custom_tags_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__storage__get_downloaded_chapters_impl(
+        55 => wire__crate__api__storage__get_custom_lists_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__storage__get_custom_tags_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__storage__get_downloaded_chapters_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        48 => wire__crate__api__storage__get_downloaded_manga_groups_impl(
+        58 => wire__crate__api__storage__get_downloaded_manga_groups_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        49 => {
+        59 => {
             wire__crate__api__mangalib_client__get_homepage_impl(port, ptr, rust_vec_len, data_len)
         }
-        50 => wire__crate__api__mangalib_client__get_latest_site_updates_impl(
+        60 => wire__crate__api__mangalib_client__get_latest_site_updates_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        51 => wire__crate__api__mangalib_client__get_latest_updates_impl(
+        61 => wire__crate__api__mangalib_client__get_latest_updates_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        52 => wire__crate__api__storage__get_list_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__mangalib_client__get_manga_comments_impl(
+        62 => wire__crate__api__storage__get_list_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__mangalib_client__get_manga_comments_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        54 => wire__crate__api__storage__get_manga_custom_lists_impl(
+        64 => wire__crate__api__storage__get_manga_custom_lists_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        55 => wire__crate__api__mangalib_client__get_manga_details_impl(
+        65 => wire__crate__api__mangalib_client__get_manga_details_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        56 => {
+        66 => {
             wire__crate__api__storage__get_manga_ids_by_tag_impl(port, ptr, rust_vec_len, data_len)
         }
-        57 => {
+        67 => {
             wire__crate__api__storage__get_manga_list_type_impl(port, ptr, rust_vec_len, data_len)
         }
-        58 => wire__crate__api__storage__get_manga_recap_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__mangalib_client__get_manga_relations_impl(
+        68 => wire__crate__api__storage__get_manga_recap_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__mangalib_client__get_manga_relations_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        60 => wire__crate__api__mangalib_client__get_manga_similar_impl(
+        70 => wire__crate__api__mangalib_client__get_manga_similar_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        61 => wire__crate__api__storage__get_manga_update_marks_impl(
+        71 => wire__crate__api__storage__get_manga_update_marks_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        62 => wire__crate__api__mangalib_client__get_notification_count_impl(
+        72 => wire__crate__api__mangalib_client__get_notification_count_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        63 => {
+        73 => {
             wire__crate__api__storage__get_reading_activity_impl(port, ptr, rust_vec_len, data_len)
         }
-        64 => {
+        74 => {
             wire__crate__api__storage__get_reading_history_impl(port, ptr, rust_vec_len, data_len)
         }
-        65 => {
+        75 => {
             wire__crate__api__storage__get_reading_progress_impl(port, ptr, rust_vec_len, data_len)
         }
-        66 => wire__crate__api__storage__get_reading_session_stats_impl(
+        76 => wire__crate__api__storage__get_reading_session_stats_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        67 => wire__crate__api__storage__get_reading_statistics_impl(
+        77 => wire__crate__api__storage__get_reading_statistics_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        68 => wire__crate__api__storage__get_reading_streak_impl(port, ptr, rust_vec_len, data_len),
-        69 => {
+        78 => wire__crate__api__storage__get_reading_streak_impl(port, ptr, rust_vec_len, data_len),
+        79 => {
             wire__crate__api__storage__get_recommendations_impl(port, ptr, rust_vec_len, data_len)
         }
-        70 => wire__crate__api__storage__get_setting_impl(port, ptr, rust_vec_len, data_len),
-        71 => {
+        80 => wire__crate__api__storage__get_setting_impl(port, ptr, rust_vec_len, data_len),
+        81 => {
             wire__crate__api__mangalib_client__get_top_views_impl(port, ptr, rust_vec_len, data_len)
         }
-        72 => wire__crate__api__mangalib_client__get_user_bookmarks_impl(
+        82 => wire__crate__api__mangalib_client__get_user_bookmarks_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        73 => wire__crate__api__mangalib_client__get_user_bookmarks_page_impl(
+        83 => wire__crate__api__mangalib_client__get_user_bookmarks_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        74 => wire__crate__api__mangalib_client__get_user_detailed_profile_impl(
+        84 => wire__crate__api__mangalib_client__get_user_detailed_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        75 => wire__crate__api__mangalib_client__get_user_privacy_impl(
+        85 => wire__crate__api__mangalib_client__get_user_privacy_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        76 => wire__crate__api__mangalib_client__get_user_profile_impl(
+        86 => wire__crate__api__mangalib_client__get_user_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        77 => wire__crate__api__storage__hide_continue_reading_manga_impl(
+        87 => wire__crate__api__storage__hide_continue_reading_manga_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        78 => wire__crate__api__storage__import_backup_json_impl(port, ptr, rust_vec_len, data_len),
-        79 => wire__crate__api__storage__import_mal_xml_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__storage__init_database_impl(port, ptr, rust_vec_len, data_len),
-        81 => {
+        88 => wire__crate__api__storage__import_backup_json_impl(port, ptr, rust_vec_len, data_len),
+        89 => wire__crate__api__storage__import_mal_xml_impl(port, ptr, rust_vec_len, data_len),
+        90 => wire__crate__api__storage__init_database_impl(port, ptr, rust_vec_len, data_len),
+        91 => {
             wire__crate__api__storage__is_chapter_downloaded_impl(port, ptr, rust_vec_len, data_len)
         }
-        82 => wire__crate__api__models__list_type_as_str_impl(port, ptr, rust_vec_len, data_len),
-        83 => wire__crate__api__models__list_type_from_str_impl(port, ptr, rust_vec_len, data_len),
-        84 => wire__crate__api__storage__mark_chapter_downloaded_impl(
+        92 => wire__crate__api__model_manager__list_models_impl(port, ptr, rust_vec_len, data_len),
+        93 => wire__crate__api__models__list_type_as_str_impl(port, ptr, rust_vec_len, data_len),
+        94 => wire__crate__api__models__list_type_from_str_impl(port, ptr, rust_vec_len, data_len),
+        95 => wire__crate__api__storage__mark_chapter_downloaded_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        85 => wire__crate__api__storage__mark_chapter_read_impl(port, ptr, rust_vec_len, data_len),
-        88 => wire__crate__api__cbz_export__read_cbz_page_impl(port, ptr, rust_vec_len, data_len),
-        89 => wire__crate__api__cbz_export__read_cbz_page_for_display_impl(
+        96 => wire__crate__api__storage__mark_chapter_read_impl(port, ptr, rust_vec_len, data_len),
+        99 => wire__crate__api__cbz_export__read_cbz_page_impl(port, ptr, rust_vec_len, data_len),
+        100 => wire__crate__api__cbz_export__read_cbz_page_for_display_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        90 => wire__crate__api__cbz_export__recompress_downloaded_chapters_impl(
+        101 => wire__crate__api__cbz_export__recompress_downloaded_chapters_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        91 => wire__crate__api__storage__record_chapter_read_for_streak_impl(
+        102 => wire__crate__api__storage__record_chapter_read_for_streak_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        92 => {
+        103 => {
             wire__crate__api__storage__record_manga_update_impl(port, ptr, rust_vec_len, data_len)
         }
-        93 => wire__crate__api__storage__record_reading_session_impl(
+        104 => wire__crate__api__storage__record_reading_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        94 => wire__crate__api__storage__remove_custom_tag_impl(port, ptr, rust_vec_len, data_len),
-        95 => wire__crate__api__storage__remove_from_custom_list_impl(
+        105 => wire__crate__api__storage__remove_custom_tag_impl(port, ptr, rust_vec_len, data_len),
+        106 => wire__crate__api__storage__remove_from_custom_list_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        96 => wire__crate__api__storage__remove_from_list_impl(port, ptr, rust_vec_len, data_len),
-        98 => wire__crate__api__storage__save_manga_impl(port, ptr, rust_vec_len, data_len),
-        99 => {
+        107 => wire__crate__api__storage__remove_from_list_impl(port, ptr, rust_vec_len, data_len),
+        109 => wire__crate__api__storage__save_manga_impl(port, ptr, rust_vec_len, data_len),
+        110 => {
             wire__crate__api__storage__save_reading_progress_impl(port, ptr, rust_vec_len, data_len)
         }
-        100 => wire__crate__api__storage__search_library_impl(port, ptr, rust_vec_len, data_len),
-        101 => {
+        111 => wire__crate__api__storage__search_library_impl(port, ptr, rust_vec_len, data_len),
+        112 => {
             wire__crate__api__mangalib_client__search_manga_impl(port, ptr, rust_vec_len, data_len)
         }
-        102 => {
+        113 => {
             wire__crate__api__mangalib_client__search_users_impl(port, ptr, rust_vec_len, data_len)
         }
-        104 => wire__crate__api__mangalib_client__set_manga_bookmark_impl(
+        115 => wire__crate__api__mangalib_client__set_manga_bookmark_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        105 => wire__crate__api__storage__set_setting_impl(port, ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__download_engine__start_chapter_download_impl(
+        116 => wire__crate__api__storage__set_setting_impl(port, ptr, rust_vec_len, data_len),
+        117 => wire__crate__api__download_engine__start_chapter_download_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        107 => {
+        118 => {
             wire__crate__api__storage__sync_reading_streak_impl(port, ptr, rust_vec_len, data_len)
         }
-        108 => wire__crate__api__storage__update_manga_chapters_count_impl(
+        119 => wire__crate__api__storage__update_manga_chapters_count_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        109 => wire__crate__api__mangalib_client__update_user_privacy_impl(
+        120 => wire__crate__api__mangalib_client__update_user_privacy_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        110 => wire__crate__api__mangalib_client__update_user_profile_impl(
+        121 => wire__crate__api__mangalib_client__update_user_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        111 => {
+        122 => {
             wire__crate__api__mangalib_client__vote_comment_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -6417,16 +6948,22 @@ fn pde_ffi_dispatcher_sync_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         8 => wire__crate__api__download_engine__cancel_downloads_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__cbz_export__cancel_recompress_impl(ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__mangalib_client__get_app_architecture_impl(
+        9 => {
+            wire__crate__api__model_manager__cancel_model_download_impl(ptr, rust_vec_len, data_len)
+        }
+        10 => wire__crate__api__cbz_export__cancel_recompress_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__model_manager__delete_model_impl(ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__mangalib_client__get_app_architecture_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        86 => wire__crate__api__mangalib_client__parse_manga_url_impl(ptr, rust_vec_len, data_len),
-        87 => wire__crate__api__download_engine__pause_downloads_impl(ptr, rust_vec_len, data_len),
-        97 => wire__crate__api__download_engine__resume_downloads_impl(ptr, rust_vec_len, data_len),
-        103 => wire__crate__api__mangalib_client__set_cookies_impl(ptr, rust_vec_len, data_len),
+        97 => wire__crate__api__mangalib_client__parse_manga_url_impl(ptr, rust_vec_len, data_len),
+        98 => wire__crate__api__download_engine__pause_downloads_impl(ptr, rust_vec_len, data_len),
+        108 => {
+            wire__crate__api__download_engine__resume_downloads_impl(ptr, rust_vec_len, data_len)
+        }
+        114 => wire__crate__api__mangalib_client__set_cookies_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6621,6 +7158,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::models::Chapter {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.id.into_into_dart().into_dart(),
+            self.index.into_into_dart().into_dart(),
             self.volume.into_into_dart().into_dart(),
             self.number.into_into_dart().into_dart(),
             self.name.into_into_dart().into_dart(),
@@ -7374,6 +7912,54 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::models::MangaUpdateMark>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::model_manager::ModelDownloadProgress {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.model_id.into_into_dart().into_dart(),
+            self.downloaded_bytes.into_into_dart().into_dart(),
+            self.total_bytes.into_into_dart().into_dart(),
+            self.done.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::model_manager::ModelDownloadProgress
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::model_manager::ModelDownloadProgress>
+    for crate::api::model_manager::ModelDownloadProgress
+{
+    fn into_into_dart(self) -> crate::api::model_manager::ModelDownloadProgress {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::model_manager::ModelInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.purpose.into_into_dart().into_dart(),
+            self.size_bytes.into_into_dart().into_dart(),
+            self.installed.into_into_dart().into_dart(),
+            self.installed_bytes.into_into_dart().into_dart(),
+            self.license.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::model_manager::ModelInfo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::model_manager::ModelInfo>
+    for crate::api::model_manager::ModelInfo
+{
+    fn into_into_dart(self) -> crate::api::model_manager::ModelInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::models::NotificationCountInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -7391,6 +7977,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::models::NotificationCountInfo
     for crate::api::models::NotificationCountInfo
 {
     fn into_into_dart(self) -> crate::api::models::NotificationCountInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::coloring::PaletteColor {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.r.into_into_dart().into_dart(),
+            self.g.into_into_dart().into_dart(),
+            self.b.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::coloring::PaletteColor
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::coloring::PaletteColor>
+    for crate::api::coloring::PaletteColor
+{
+    fn into_into_dart(self) -> crate::api::coloring::PaletteColor {
         self
     }
 }
@@ -7833,6 +8441,18 @@ impl SseEncode
 
 impl SseEncode
     for StreamSink<
+        crate::api::model_manager::ModelDownloadProgress,
+        flutter_rust_bridge::for_generated::SseCodec,
+    >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<
         crate::api::cbz_export::RecompressProgress,
         flutter_rust_bridge::for_generated::SseCodec,
     >
@@ -7953,6 +8573,7 @@ impl SseEncode for crate::api::models::Chapter {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i64>::sse_encode(self.id, serializer);
+        <i64>::sse_encode(self.index, serializer);
         <String>::sse_encode(self.volume, serializer);
         <String>::sse_encode(self.number, serializer);
         <Option<String>>::sse_encode(self.name, serializer);
@@ -8430,6 +9051,26 @@ impl SseEncode for Vec<crate::api::models::MangaUpdateMark> {
     }
 }
 
+impl SseEncode for Vec<crate::api::model_manager::ModelInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::model_manager::ModelInfo>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::coloring::PaletteColor> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::coloring::PaletteColor>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::models::Person> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8697,6 +9338,28 @@ impl SseEncode for crate::api::models::MangaUpdateMark {
     }
 }
 
+impl SseEncode for crate::api::model_manager::ModelDownloadProgress {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.model_id, serializer);
+        <i64>::sse_encode(self.downloaded_bytes, serializer);
+        <i64>::sse_encode(self.total_bytes, serializer);
+        <bool>::sse_encode(self.done, serializer);
+    }
+}
+
+impl SseEncode for crate::api::model_manager::ModelInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.purpose, serializer);
+        <i64>::sse_encode(self.size_bytes, serializer);
+        <bool>::sse_encode(self.installed, serializer);
+        <i64>::sse_encode(self.installed_bytes, serializer);
+        <String>::sse_encode(self.license, serializer);
+    }
+}
+
 impl SseEncode for crate::api::models::NotificationCountInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8752,6 +9415,15 @@ impl SseEncode for Option<crate::api::models::ReadingPosition> {
         if let Some(value) = self {
             <crate::api::models::ReadingPosition>::sse_encode(value, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::coloring::PaletteColor {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u8>::sse_encode(self.r, serializer);
+        <u8>::sse_encode(self.g, serializer);
+        <u8>::sse_encode(self.b, serializer);
     }
 }
 

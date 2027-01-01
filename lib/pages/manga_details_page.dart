@@ -1,3 +1,4 @@
+﻿import 'package:mangaloader/utils/chapter_order.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -312,15 +313,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
         '/read/${manga.slugUrl}/${lastProgress.volume}/${lastProgress.number}',
       );
     } else if (chapters.isNotEmpty) {
-      final sorted = List<Chapter>.from(chapters);
-      sorted.sort((a, b) {
-        final volA = double.tryParse(a.volume) ?? 0.0;
-        final volB = double.tryParse(b.volume) ?? 0.0;
-        if (volA != volB) return volA.compareTo(volB);
-        final numA = double.tryParse(a.number) ?? 0.0;
-        final numB = double.tryParse(b.number) ?? 0.0;
-        return numA.compareTo(numB);
-      });
+      final sorted = sortedChapters(chapters);
       final firstChapter = sorted.firstWhere(
         (chapter) => !chapter.isPaid,
         orElse: () => sorted.first,
@@ -1481,6 +1474,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
             ? List<Chapter>.from(rawChapters)
             : downloadedChapters.map((dc) => Chapter(
                 id: dc.id,
+                index: 0,
                 volume: dc.volume,
                 number: dc.number,
                 name: null,
@@ -1575,16 +1569,7 @@ class _MangaDetailsPageState extends ConsumerState<MangaDetailsPage> with Single
           return true;
         }).toList();
 
-        // Sort chapters numerically
-        list.sort((a, b) {
-          final volA = double.tryParse(a.volume) ?? 0.0;
-          final volB = double.tryParse(b.volume) ?? 0.0;
-          final numA = double.tryParse(a.number) ?? 0.0;
-          final numB = double.tryParse(b.number) ?? 0.0;
-          final compVol = volA.compareTo(volB);
-          if (compVol != 0) return compVol;
-          return numA.compareTo(numB);
-        });
+        list.sort(compareChapters);
 
         if (!_isAscending) {
           list = list.reversed.toList();
@@ -3530,4 +3515,5 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
         _progress != oldDelegate._progress;
   }
 }
+
 

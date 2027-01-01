@@ -218,6 +218,10 @@ class AppSettingItem {
 
 class Chapter {
   final PlatformInt64 id;
+
+  /// Reading order reported by the API (`index` / `item_number`). Zero for
+  /// downloaded-only rows created locally.
+  final PlatformInt64 index;
   final String volume;
   final String number;
   final String? name;
@@ -227,6 +231,7 @@ class Chapter {
 
   const Chapter({
     required this.id,
+    required this.index,
     required this.volume,
     required this.number,
     this.name,
@@ -238,6 +243,7 @@ class Chapter {
   @override
   int get hashCode =>
       id.hashCode ^
+      index.hashCode ^
       volume.hashCode ^
       number.hashCode ^
       name.hashCode ^
@@ -251,6 +257,7 @@ class Chapter {
       other is Chapter &&
           runtimeType == other.runtimeType &&
           id == other.id &&
+          index == other.index &&
           volume == other.volume &&
           number == other.number &&
           name == other.name &&

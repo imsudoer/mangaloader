@@ -4,8 +4,10 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/cbz_export.dart';
+import 'api/coloring.dart';
 import 'api/download_engine.dart';
 import 'api/mangalib_client.dart';
+import 'api/model_manager.dart';
 import 'api/models.dart';
 import 'api/page_effects.dart';
 import 'api/storage.dart';
@@ -29,6 +31,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RustStreamSink<DownloadProgress> dco_decode_StreamSink_download_progress_Sse(
       dynamic raw);
+
+  @protected
+  RustStreamSink<ModelDownloadProgress>
+      dco_decode_StreamSink_model_download_progress_Sse(dynamic raw);
 
   @protected
   RustStreamSink<RecompressProgress>
@@ -210,6 +216,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MangaUpdateMark> dco_decode_list_manga_update_mark(dynamic raw);
 
   @protected
+  List<ModelInfo> dco_decode_list_model_info(dynamic raw);
+
+  @protected
+  List<PaletteColor> dco_decode_list_palette_color(dynamic raw);
+
+  @protected
   List<Person> dco_decode_list_person(dynamic raw);
 
   @protected
@@ -273,6 +285,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MangaUpdateMark dco_decode_manga_update_mark(dynamic raw);
 
   @protected
+  ModelDownloadProgress dco_decode_model_download_progress(dynamic raw);
+
+  @protected
+  ModelInfo dco_decode_model_info(dynamic raw);
+
+  @protected
   NotificationCountInfo dco_decode_notification_count_info(dynamic raw);
 
   @protected
@@ -289,6 +307,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReadingPosition? dco_decode_opt_box_autoadd_reading_position(dynamic raw);
+
+  @protected
+  PaletteColor dco_decode_palette_color(dynamic raw);
 
   @protected
   ParallaxDepth dco_decode_parallax_depth(dynamic raw);
@@ -353,6 +374,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RustStreamSink<DownloadProgress> sse_decode_StreamSink_download_progress_Sse(
       SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<ModelDownloadProgress>
+      sse_decode_StreamSink_model_download_progress_Sse(
+          SseDeserializer deserializer);
 
   @protected
   RustStreamSink<RecompressProgress>
@@ -556,6 +582,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<ModelInfo> sse_decode_list_model_info(SseDeserializer deserializer);
+
+  @protected
+  List<PaletteColor> sse_decode_list_palette_color(
+      SseDeserializer deserializer);
+
+  @protected
   List<Person> sse_decode_list_person(SseDeserializer deserializer);
 
   @protected
@@ -627,6 +660,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MangaUpdateMark sse_decode_manga_update_mark(SseDeserializer deserializer);
 
   @protected
+  ModelDownloadProgress sse_decode_model_download_progress(
+      SseDeserializer deserializer);
+
+  @protected
+  ModelInfo sse_decode_model_info(SseDeserializer deserializer);
+
+  @protected
   NotificationCountInfo sse_decode_notification_count_info(
       SseDeserializer deserializer);
 
@@ -646,6 +686,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   ReadingPosition? sse_decode_opt_box_autoadd_reading_position(
       SseDeserializer deserializer);
+
+  @protected
+  PaletteColor sse_decode_palette_color(SseDeserializer deserializer);
 
   @protected
   ParallaxDepth sse_decode_parallax_depth(SseDeserializer deserializer);
@@ -719,6 +762,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_download_progress_Sse(
       RustStreamSink<DownloadProgress> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_model_download_progress_Sse(
+      RustStreamSink<ModelDownloadProgress> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_recompress_progress_Sse(
@@ -931,6 +978,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<MangaUpdateMark> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_model_info(
+      List<ModelInfo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_palette_color(
+      List<PaletteColor> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_person(List<Person> self, SseSerializer serializer);
 
   @protected
@@ -1010,6 +1065,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       MangaUpdateMark self, SseSerializer serializer);
 
   @protected
+  void sse_encode_model_download_progress(
+      ModelDownloadProgress self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_model_info(ModelInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_notification_count_info(
       NotificationCountInfo self, SseSerializer serializer);
 
@@ -1031,6 +1093,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_reading_position(
       ReadingPosition? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_palette_color(PaletteColor self, SseSerializer serializer);
 
   @protected
   void sse_encode_parallax_depth(ParallaxDepth self, SseSerializer serializer);

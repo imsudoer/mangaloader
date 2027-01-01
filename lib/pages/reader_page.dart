@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -30,12 +30,16 @@ import 'package:mangaloader/services/achievement_events.dart';
 import 'package:mangaloader/services/reader_bookmarks.dart';
 import 'package:mangaloader/services/local_file_shelf.dart';
 import 'package:mangaloader/services/screen_wake_lock.dart';
+import 'package:mangaloader/services/model_manager_service.dart';
+import 'package:mangaloader/services/coloring_service.dart';
+import 'package:mangaloader/src/rust/api/coloring.dart' as rust_coloring;
 import 'package:mangaloader/widgets/manga_comments_modal.dart';
 import 'package:mangaloader/widgets/error_placeholder.dart';
 import 'package:mangaloader/widgets/reader_tiled_page.dart';
-import 'package:mangaloader/widgets/reader_atmosphere_overlay.dart';
 import 'package:mangaloader/widgets/reader_parallax_page.dart';
+import 'package:mangaloader/widgets/reader_color_layer.dart';
 import 'package:mangaloader/utils/reader_metrics.dart';
+import 'package:mangaloader/utils/chapter_order.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:mangaloader/theme/app_tokens.dart';
@@ -64,6 +68,24 @@ enum _ReaderMenuAction {
 }
 
 enum _ReaderPreset { webtoon, mangaRtl, comicLtr }
+
+class _StreamChapter {
+  _StreamChapter({
+    required this.chapter,
+    required this.isDownloaded,
+    required this.cbzPath,
+    required this.onlinePages,
+    required this.aspects,
+    required this.pageCount,
+  });
+
+  final Chapter chapter;
+  final bool isDownloaded;
+  final String cbzPath;
+  final List<ChapterPage> onlinePages;
+  final List<double> aspects;
+  final int pageCount;
+}
 
 const double _chapterTileExtent = 72;
 
@@ -107,7 +129,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     brightness: 1.0,
     autoScrollSpeed: 1.5,
     preloadRadius: 3,
-    autoNextChapter: false,
+    seamlessChapters: true,
   );
 
   final ValueNotifier<bool> _showControlsNotifier = ValueNotifier<bool>(false);
@@ -191,21 +213,28 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   double _titleDragDx = 0;
   DateTime _lastPageWheel = DateTime.fromMillisecondsSinceEpoch(0);
 
-  bool _autoNextChapter = false;
-  bool _isNextChapterPreparing = false;
-  bool _isNextChapterReady = false;
-  bool _showNextChapterBanner = false;
-  bool _hasAutoAdvanced = false;
-  int _nextChapterJob = 0;
+  bool _seamlessChapters = true;
+  bool _nextLookupPending = true;
+  final List<_StreamChapter> _streamChapters = [];
+  Chapter? _streamNextChapter;
+  bool _streamLoadingNext = false;
+  int _streamGeneration = 0;
+  String _lastStreamProgressKey = '';
+  _StreamChapter? _streamActiveChapter;
+  int _streamActivePage = 0;
   bool _prefetchNeighbours = true;
   int _neighbourJob = 0;
   bool _keepScreenOn = false;
   bool _wakeLockHeld = false;
   bool _isAppForeground = true;
-  ReaderAtmosphere _atmosphere = ReaderAtmosphere.off;
-  double _atmosphereIntensity = 0.6;
   bool _parallaxEnabled = false;
   final ValueNotifier<double> _pagePosition = ValueNotifier<double>(0);
+  String _colorMode = 'off';
+  double _colorIntensity = 0.85;
+  List<rust_coloring.PaletteColor>? _colorPalette;
+  Future<List<rust_coloring.PaletteColor>>? _paletteFuture;
+  String _mangaCoverUrl = '';
+  bool _coloringBuildingQueue = false;
 
   bool? _appliedDualLayout;
   
@@ -345,18 +374,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _brightness = prefs.brightness.clamp(0.2, 1.0);
     _autoScrollSpeed = prefs.autoScrollSpeed.clamp(0.5, 5.0);
     _preloadRadius = prefs.preloadRadius.clamp(1, 12);
-    _autoNextChapter = prefs.autoNextChapter;
+    _seamlessChapters = prefs.seamlessChapters;
     _prefetchNeighbours = prefs.prefetchNeighbours;
     _keepScreenOn = prefs.keepScreenOn;
-    _atmosphere = switch (prefs.atmosphere) {
-      'rain' => ReaderAtmosphere.rain,
-      'snow' => ReaderAtmosphere.snow,
-      'dust' => ReaderAtmosphere.dust,
-      'petals' => ReaderAtmosphere.petals,
-      _ => ReaderAtmosphere.off,
-    };
-    _atmosphereIntensity = prefs.atmosphereIntensity.clamp(0.2, 1.0);
     _parallaxEnabled = prefs.parallax;
+    _colorMode = prefs.colorMode == 'code' ? 'code' : 'off';
+    _colorIntensity = prefs.colorIntensity.clamp(0.2, 1.0);
     _syncWakeLock();
     AchievementEvents.instance.addToSet(
       '${_readMode.name}_days',
@@ -379,12 +402,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         brightness: _brightness,
         autoScrollSpeed: _autoScrollSpeed,
         preloadRadius: _preloadRadius,
-        autoNextChapter: _autoNextChapter,
+        seamlessChapters: _seamlessChapters,
         prefetchNeighbours: _prefetchNeighbours,
         keepScreenOn: _keepScreenOn,
-        atmosphere: _atmosphere.name,
-        atmosphereIntensity: _atmosphereIntensity,
         parallax: _parallaxEnabled,
+        colorMode: _colorMode,
+        colorIntensity: _colorIntensity,
       );
 
   @override
@@ -439,7 +462,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _zoomedPageIndex = null;
         _verticalZoomTransform.value = Matrix4.identity();
       }
-      if (modeChanged || !_autoNextChapter) _resetNextChapterTransition();
+      if (modeChanged || !_seamlessChapters) _resetStreamFeed();
       if (!_prefetchNeighbours) _neighbourJob++;
     });
 
@@ -451,8 +474,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       });
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _updateNextChapterBanner();
+      if (mounted) _maybeLoadStreamNextNearEnd();
     });
+    if (_colorMode == 'code') {
+      unawaited(_ensureColorPalette());
+    }
   }
 
   void _updatePrefs(ReaderPrefs next) {
@@ -497,103 +523,117 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _updatePrefs(_prefsForPreset(preset));
   }
 
-  void _resetNextChapterTransition() {
-    _nextChapterJob++;
-    _isNextChapterPreparing = false;
-    _isNextChapterReady = false;
-    _showNextChapterBanner = false;
+  bool get _seamlessFeedActive =>
+      _seamlessChapters &&
+      _readMode == ReadMode.vertical &&
+      widget.slugUrl.isNotEmpty;
+
+  Chapter? get _pendingStreamChapter =>
+      _streamChapters.isEmpty ? _nextChapter : _streamNextChapter;
+
+  String _chapterKey(Chapter chapter) =>
+      '${chapter.volume}|${chapter.number}|${chapter.branchId ?? ''}';
+
+  void _resetStreamFeed() {
+    _streamGeneration++;
+    _streamChapters.clear();
+    _streamNextChapter = null;
+    _streamLoadingNext = false;
+    _lastStreamProgressKey = '';
+    _streamActiveChapter = null;
+    _streamActivePage = 0;
   }
 
-  bool _isNearChapterEnd() {
-    if (_totalPages <= 0) return false;
-    if (_currentPageIndex >= _totalPages - 2) return true;
-    if (_readMode != ReadMode.vertical || !_scrollController.hasClients) return false;
+  bool _isVerticalNearBottom() {
+    if (!_scrollController.hasClients) return false;
     final position = _scrollController.position;
+    if (position.maxScrollExtent <= 0) return true;
     return position.maxScrollExtent - position.pixels <=
         MediaQuery.sizeOf(context).height * 1.5;
   }
 
-  void _updateNextChapterBanner() {
-    if (!_autoNextChapter || !_hasNextChapter || _hasAutoAdvanced) {
-      if (_showNextChapterBanner) setState(() => _showNextChapterBanner = false);
-      return;
-    }
-    final nearEnd = _isNearChapterEnd();
-    if (nearEnd != _showNextChapterBanner) {
-      setState(() => _showNextChapterBanner = nearEnd);
-    }
-    if (nearEnd) _prepareNextChapter();
+  void _maybeLoadStreamNextNearEnd() {
+    if (!_seamlessFeedActive || _streamLoadingNext) return;
+    if (!_isVerticalNearBottom()) return;
+    unawaited(_loadNextStreamChapter());
   }
 
-  /// Resolves the next chapter's page list and warms its first screens without
-  /// touching the chapter that is currently on screen.
-  Future<void> _prepareNextChapter() async {
-    final next = _nextChapter;
-    if (!_autoNextChapter) return;
-    if (next == null) {
-      if (_nextLocalCbzPath != null && !_isNextChapterReady && !_isNextChapterPreparing) {
-        setState(() => _isNextChapterReady = true);
-      }
+  Future<void> _loadNextStreamChapter() async {
+    if (!_seamlessFeedActive || _streamLoadingNext) return;
+    final next = _pendingStreamChapter;
+    if (next == null) return;
+    final key = _chapterKey(next);
+    if (_streamChapters.any((chapter) => _chapterKey(chapter.chapter) == key)) {
       return;
     }
-    if (_isNextChapterPreparing || _isNextChapterReady) return;
-
-    final job = ++_nextChapterJob;
-    setState(() => _isNextChapterPreparing = true);
+    _streamLoadingNext = true;
+    final generation = _streamGeneration;
+    if (mounted) setState(() {});
     try {
-      final isDownloaded = _mangaId > 0 &&
-          await rust_storage.isChapterDownloaded(
-            mangaId: _mangaId,
-            volume: next.volume,
-            number: next.number,
-          );
-      if (!mounted || job != _nextChapterJob) return;
-
-      if (!isDownloaded) {
-        final pages = await rust_api.getChapterPages(
+      final appDir = await getApplicationDocumentsDirectory();
+      final cbzPath =
+          '${appDir.path}/manga/${widget.slugUrl}/v${next.volume}_c${next.number}.cbz';
+      final hasCbz = await File(cbzPath).exists();
+      var fromCbz = false;
+      List<ChapterPage> onlinePages = const [];
+      List<double> aspects = [];
+      var pageCount = 0;
+      if (hasCbz) {
+        try {
+          final sizes = await rust_cbz.getCbzPageSizes(cbzPath: cbzPath);
+          aspects = [
+            for (final size in sizes)
+              (size.width > 0 && size.height > 0)
+                  ? size.width.toDouble() / size.height.toDouble()
+                  : 0.0,
+          ];
+          pageCount = sizes.length;
+          fromCbz = pageCount > 0;
+        } catch (_) {}
+      }
+      if (!fromCbz) {
+        onlinePages = await rust_api.getChapterPages(
           slugUrl: widget.slugUrl,
           volume: next.volume,
           number: next.number,
           branchId: next.branchId,
         );
-        if (!mounted || job != _nextChapterJob) return;
-
-        for (var i = 0; i < 3 && i < pages.length; i++) {
-          try {
-            await precacheImage(
-              CachedNetworkImageProvider(
-                _resolveImageUrl(pages[i].url),
-                headers: const {'Referer': 'https://mangalib.org/'},
-              ),
-              context,
-            );
-          } catch (_) {}
-          if (!mounted || job != _nextChapterJob) return;
-        }
+        aspects = [
+          for (final page in onlinePages)
+            (page.width != null &&
+                    page.height != null &&
+                    page.width! > 0 &&
+                    page.height! > 0)
+                ? page.width!.toDouble() / page.height!.toDouble()
+                : 0.0,
+        ];
+        pageCount = onlinePages.length;
       }
-
-      if (!mounted || job != _nextChapterJob) return;
+      if (!mounted || generation != _streamGeneration) return;
+      if (pageCount <= 0) return;
       setState(() {
-        _isNextChapterPreparing = false;
-        _isNextChapterReady = true;
+        _streamChapters.add(_StreamChapter(
+          chapter: next,
+          isDownloaded: fromCbz,
+          cbzPath: fromCbz ? cbzPath : '',
+          onlinePages: onlinePages,
+          aspects: aspects,
+          pageCount: pageCount,
+        ));
+        _streamNextChapter = chapterAfter(_allChapters, next);
       });
-    } catch (_) {
-      if (!mounted || job != _nextChapterJob) return;
-      setState(() => _isNextChapterPreparing = false);
+    } catch (error) {
+      debugPrint('Stream next chapter failed: $error');
+    } finally {
+      _streamLoadingNext = false;
+      if (mounted) setState(() {});
+    }
+    if (mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeLoadStreamNextNearEnd();
+      });
     }
   }
-
-  void _maybeAutoAdvanceToNextChapter() {
-    if (!_autoNextChapter || _hasAutoAdvanced) return;
-    if (_readMode != ReadMode.vertical || !_hasNextChapter) return;
-    if (!_scrollController.hasClients) return;
-    final position = _scrollController.position;
-    if (position.pixels < position.maxScrollExtent - 1) return;
-    _hasAutoAdvanced = true;
-    _showNextChapterBanner = false;
-    _navigateToNextChapter();
-  }
-
   /// Aspect ratio used when a page has no usable image header. A portrait page is
   /// the safest estimate: a wrong short box is more visible than a slightly long one.
   static const double _fallbackAspect = 0.72;
@@ -705,29 +745,34 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   }
 
   void _onVerticalScroll() {
-    if (_readMode != ReadMode.vertical || !_scrollController.hasClients || _totalPages <= 1) return;
+    if (_readMode != ReadMode.vertical || !_scrollController.hasClients) return;
     if (_isScrubbing) return;
 
-    final currentVisible = _pageIndexAtOffset(_scrollController.offset);
+    if (_totalPages > 1) {
+      final currentVisible = _pageIndexAtOffset(_scrollController.offset);
 
-    if (currentVisible != _currentPageIndex) {
-      _currentPageIndex = currentVisible;
-      _pageIndexNotifier.value = currentVisible;
-      if (!_isDownloaded) _preloadImages(currentVisible);
-      _scheduleSaveProgress();
-    }
+      if (currentVisible != _currentPageIndex) {
+        _currentPageIndex = currentVisible;
+        _pageIndexNotifier.value = currentVisible;
+        if (!_isDownloaded) _preloadImages(currentVisible);
+        _scheduleSaveProgress();
+      }
+      if (_streamActiveChapter != null && currentVisible < _totalPages - 1) {
+        _streamActiveChapter = null;
+      }
 
-    // Smart Next Chapter Preload (trigger when near end of chapter)
-    if (_nextChapter != null && !_isNextChapterPrefetched) {
-      final offset = _scrollController.offset;
-      final maxExtent = _scrollController.position.maxScrollExtent;
-      if (maxExtent > 0 && (offset >= maxExtent * 0.75 || maxExtent - offset < 2500)) {
-        _isNextChapterPrefetched = true;
-        _prefetchNextChapter(_nextChapter!);
+      // Smart Next Chapter Preload (trigger when near end of chapter)
+      if (_nextChapter != null && !_isNextChapterPrefetched) {
+        final offset = _scrollController.offset;
+        final maxExtent = _scrollController.position.maxScrollExtent;
+        if (maxExtent > 0 && (offset >= maxExtent * 0.75 || maxExtent - offset < 2500)) {
+          _isNextChapterPrefetched = true;
+          _prefetchNextChapter(_nextChapter!);
+        }
       }
     }
 
-    _updateNextChapterBanner();
+    _maybeLoadStreamNextNearEnd();
   }
 
   void _updateWindowTitle() {
@@ -749,8 +794,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (elapsed > 0 && _mangaId > 0) {
       rust_storage.recordReadingSession(mangaId: _mangaId, seconds: elapsed);
     }
-    _nextChapterJob++;
     _neighbourJob++;
+    _streamGeneration++;
     _scrollController.removeListener(_onVerticalScroll);
     _verticalZoomTransform.dispose();
     _stopAutoScroll();
@@ -759,16 +804,21 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _pageIndexNotifier.dispose();
     _pagePosition.dispose();
     if (!_progressFlushed && _mangaId > 0 && _totalPages > 0) {
-      rust_storage.saveReadingProgress(
-        progress: ReadingPosition(
-          mangaId: _mangaId,
-          chapterVolume: widget.volume,
-          chapterNumber: widget.number,
-          pageIndex: _currentPageIndex,
-          scrollPosition: 0.0,
-          lastReadAt: DateTime.now().toIso8601String(),
-        ),
-      );
+      final activeStream = _streamActiveChapter;
+      if (activeStream != null) {
+        unawaited(_persistStreamProgress(activeStream, _streamActivePage));
+      } else {
+        rust_storage.saveReadingProgress(
+          progress: ReadingPosition(
+            mangaId: _mangaId,
+            chapterVolume: widget.volume,
+            chapterNumber: widget.number,
+            pageIndex: _currentPageIndex,
+            scrollPosition: 0.0,
+            lastReadAt: DateTime.now().toIso8601String(),
+          ),
+        );
+      }
     }
     if (widget.localCbzPath != null &&
         widget.localCbzPath!.isNotEmpty &&
@@ -828,6 +878,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _onlinePages = [];
     _pageAspects = [];
     _aspectVersion++;
+    _colorPalette = null;
+    _paletteFuture = null;
+    _nextLookupPending = true;
+    _resetStreamFeed();
+    _nextChapter = null;
+    _prevChapter = null;
+    _allChapters = [];
 
     final isRu = Localizations.localeOf(context).languageCode == 'ru';
 
@@ -847,9 +904,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
             try {
               final remote = await rust_api.getMangaDetails(slugUrl: widget.slugUrl);
               _mangaId = remote.id;
+              _mangaCoverUrl = remote.coverUrl;
             } catch (_) {}
           } else {
             _mangaId = cached.id;
+            _mangaCoverUrl = cached.coverUrl;
           }
 
           if (_mangaId > 0) {
@@ -950,6 +1009,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
     setState(() => _isLoading = false);
     if (_totalPages > 0) _scheduleSaveProgress();
+    if (_colorMode == 'code') unawaited(_ensureColorPalette());
     
     // For vertical mode, scroll to saved position after first frame
     if (_totalPages > 0 && _currentPageIndex > 0 && _readMode == ReadMode.vertical) {
@@ -965,6 +1025,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (targetIndex == _totalPages - 1 && _totalPages > 1) {
       AchievementEvents.instance.increment('jump_to_end');
     }
+    _streamActiveChapter = null;
     _currentPageIndex = targetIndex;
     _pageIndexNotifier.value = targetIndex;
 
@@ -986,9 +1047,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   }
 
   Future<void> _findNextChapter() async {
+    final generation = _streamGeneration;
     try {
       if (widget.slugUrl.isNotEmpty) {
-        List<Chapter> chapters = [];
+        List<Chapter> chapters = const [];
         try {
           chapters = await rust_api.getChapters(slugUrl: widget.slugUrl);
         } catch (_) {
@@ -999,68 +1061,26 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         if (chapters.isEmpty && _mangaId > 0) {
           chapters = await rust_storage.getCachedChapters(mangaId: _mangaId);
         }
-
-        final sorted = List<Chapter>.from(chapters);
-        sorted.sort((a, b) {
-          final va = double.tryParse(a.volume) ?? 0.0;
-          final vb = double.tryParse(b.volume) ?? 0.0;
-          if (va != vb) return va.compareTo(vb);
-          final na = double.tryParse(a.number) ?? 0.0;
-          final nb = double.tryParse(b.number) ?? 0.0;
-          return na.compareTo(nb);
-        });
-
+        if (!mounted || generation != _streamGeneration) return;
+        final sorted = sortedChapters(chapters);
         _allChapters = sorted;
-
-        final currentVol = double.tryParse(widget.volume) ?? 0.0;
-        final currentNum = double.tryParse(widget.number) ?? 0.0;
-
-        final currentIndex = _allChapters.indexWhere((c) {
-          final v = double.tryParse(c.volume) ?? 0.0;
-          final n = double.tryParse(c.number) ?? 0.0;
-          return (v == currentVol || c.volume == widget.volume) &&
-                 (n == currentNum || c.number == widget.number);
-        });
-
-        if (currentIndex != -1) {
-          if (currentIndex > 0) {
-            _prevChapter = _allChapters[currentIndex - 1];
-            unawaited(_prefetchPreviousChapter(_prevChapter!));
-          } else {
-            _prevChapter = null;
-          }
-
-          if (currentIndex + 1 < _allChapters.length) {
-            final next = _allChapters[currentIndex + 1];
-            _nextChapter = next;
-            _prefetchNextChapter(next);
-          } else {
-            _nextChapter = null;
-          }
-        } else if (_allChapters.isNotEmpty) {
-          final prevList = _allChapters.where((c) {
-            final v = double.tryParse(c.volume) ?? 0.0;
-            final n = double.tryParse(c.number) ?? 0.0;
-            return (v < currentVol) || (v == currentVol && n < currentNum);
-          }).toList();
-          if (prevList.isNotEmpty) {
-            _prevChapter = prevList.last;
-            unawaited(_prefetchPreviousChapter(_prevChapter!));
-          } else {
-            _prevChapter = null;
-          }
-
-          final nextList = _allChapters.where((c) {
-            final v = double.tryParse(c.volume) ?? 0.0;
-            final n = double.tryParse(c.number) ?? 0.0;
-            return (v > currentVol) || (v == currentVol && n > currentNum);
-          }).toList();
-          if (nextList.isNotEmpty) {
-            _nextChapter = nextList.first;
-            _prefetchNextChapter(_nextChapter!);
-          } else {
-            _nextChapter = null;
-          }
+        _prevChapter = chapterAdjacentTo(
+          sorted,
+          volume: widget.volume,
+          number: widget.number,
+          step: -1,
+        );
+        _nextChapter = chapterAdjacentTo(
+          sorted,
+          volume: widget.volume,
+          number: widget.number,
+          step: 1,
+        );
+        if (_prevChapter != null) {
+          unawaited(_prefetchPreviousChapter(_prevChapter!));
+        }
+        if (_nextChapter != null) {
+          _prefetchNextChapter(_nextChapter!);
         }
       } else if (widget.localCbzPath != null && widget.localCbzPath!.isNotEmpty) {
         final file = File(widget.localCbzPath!);
@@ -1083,13 +1103,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           }
         }
       }
-      if (mounted) {
+    } catch (error) {
+      debugPrint('Chapter adjacency lookup failed: $error');
+    } finally {
+      if (mounted && generation == _streamGeneration) {
+        _nextLookupPending = false;
         setState(() {});
-        _updateNextChapterBanner();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _maybeLoadStreamNextNearEnd();
+        });
       }
-    } catch (_) {}
+    }
   }
-
   bool _smartDownloadTriggered = false;
 
   Future<void> _checkSmartAutoDownload() async {
@@ -1099,8 +1124,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
     _smartDownloadTriggered = true;
     try {
-      final currentIndex = _allChapters.indexWhere(
-        (c) => c.volume == widget.volume && c.number == widget.number,
+      final currentIndex = findChapterIndex(
+        _allChapters,
+        volume: widget.volume,
+        number: widget.number,
       );
       if (currentIndex == -1) return;
 
@@ -1190,6 +1217,333 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         );
       }
     } catch (_) {}
+  }
+
+  String _pageSourceKey(int index) {
+    if (_isDownloaded) return 'cbz:$index:$_cbzPath';
+    if (index < _onlinePages.length) {
+      return 'url:${_resolveImageUrl(_onlinePages[index].url)}';
+    }
+    return 'page:$index';
+  }
+
+  String _streamSourceKey(_StreamChapter chapter, int index) {
+    if (chapter.isDownloaded) return 'cbz:$index:${chapter.cbzPath}';
+    if (index < chapter.onlinePages.length) {
+      return 'url:${_resolveImageUrl(chapter.onlinePages[index].url)}';
+    }
+    return 'stream:${chapter.chapter.volume}:${chapter.chapter.number}:$index';
+  }
+
+  String _parallaxKey(String sourceKey, bool hasDepthModel) =>
+      '$sourceKey:${hasDepthModel ? 'model' : 'heuristic'}';
+
+  Future<Uint8List?> _loadPageBytes(int index) async {
+    if (_isDownloaded) return _getCbzPage(index);
+    if (index < 0 || index >= _onlinePages.length) return null;
+    final url = _resolveImageUrl(_onlinePages[index].url);
+    try {
+      final file = await DefaultCacheManager().getSingleFile(
+        url,
+        headers: const {'Referer': 'https://mangalib.org/'},
+      );
+      return await file.readAsBytes();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Uint8List?> _loadStreamPageBytes(
+    _StreamChapter chapter,
+    int index,
+  ) async {
+    if (chapter.isDownloaded) {
+      try {
+        return Uint8List.fromList(
+          await rust_cbz.readCbzPage(
+            cbzPath: chapter.cbzPath,
+            pageIndex: index,
+          ),
+        );
+      } catch (_) {
+        return null;
+      }
+    }
+    if (index < 0 || index >= chapter.onlinePages.length) return null;
+    final url = _resolveImageUrl(chapter.onlinePages[index].url);
+    try {
+      final file = await DefaultCacheManager().getSingleFile(
+        url,
+        headers: const {'Referer': 'https://mangalib.org/'},
+      );
+      return await file.readAsBytes();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Uint8List?> _loadExternalChapterPage(
+    String? cbzPath,
+    List<ChapterPage>? pages,
+    int index,
+  ) async {
+    if (cbzPath != null) {
+      try {
+        return Uint8List.fromList(
+          await rust_cbz.readCbzPage(cbzPath: cbzPath, pageIndex: index),
+        );
+      } catch (_) {
+        return null;
+      }
+    }
+    if (pages == null || index < 0 || index >= pages.length) return null;
+    final url = _resolveImageUrl(pages[index].url);
+    try {
+      final file = await DefaultCacheManager().getSingleFile(
+        url,
+        headers: const {'Referer': 'https://mangalib.org/'},
+      );
+      return await file.readAsBytes();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<rust_cbz.CbzPageSlices?> _loadStreamCbzSlices(
+    _StreamChapter chapter,
+    int index,
+  ) async {
+    try {
+      return await rust_cbz.readCbzPageForDisplay(
+        cbzPath: chapter.cbzPath,
+        pageIndex: index,
+        maxSliceHeight: _maxPageSliceHeight,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _onStreamMeasuredAspect(
+    _StreamChapter chapter,
+    int index,
+    double aspect,
+  ) {
+    if (!aspect.isFinite || aspect <= 0) return;
+    while (chapter.aspects.length <= index) {
+      chapter.aspects.add(0);
+    }
+    if ((chapter.aspects[index] - aspect).abs() < 0.001) return;
+    chapter.aspects[index] = aspect;
+    if (mounted) setState(() {});
+  }
+
+  void _onStreamPageFocus(_StreamChapter chapter, int pageIndex) {
+    final key = '${chapter.chapter.volume}|${chapter.chapter.number}|$pageIndex';
+    _streamActiveChapter = chapter;
+    _streamActivePage = pageIndex;
+    if (_lastStreamProgressKey == key) return;
+    _lastStreamProgressKey = key;
+    unawaited(_persistStreamProgress(chapter, pageIndex));
+  }
+
+  Future<void> _persistStreamProgress(
+    _StreamChapter chapter,
+    int pageIndex,
+  ) async {
+    if (_mangaId <= 0) return;
+    try {
+      final total = chapter.pageCount;
+      final threshold = total <= 1 ? 1 : (total * 0.9).ceil();
+      final completed = total > 0 && (pageIndex + 1) >= threshold;
+      await rust_storage.saveReadingProgress(
+        progress: ReadingPosition(
+          mangaId: _mangaId,
+          chapterVolume: chapter.chapter.volume,
+          chapterNumber: chapter.chapter.number,
+          pageIndex: pageIndex,
+          scrollPosition: 0.0,
+          lastReadAt: DateTime.now().toIso8601String(),
+        ),
+      );
+      await rust_storage.markChapterRead(
+        mangaId: _mangaId,
+        volume: chapter.chapter.volume,
+        number: chapter.chapter.number,
+        pageIndex: pageIndex,
+        totalPages: total,
+        isCompleted: completed,
+      );
+    } catch (_) {}
+  }
+
+  Future<List<rust_coloring.PaletteColor>> _ensureColorPalette() {
+    final existing = _colorPalette;
+    if (existing != null) return Future.value(existing);
+    return _paletteFuture ??= _buildColorPalette();
+  }
+
+  Future<List<rust_coloring.PaletteColor>> _buildColorPalette() async {
+    var palette = <rust_coloring.PaletteColor>[];
+    try {
+      var coverUrl = _mangaCoverUrl;
+      if (coverUrl.isEmpty && widget.slugUrl.isNotEmpty) {
+        final cached = await rust_storage.getCachedManga(slugUrl: widget.slugUrl);
+        coverUrl = cached?.coverUrl ?? '';
+      }
+      if (coverUrl.isNotEmpty) {
+        final file = await DefaultCacheManager().getSingleFile(
+          coverUrl,
+          headers: const {'Referer': 'https://mangalib.org/'},
+        );
+        final bytes = await file.readAsBytes();
+        if (bytes.isNotEmpty) {
+          palette = await rust_coloring.extractPalette(coverBytes: bytes);
+        }
+      }
+    } catch (error) {
+      debugPrint('Cover palette unavailable: $error');
+    }
+    if (palette.isEmpty) {
+      palette = await rust_coloring.defaultPalette();
+    }
+    _colorPalette = palette;
+    if (mounted) setState(() {});
+    return palette;
+  }
+
+  bool _sameVolume(String a, String b) {
+    final parsedA = double.tryParse(a.trim().replaceAll(',', '.'));
+    final parsedB = double.tryParse(b.trim().replaceAll(',', '.'));
+    if (parsedA != null && parsedB != null) return parsedA == parsedB;
+    return a.trim() == b.trim();
+  }
+
+  Future<void> _showColoringPreviewDialog({required bool isRu}) async {
+    final pageFuture = _loadPageBytes(_currentPageIndex);
+    final paletteFuture = _ensureColorPalette();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => _ColoringPreviewDialog(
+        isRu: isRu,
+        pageBytes: pageFuture,
+        palette: paletteFuture,
+        colorize: (bytes, palette) => ref
+            .read(coloringServiceProvider)
+            .colorizePreview(pageBytes: bytes, palette: palette),
+        initialIntensity: _colorIntensity,
+      ),
+    );
+  }
+
+  Future<void> _startColoring({
+    required bool volume,
+    required bool isRu,
+  }) async {
+    if (_coloringBuildingQueue) return;
+    _coloringBuildingQueue = true;
+    final s = ReaderStrings(isRu);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final palette = await _ensureColorPalette();
+      final jobs = <ColoringPageJob>[];
+      if (!volume) {
+        for (var i = 0; i < _totalPages; i++) {
+          final pageIndex = i;
+          jobs.add(ColoringPageJob(loadBytes: () => _loadPageBytes(pageIndex)));
+        }
+      } else {
+        final chapters = _allChapters
+            .where((chapter) => _sameVolume(chapter.volume, widget.volume))
+            .toList();
+        if (chapters.isEmpty) {
+          for (var i = 0; i < _totalPages; i++) {
+            final pageIndex = i;
+            jobs.add(ColoringPageJob(loadBytes: () => _loadPageBytes(pageIndex)));
+          }
+        } else {
+          Directory? appDir;
+          try {
+            appDir = await getApplicationDocumentsDirectory();
+          } catch (_) {}
+          final currentKey = '${widget.volume}|${widget.number}';
+          final addedCurrent = <String>{};
+          for (final chapter in chapters) {
+            final matchesCurrent =
+                '${chapter.volume}|${chapter.number}' == currentKey ||
+                    chapterMatches(
+                      chapter,
+                      volume: widget.volume,
+                      number: widget.number,
+                    );
+            if (matchesCurrent) {
+              if (!addedCurrent.add(currentKey)) continue;
+              for (var i = 0; i < _totalPages; i++) {
+                final pageIndex = i;
+                jobs.add(
+                  ColoringPageJob(loadBytes: () => _loadPageBytes(pageIndex)),
+                );
+              }
+              continue;
+            }
+            if (widget.slugUrl.isEmpty) continue;
+            String? cbzPath;
+            if (appDir != null) {
+              final candidate =
+                  '${appDir.path}/manga/${widget.slugUrl}/v${chapter.volume}_c${chapter.number}.cbz';
+              if (await File(candidate).exists()) cbzPath = candidate;
+            }
+            List<ChapterPage>? pages;
+            if (cbzPath == null) {
+              try {
+                pages = await rust_api.getChapterPages(
+                  slugUrl: widget.slugUrl,
+                  volume: chapter.volume,
+                  number: chapter.number,
+                  branchId: chapter.branchId,
+                );
+              } catch (_) {
+                pages = null;
+              }
+            }
+            var pageCount = pages?.length ?? 0;
+            if (cbzPath != null) {
+              try {
+                pageCount =
+                    (await rust_cbz.getCbzPageCount(cbzPath: cbzPath)).toInt();
+              } catch (_) {
+                pageCount = 0;
+              }
+            }
+            for (var i = 0; i < pageCount; i++) {
+              final pageIndex = i;
+              final capturedCbz = cbzPath;
+              final capturedPages = pages;
+              jobs.add(
+                ColoringPageJob(
+                  loadBytes: () => _loadExternalChapterPage(
+                    capturedCbz,
+                    capturedPages,
+                    pageIndex,
+                  ),
+                ),
+              );
+            }
+          }
+        }
+      }
+      if (jobs.isEmpty) {
+        messenger.showSnackBar(SnackBar(content: Text(s.coloringNoPages)));
+        return;
+      }
+      await ref
+          .read(coloringServiceProvider)
+          .startQueue(jobs: jobs, palette: palette);
+    } catch (error) {
+      debugPrint('Coloring queue start failed: $error');
+    } finally {
+      _coloringBuildingQueue = false;
+    }
   }
 
   Color get _resolvedBgColor {
@@ -1308,8 +1662,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _isNextChapterPrefetched = true;
       _prefetchNextChapter(_nextChapter!);
     }
-
-    _updateNextChapterBanner();
   }
 
   void _scheduleSaveProgress() {
@@ -1358,11 +1710,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         try {
           final remote = await rust_api.getMangaDetails(slugUrl: widget.slugUrl);
           _mangaId = remote.id;
+          _mangaCoverUrl = remote.coverUrl;
           await rust_storage.saveManga(manga: remote);
         } catch (_) {}
       }
     }
     if (_mangaId > 0) unawaited(_clearUpdateMark());
+    final activeStream = _streamActiveChapter;
+    if (activeStream != null && _mangaId > 0) {
+      await _persistStreamProgress(activeStream, _streamActivePage);
+      _notifyReadingProgressChanged(completed: true);
+      return;
+    }
     if (_mangaId == 0) {
       if (widget.localCbzPath != null &&
           widget.localCbzPath!.isNotEmpty &&
@@ -2336,6 +2695,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
     final isRu = Localizations.localeOf(context).languageCode == 'ru';
     final s = ReaderStrings(isRu);
+    final modelService = ref.watch(modelManagerProvider);
+    final depthModelDir =
+        modelService.isInstalled('depth') ? modelService.modelsDir : null;
     final parallaxActive =
         _parallaxEnabled && ref.watch(experimentalParallaxProvider);
 
@@ -2474,21 +2836,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           onTapUp: _handleTap,
           child: Stack(
             children: [
-              _buildReaderContent(isRu, parallaxActive: parallaxActive),
-
-              if (_atmosphere != ReaderAtmosphere.off &&
-                  _isAppForeground &&
-                  !MediaQuery.disableAnimationsOf(context))
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: ReaderAtmosphereOverlay(
-                      key: const ValueKey('reader-atmosphere-overlay'),
-                      atmosphere: _atmosphere,
-                      intensity: _atmosphereIntensity,
-                      active: _isAppForeground,
-                    ),
-                  ),
-                ),
+              _buildReaderContent(
+                isRu,
+                parallaxActive: parallaxActive,
+                depthModelDir: depthModelDir,
+              ),
 
               if (_showHud && _totalPages > 0 && !isDesktopPlatform)
             Positioned(
@@ -2828,28 +3180,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
             },
           ),
 
-              ValueListenableBuilder<bool>(
-                valueListenable: _showControlsNotifier,
-                builder: (context, showControls, _) {
-                  if (!_showNextChapterBanner) return const SizedBox.shrink();
-                  final bottomInset = MediaQuery.paddingOf(context).bottom;
-                  return AnimatedPositioned(
-                    duration: AppTokens.normal,
-                    curve: Curves.easeOutCubic,
-                    left: 16,
-                    right: 16,
-                    // The control bar applies the bottom inset twice, so the banner
-                    // has to clear it twice to stay above the bar.
-                    bottom: isDesktopPlatform
-                        ? (showControls ? 82 : 24)
-                        : (showControls
-                            ? bottomInset * 2 + 128
-                            : bottomInset + 44),
-                    child: _buildNextChapterBanner(s),
-                  );
-                },
-              ),
-
               // Floating Auto-Scroll Speed Controller
               if (_isAutoScrolling)
                 Positioned(
@@ -2925,7 +3255,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     );
   }
 
-  Widget _buildReaderContent(bool isRu, {required bool parallaxActive}) {
+  Widget _buildReaderContent(
+    bool isRu, {
+    required bool parallaxActive,
+    String? depthModelDir,
+  }) {
     final s = ReaderStrings(isRu);
     if (_totalPages == 0) {
       return Center(
@@ -2965,6 +3299,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           );
         });
       }
+      final seamlessActive = _seamlessFeedActive;
+      final pendingNext = _pendingStreamChapter;
+      final verticalParallax =
+          parallaxActive && _colorMode != 'code' && _zoomLevel <= 1.01;
       final scrollView = NotificationListener<ScrollNotification>(
         onNotification: (notification) {
           // Any manual drag takes control away from auto-scroll.
@@ -2975,7 +3313,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           }
           if (notification is OverscrollNotification &&
               notification.overscroll > 0) {
-            _maybeAutoAdvanceToNextChapter();
+            _maybeLoadStreamNextNearEnd();
           }
           return false;
         },
@@ -3005,6 +3343,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                   itemExtentBuilder: (index, dimensions) =>
                       index < _pageExtents.length ? _pageExtents[index] : null,
                   itemBuilder: (context, i) {
+                    final sourceKey = _pageSourceKey(i);
                     return _VerticalReaderPageItem(
                       key: ValueKey('v_page_$i'),
                       index: i,
@@ -3015,6 +3354,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                       onlinePages: _onlinePages,
                       resolveImageUrl: _resolveImageUrl,
                       getCbzPageSlices: _getCbzPageSlices,
+                      loadPageBytes: _loadPageBytes,
                       reloadImage: _reloadImage,
                       zoomLevel: _zoomLevel,
                       upscale: _upscaleEnabled,
@@ -3022,10 +3362,46 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                       cropPercent: _cropPercent,
                       applyColorFilter: _applyColorFilter,
                       onMeasuredAspect: _onMeasuredAspect,
+                      parallaxEnabled: verticalParallax,
+                      parallaxCacheKey: _parallaxKey(
+                        sourceKey,
+                        depthModelDir != null,
+                      ),
+                      modelsDir: depthModelDir,
+                      coloringEnabled: _colorMode == 'code',
+                      coloringIntensity: _colorIntensity,
+                      coloringPalette: _colorPalette,
+                      coloringSourceKey: sourceKey,
                     );
                   },
                 ),
-                SliverToBoxAdapter(child: _buildNextChapterSwipeCard(isRu)),
+                if (!seamlessActive)
+                  SliverToBoxAdapter(child: _buildNextChapterSwipeCard(isRu)),
+                if (seamlessActive) ...[
+                  for (final chapter in _streamChapters) ...[
+                    SliverToBoxAdapter(
+                      child: _buildStreamDivider(chapter, s),
+                    ),
+                    _buildStreamChapterSliver(
+                      chapter,
+                      parallaxActive: verticalParallax,
+                      depthModelDir: depthModelDir,
+                      width: width,
+                    ),
+                  ],
+                  if (_streamLoadingNext ||
+                      _nextLookupPending ||
+                      pendingNext != null)
+                    SliverToBoxAdapter(
+                      child: _buildStreamLoadingIsland(s),
+                    ),
+                  if (!_nextLookupPending &&
+                      pendingNext == null &&
+                      !_streamLoadingNext)
+                    SliverToBoxAdapter(
+                      child: _buildNextChapterSwipeCard(isRu),
+                    ),
+                ],
                 ],
               ),
               builder: (context, matrix, child) => ClipRect(
@@ -3079,6 +3455,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           }
 
           if (!isDual) {
+            final sourceKey = _pageSourceKey(index);
             return _HorizontalReaderPageItem(
               key: ValueKey('h_page_$index'),
               index: index,
@@ -3086,6 +3463,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
               onlinePages: _onlinePages,
               resolveImageUrl: _resolveImageUrl,
               getCbzPage: _getCbzPage,
+              loadPageBytes: _loadPageBytes,
               reloadImage: _reloadImage,
               zoomLevel: _zoomLevel,
               upscale: _upscaleEnabled,
@@ -3095,13 +3473,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
               boxFit: _resolvedBoxFit,
               applyColorFilter: _applyColorFilter,
               onZoomChanged: (zoomed) => _handlePageZoomChanged(index, zoomed),
-              parallaxEnabled: parallaxActive && !isDual,
+              parallaxEnabled:
+                  parallaxActive && !isDual && _colorMode != 'code',
               pagePosition: _pagePosition,
-              parallaxCacheKey: _isDownloaded
-                  ? 'cbz:$index:$_cbzPath'
-                  : (index < _onlinePages.length
-                      ? _resolveImageUrl(_onlinePages[index].url)
-                      : 'page:$index'),
+              parallaxCacheKey: _parallaxKey(
+                sourceKey,
+                depthModelDir != null,
+              ),
+              modelsDir: depthModelDir,
+              coloringEnabled: _colorMode == 'code',
+              coloringIntensity: _colorIntensity,
+              coloringPalette: _colorPalette,
+              coloringSourceKey: sourceKey,
             );
           }
 
@@ -3116,6 +3499,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
             onlinePages: _onlinePages,
             resolveImageUrl: _resolveImageUrl,
             getCbzPage: _getCbzPage,
+            loadPageBytes: _loadPageBytes,
             reloadImage: _reloadImage,
             zoomLevel: _zoomLevel,
             upscale: _upscaleEnabled,
@@ -3125,6 +3509,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
             boxFit: BoxFit.contain,
             applyColorFilter: _applyColorFilter,
             onZoomChanged: (zoomed) => _handlePageZoomChanged(page1, zoomed),
+            coloringEnabled: _colorMode == 'code',
+            coloringIntensity: _colorIntensity,
+            coloringPalette: _colorPalette,
+            coloringSourceKey: _pageSourceKey(page1),
           );
 
           final item2 = page2 < _totalPages
@@ -3135,6 +3523,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                   onlinePages: _onlinePages,
                   resolveImageUrl: _resolveImageUrl,
                   getCbzPage: _getCbzPage,
+                  loadPageBytes: _loadPageBytes,
                   reloadImage: _reloadImage,
                   zoomLevel: _zoomLevel,
                   upscale: _upscaleEnabled,
@@ -3144,6 +3533,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                   boxFit: BoxFit.contain,
                   applyColorFilter: _applyColorFilter,
                   onZoomChanged: (zoomed) => _handlePageZoomChanged(page2, zoomed),
+                  coloringEnabled: _colorMode == 'code',
+                  coloringIntensity: _colorIntensity,
+                  coloringPalette: _colorPalette,
+                  coloringSourceKey: _pageSourceKey(page2),
                 )
               : const SizedBox.expand();
 
@@ -3167,6 +3560,122 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         child: horizontal,
       );
     }
+  }
+
+  double _streamAspectFor(_StreamChapter chapter, int index) {
+    if (index < chapter.aspects.length) {
+      final aspect = chapter.aspects[index];
+      if (aspect.isFinite && aspect > _minAspect && aspect < _maxAspect) {
+        return aspect;
+      }
+    }
+    return _fallbackAspect;
+  }
+
+  Widget _buildStreamDivider(_StreamChapter chapter, ReaderStrings s) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: AppTokens.surfaceCard,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: AppTokens.border),
+          ),
+          child: Text(
+            s.chapterDivider(
+              chapter.chapter.volume,
+              chapter.chapter.number,
+              chapter.chapter.name,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: AppTokens.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStreamLoadingIsland(ReaderStrings s) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 24),
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              s.loadingNextChapter,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTokens.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStreamChapterSliver(
+    _StreamChapter chapter, {
+    required bool parallaxActive,
+    required String? depthModelDir,
+    required double width,
+  }) {
+    double extentFor(int index) {
+      final aspect = _streamAspectFor(chapter, index);
+      return width * _zoomLevel / aspect + _pageGap;
+    }
+
+    final chapterKey = _chapterKey(chapter.chapter);
+    return SliverVariedExtentList.builder(
+      itemCount: chapter.pageCount,
+      itemExtentBuilder: (index, dimensions) =>
+          index < chapter.pageCount ? extentFor(index) : null,
+      itemBuilder: (context, index) {
+        final sourceKey = _streamSourceKey(chapter, index);
+        return _VerticalReaderPageItem(
+          key: ValueKey('stream_${chapterKey}_$index'),
+          index: index,
+          extent: extentFor(index),
+          aspect: _streamAspectFor(chapter, index),
+          cachedSlices: null,
+          isDownloaded: chapter.isDownloaded,
+          onlinePages: chapter.onlinePages,
+          resolveImageUrl: _resolveImageUrl,
+          getCbzPageSlices: (i) => _loadStreamCbzSlices(chapter, i),
+          loadPageBytes: (i) => _loadStreamPageBytes(chapter, i),
+          reloadImage: _reloadImage,
+          zoomLevel: _zoomLevel,
+          upscale: _upscaleEnabled,
+          cropBorders: _cropBorders,
+          cropPercent: _cropPercent,
+          applyColorFilter: _applyColorFilter,
+          onMeasuredAspect: (i, aspect) =>
+              _onStreamMeasuredAspect(chapter, i, aspect),
+          parallaxEnabled: parallaxActive,
+          parallaxCacheKey: _parallaxKey(sourceKey, depthModelDir != null),
+          modelsDir: depthModelDir,
+          coloringEnabled: _colorMode == 'code',
+          coloringIntensity: _colorIntensity,
+          coloringPalette: _colorPalette,
+          coloringSourceKey: sourceKey,
+          onPageFocus: (i) => _onStreamPageFocus(chapter, i),
+        );
+      },
+    );
   }
 
   void _navigateToPrevChapter() {
@@ -3274,15 +3783,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       try {
         final chapters = await rust_api.getChapters(slugUrl: widget.slugUrl);
         if (chapters.isNotEmpty) {
-          final sorted = List<Chapter>.from(chapters)
-            ..sort((a, b) {
-              final va = double.tryParse(a.volume) ?? 0.0;
-              final vb = double.tryParse(b.volume) ?? 0.0;
-              if (va != vb) return va.compareTo(vb);
-              return (double.tryParse(a.number) ?? 0.0)
-                  .compareTo(double.tryParse(b.number) ?? 0.0);
-            });
-          _allChapters = sorted;
+          _allChapters = sortedChapters(chapters);
         }
       } catch (_) {}
     }
@@ -3290,11 +3791,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
     Chapter? currentChap;
     for (final chapter in _allChapters) {
-      final sameVolume = chapter.volume == widget.volume ||
-          double.tryParse(chapter.volume) == double.tryParse(widget.volume);
-      final sameNumber = chapter.number == widget.number ||
-          double.tryParse(chapter.number) == double.tryParse(widget.number);
-      if (sameVolume && sameNumber) {
+      if (chapterMatches(
+        chapter,
+        volume: widget.volume,
+        number: widget.number,
+      )) {
         currentChap = chapter;
         break;
       }
@@ -3561,8 +4062,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final s = ReaderStrings.of(context);
     String filterQuery = '';
 
-    final currentIndex = _allChapters.indexWhere(
-      (c) => c.volume == widget.volume && c.number == widget.number,
+    final currentIndex = findChapterIndex(
+      _allChapters,
+      volume: widget.volume,
+      number: widget.number,
     );
     final initialOffset = currentIndex <= 2
         ? 0.0
@@ -3637,7 +4140,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                         itemCount: filtered.length,
                         itemBuilder: (ctx, i) {
                           final c = filtered[i];
-                          final isCurrent = c.volume == widget.volume && c.number == widget.number;
+                          final isCurrent = chapterMatches(
+                            c,
+                            volume: widget.volume,
+                            number: widget.number,
+                          );
 
                           return ListTile(
                             selected: isCurrent,
@@ -3743,6 +4250,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   }
 
   void _showSettingsSheet() {
+    unawaited(ref.read(coloringServiceProvider).refreshCacheSize());
     if (isDesktopPlatform) {
       showDialog<void>(
         context: context,
@@ -4024,6 +4532,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                         select(_currentPrefs.copyWith(mode: mode.name)),
                                   ),
                                 ),
+                                _ReaderSheetRow(
+                                  label: s.seamlessChaptersTitle,
+                                  subtitle: s.seamlessChaptersSubtitle,
+                                  control: Switch(
+                                    value: _seamlessChapters,
+                                    onChanged: (val) => select(
+                                      _currentPrefs.copyWith(seamlessChapters: val),
+                                    ),
+                                  ),
+                                ),
                                 if (!isVertical) ...[
                                   _ReaderSheetRow(
                                     label: s.pageLayout,
@@ -4146,36 +4664,211 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                   ),
                               ],
                             ),
-                            _ReaderSheetCard(
-                              icon: Icons.water_drop_outlined,
-                              title: s.sectionAtmosphere,
-                              children: [
-                                _ReaderSheetRow(
-                                  label: s.atmosphere,
-                                  control: _ReaderSheetSelect<ReaderAtmosphere>(
-                                    value: _atmosphere,
-                                    options: [
-                                      _ReaderSheetOption(ReaderAtmosphere.off, s.atmosphereOff),
-                                      _ReaderSheetOption(ReaderAtmosphere.rain, s.atmosphereRain),
-                                      _ReaderSheetOption(ReaderAtmosphere.snow, s.atmosphereSnow),
-                                      _ReaderSheetOption(ReaderAtmosphere.dust, s.atmosphereDust),
-                                      _ReaderSheetOption(ReaderAtmosphere.petals, s.atmospherePetals),
+                            ListenableBuilder(
+                              listenable: ref.read(coloringServiceProvider),
+                              builder: (_, __) {
+                                final coloring =
+                                    ref.read(coloringServiceProvider);
+                                return _ReaderSheetCard(
+                                  icon: Icons.palette_outlined,
+                                  title: s.sectionColoring,
+                                  children: [
+                                    _ReaderSheetRow(
+                                      label: s.coloringMode,
+                                      control: _ReaderSheetSelect<String>(
+                                        value: _colorMode,
+                                        options: [
+                                          _ReaderSheetOption('off', s.coloringOff),
+                                          _ReaderSheetOption('code', s.coloringCode),
+                                        ],
+                                        onChanged: (value) => select(
+                                          _currentPrefs.copyWith(colorMode: value),
+                                        ),
+                                      ),
+                                    ),
+                                    if (_colorMode == 'code') ...[
+                                      sliderRow(
+                                        label: s.coloringIntensity,
+                                        value:
+                                            '${(_colorIntensity * 100).round()}%',
+                                        min: 0.2,
+                                        max: 1.0,
+                                        divisions: 8,
+                                        current: _colorIntensity,
+                                        apply: (val) => _colorIntensity = val,
+                                      ),
+                                      _ReaderSheetRow(
+                                        label: s.coloringPreview,
+                                        control: TextButton(
+                                          onPressed: () =>
+                                              _showColoringPreviewDialog(
+                                            isRu: s.isRu,
+                                          ),
+                                          child: Text(s.coloringOpen),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          16,
+                                          0,
+                                          16,
+                                          8,
+                                        ),
+                                        child: Wrap(
+                                          spacing: 8,
+                                          runSpacing: 8,
+                                          children: [
+                                            OutlinedButton.icon(
+                                              onPressed: coloring.running
+                                                  ? null
+                                                  : () => _startColoring(
+                                                        volume: false,
+                                                        isRu: s.isRu,
+                                                      ),
+                                              icon: const Icon(
+                                                Icons.auto_awesome_rounded,
+                                                size: 16,
+                                              ),
+                                              label: Text(s.coloringChapter),
+                                            ),
+                                            OutlinedButton.icon(
+                                              onPressed: coloring.running
+                                                  ? null
+                                                  : () => _startColoring(
+                                                        volume: true,
+                                                        isRu: s.isRu,
+                                                      ),
+                                              icon: const Icon(
+                                                Icons.collections_bookmark_outlined,
+                                                size: 16,
+                                              ),
+                                              label: Text(s.coloringVolume),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (coloring.total > 0)
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            16,
+                                            0,
+                                            16,
+                                            8,
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      coloring.running
+                                                          ? s.coloringRunning
+                                                          : coloring.cancelled
+                                                              ? s.coloringCancelled
+                                                              : s.coloringDone(
+                                                                  coloring.completed,
+                                                                ),
+                                                      style: const TextStyle(
+                                                        fontSize: 12,
+                                                        color: AppTokens
+                                                            .textSecondary,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  if (coloring.running)
+                                                    TextButton(
+                                                      onPressed: coloring
+                                                          .cancelQueue,
+                                                      child: Text(s.coloringCancel),
+                                                    ),
+                                                ],
+                                              ),
+                                              if (coloring.running)
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                    bottom: 4,
+                                                  ),
+                                                  child: LinearProgressIndicator(
+                                                    value: coloring.total > 0
+                                                        ? coloring.completed /
+                                                            coloring.total
+                                                        : null,
+                                                    minHeight: 3,
+                                                  ),
+                                                ),
+                                              Text(
+                                                s.coloringProgress(
+                                                  coloring.completed,
+                                                  coloring.total,
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  color: AppTokens
+                                                      .textSecondary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          16,
+                                          0,
+                                          8,
+                                          4,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                s.coloringCacheSize(
+                                                  s.formatSize(
+                                                    coloring.cacheSizeBytes,
+                                                  ),
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 11.5,
+                                                  color:
+                                                      AppTokens.textSecondary,
+                                                ),
+                                              ),
+                                            ),
+                                            TextButton(
+                                              onPressed: () async {
+                                                await ref
+                                                    .read(
+                                                      coloringServiceProvider,
+                                                    )
+                                                    .clearCache();
+                                                if (mounted) {
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        s.coloringCacheCleared,
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                              child: Text(
+                                                s.coloringClearCache,
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ],
-                                    onChanged: (value) =>
-                                        select(_currentPrefs.copyWith(atmosphere: value.name)),
-                                  ),
-                                ),
-                                if (_atmosphere != ReaderAtmosphere.off)
-                                  sliderRow(
-                                    label: s.atmosphereIntensity,
-                                    value: '${(_atmosphereIntensity * 100).round()}%',
-                                    min: 0.2,
-                                    max: 1.0,
-                                    divisions: 8,
-                                    current: _atmosphereIntensity,
-                                    apply: (val) => _atmosphereIntensity = val,
-                                  ),
-                              ],
+                                  ],
+                                );
+                              },
                             ),
                             _ReaderSheetCard(
                               icon: Icons.screen_lock_portrait_rounded,
@@ -4231,15 +4924,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                               title: s.sectionTransitions,
                               children: [
                                 _ReaderSheetRow(
-                                  label: s.autoNextChapterTitle,
-                                  subtitle: s.autoNextChapterSubtitle,
-                                  control: Switch(
-                                    value: _autoNextChapter,
-                                    onChanged: (val) =>
-                                        select(_currentPrefs.copyWith(autoNextChapter: val)),
-                                  ),
-                                ),
-                                _ReaderSheetRow(
                                   label: s.prefetchNeighboursTitle,
                                   subtitle: s.prefetchNeighboursSubtitle,
                                   control: Switch(
@@ -4258,55 +4942,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                 ),
               ),
             );
-  }
-
-  Widget _buildNextChapterBanner(ReaderStrings s) {
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Material(
-        color: AppTokens.surfaceRaised.withValues(alpha: 0.94),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-          side: BorderSide(color: AppTokens.accent.withValues(alpha: 0.55)),
-        ),
-        child: InkWell(
-          onTap: _navigateToNextChapter,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.skip_next_rounded, size: 16, color: AppTokens.accent),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    _nextChapter != null ? s.nextChapterBanner(_nextChapter!.number) : s.nextChapter,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                if (_isNextChapterPreparing)
-                  const SizedBox(
-                    width: 12,
-                    height: 12,
-                    child: CircularProgressIndicator(strokeWidth: 1.8, color: AppTokens.accent),
-                  )
-                else if (_isNextChapterReady) ...[
-                  const Icon(Icons.check_circle_rounded, size: 13, color: AppTokens.accent),
-                  const SizedBox(width: 4),
-                  Text(
-                    s.nextChapterReady,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTokens.textSecondary),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildNextChapterSwipeCard(bool isRu) {
@@ -4501,6 +5136,7 @@ class _VerticalReaderPageItem extends StatefulWidget {
   final List<ChapterPage> onlinePages;
   final String Function(String) resolveImageUrl;
   final Future<rust_cbz.CbzPageSlices?> Function(int) getCbzPageSlices;
+  final Future<Uint8List?> Function(int)? loadPageBytes;
   final Future<void> Function(String) reloadImage;
   final double zoomLevel;
   final bool upscale;
@@ -4508,6 +5144,14 @@ class _VerticalReaderPageItem extends StatefulWidget {
   final double cropPercent;
   final Widget Function(Widget) applyColorFilter;
   final void Function(int, double) onMeasuredAspect;
+  final bool parallaxEnabled;
+  final String parallaxCacheKey;
+  final String? modelsDir;
+  final bool coloringEnabled;
+  final double coloringIntensity;
+  final List<rust_coloring.PaletteColor>? coloringPalette;
+  final String coloringSourceKey;
+  final void Function(int)? onPageFocus;
 
   const _VerticalReaderPageItem({
     super.key,
@@ -4526,6 +5170,15 @@ class _VerticalReaderPageItem extends StatefulWidget {
     required this.cropPercent,
     required this.applyColorFilter,
     required this.onMeasuredAspect,
+    this.loadPageBytes,
+    this.parallaxEnabled = false,
+    this.parallaxCacheKey = '',
+    this.modelsDir,
+    this.coloringEnabled = false,
+    this.coloringIntensity = 1.0,
+    this.coloringPalette,
+    this.coloringSourceKey = '',
+    this.onPageFocus,
   });
 
   @override
@@ -4540,6 +5193,16 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
   bool _isLoadingCbz = false;
   bool _cbzError = false;
   bool _aspectReported = false;
+
+  final GlobalKey _boxKey = GlobalKey();
+  final ValueNotifier<double> _localParallaxPosition =
+      ValueNotifier<double>(0);
+  ScrollableState? _scrollable;
+  ScrollPosition? _scrollPosition;
+  Uint8List? _parallaxBytes;
+  bool _loadingParallaxBytes = false;
+  int? _lastFocusedPage;
+  bool _scrollUpdateScheduled = false;
 
   void _reportAspect(ImageProvider provider, BuildContext context) {
     if (_aspectReported) return;
@@ -4583,6 +5246,23 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
     if (widget.isDownloaded && _cbzSlices == null) {
       _loadCbzSlices();
     }
+    _maybeLoadParallaxBytes();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scrollable = Scrollable.maybeOf(context);
+    final position = scrollable?.position;
+    if (!identical(scrollable, _scrollable)) {
+      _scrollable = scrollable;
+    }
+    if (!identical(position, _scrollPosition)) {
+      _scrollPosition?.removeListener(_onScrollTick);
+      _scrollPosition = position;
+      _scrollPosition?.addListener(_onScrollTick);
+    }
+    _scheduleScrollUpdate();
   }
 
   @override
@@ -4590,6 +5270,11 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
     super.didUpdateWidget(oldWidget);
     if (widget.index != oldWidget.index || widget.isDownloaded != oldWidget.isDownloaded) {
       _aspectReported = false;
+      _lastFocusedPage = null;
+      if (widget.index != oldWidget.index) {
+        _parallaxBytes = null;
+        _loadingParallaxBytes = false;
+      }
     }
     // The chapter can be downloaded (or auto-deleted) while it is open.
     if (widget.isDownloaded && !oldWidget.isDownloaded) {
@@ -4599,6 +5284,91 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
     } else if (_cbzSlices == null && widget.cachedSlices != null) {
       _cbzSlices = widget.cachedSlices;
     }
+    if (widget.parallaxEnabled && !oldWidget.parallaxEnabled) {
+      _maybeLoadParallaxBytes();
+    }
+    if (widget.parallaxEnabled != oldWidget.parallaxEnabled ||
+        widget.onPageFocus != oldWidget.onPageFocus ||
+        widget.index != oldWidget.index) {
+      _scheduleScrollUpdate();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollPosition?.removeListener(_onScrollTick);
+    _localParallaxPosition.dispose();
+    super.dispose();
+  }
+
+  void _onScrollTick() {
+    _updateParallaxAndFocus();
+  }
+
+  void _scheduleScrollUpdate() {
+    if (_scrollUpdateScheduled) return;
+    _scrollUpdateScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollUpdateScheduled = false;
+      if (mounted) _updateParallaxAndFocus();
+    });
+  }
+
+  void _updateParallaxAndFocus() {
+    if (!mounted) return;
+    final box = _boxKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    double pageTop;
+    double viewportHeight;
+    final viewport = _scrollable?.context.findRenderObject();
+    if (viewport is RenderBox && viewport.hasSize) {
+      pageTop = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      viewportHeight = viewport.size.height;
+    } else {
+      pageTop = box.localToGlobal(Offset.zero).dy;
+      viewportHeight = MediaQuery.sizeOf(context).height;
+    }
+    final pageHeight = box.size.height;
+    if (pageHeight <= 0 || viewportHeight <= 0) return;
+    if (widget.parallaxEnabled) {
+      final pageCenter = pageTop + pageHeight / 2;
+      final viewportCenter = viewportHeight / 2;
+      final progress = ((viewportCenter - pageCenter) /
+              ((viewportHeight + pageHeight) / 2))
+          .clamp(-1.0, 1.0);
+      _localParallaxPosition.value = progress;
+    }
+    final onFocus = widget.onPageFocus;
+    if (onFocus != null) {
+      final focusLine = viewportHeight * 0.35;
+      if (pageTop <= focusLine && pageTop + pageHeight > focusLine) {
+        if (_lastFocusedPage != widget.index) {
+          _lastFocusedPage = widget.index;
+          onFocus(widget.index);
+        }
+      }
+    }
+  }
+
+  void _maybeLoadParallaxBytes() {
+    if (!widget.parallaxEnabled ||
+        !widget.isDownloaded ||
+        widget.loadPageBytes == null ||
+        _parallaxBytes != null ||
+        _loadingParallaxBytes) {
+      return;
+    }
+    _loadingParallaxBytes = true;
+    widget.loadPageBytes!(widget.index).then((bytes) {
+      if (!mounted) return;
+      setState(() {
+        _parallaxBytes = bytes;
+        _loadingParallaxBytes = false;
+      });
+    }).catchError((_) {
+      if (!mounted) return;
+      setState(() => _loadingParallaxBytes = false);
+    });
   }
 
   void _loadCbzSlices() async {
@@ -4776,6 +5546,56 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
       );
     }
 
+    if (widget.parallaxEnabled && widget.zoomLevel <= 1.01) {
+      if (widget.isDownloaded) {
+        final bytes = _parallaxBytes;
+        if (bytes != null) {
+          content = ReaderParallaxPage(
+            cacheKey: widget.parallaxCacheKey,
+            fallback: content,
+            fit: fit,
+            alignment: Alignment.topCenter,
+            pagePosition: _localParallaxPosition,
+            pageIndex: 0,
+            pageBytes: bytes,
+            decodeWidth: cacheWidth,
+            axis: ReaderParallaxAxis.vertical,
+            modelsDir: widget.modelsDir,
+          );
+        }
+      } else if (widget.index < widget.onlinePages.length) {
+        content = ReaderParallaxPage(
+          cacheKey: widget.parallaxCacheKey,
+          fallback: content,
+          fit: fit,
+          alignment: Alignment.topCenter,
+          pagePosition: _localParallaxPosition,
+          pageIndex: 0,
+          pageUrl: widget.resolveImageUrl(widget.onlinePages[widget.index].url),
+          decodeWidth: cacheWidth,
+          axis: ReaderParallaxAxis.vertical,
+          modelsDir: widget.modelsDir,
+        );
+      }
+    }
+
+    if (widget.coloringEnabled && widget.coloringPalette != null) {
+      content = ReaderColorLayer(
+        sourceKey: widget.coloringSourceKey,
+        enabled: true,
+        intensity: widget.coloringIntensity,
+        palette: widget.coloringPalette,
+        fit: fit,
+        alignment: Alignment.topCenter,
+        cacheWidth: cacheWidth,
+        cacheHeightCap: maxTextureHeight,
+        loadBytes: widget.loadPageBytes != null
+            ? () => widget.loadPageBytes!(widget.index)
+            : null,
+        child: content,
+      );
+    }
+
     if (widget.cropBorders) {
       final scaleFactor = 1.0 + (widget.cropPercent * 2 / 100.0);
       content = ClipRect(
@@ -4783,17 +5603,19 @@ class _VerticalReaderPageItemState extends State<_VerticalReaderPageItem> {
       );
     }
 
-    return SizedBox(
-      width: width,
-      height: boxHeight,
-      child: ClipRect(
-        child: widget.applyColorFilter(content),
+    _scheduleScrollUpdate();
+    return KeyedSubtree(
+      key: _boxKey,
+      child: SizedBox(
+        width: width,
+        height: boxHeight,
+        child: ClipRect(
+          child: widget.applyColorFilter(content),
+        ),
       ),
     );
   }
 }
-
-
 /// Dedicated horizontal page item with its own zoom transform. The viewer stays
 /// mounted so pinch and double tap work at fit scale; while the page is zoomed the
 /// parent switches the PageView physics off so drags pan the bitmap instead of
@@ -4804,6 +5626,7 @@ class _HorizontalReaderPageItem extends StatefulWidget {
   final List<ChapterPage> onlinePages;
   final String Function(String) resolveImageUrl;
   final Future<Uint8List?> Function(int) getCbzPage;
+  final Future<Uint8List?> Function(int)? loadPageBytes;
   final Future<void> Function(String) reloadImage;
   final double zoomLevel;
   final bool upscale;
@@ -4816,6 +5639,11 @@ class _HorizontalReaderPageItem extends StatefulWidget {
   final bool parallaxEnabled;
   final ValueListenable<double>? pagePosition;
   final String parallaxCacheKey;
+  final String? modelsDir;
+  final bool coloringEnabled;
+  final double coloringIntensity;
+  final List<rust_coloring.PaletteColor>? coloringPalette;
+  final String coloringSourceKey;
 
   const _HorizontalReaderPageItem({
     super.key,
@@ -4833,9 +5661,15 @@ class _HorizontalReaderPageItem extends StatefulWidget {
     required this.boxFit,
     required this.applyColorFilter,
     required this.onZoomChanged,
+    this.loadPageBytes,
     this.parallaxEnabled = false,
     this.pagePosition,
     this.parallaxCacheKey = '',
+    this.modelsDir,
+    this.coloringEnabled = false,
+    this.coloringIntensity = 1.0,
+    this.coloringPalette,
+    this.coloringSourceKey = '',
   });
 
   @override
@@ -4996,6 +5830,7 @@ class _HorizontalReaderPageItemState extends State<_HorizontalReaderPageItem>
             pageIndex: widget.index,
             pageBytes: _cbzBytes,
             decodeWidth: cacheWidth,
+            modelsDir: widget.modelsDir,
           );
         }
       } else if (widget.index < widget.onlinePages.length) {
@@ -5007,8 +5842,25 @@ class _HorizontalReaderPageItemState extends State<_HorizontalReaderPageItem>
           pageIndex: widget.index,
           pageUrl: widget.resolveImageUrl(widget.onlinePages[widget.index].url),
           decodeWidth: cacheWidth,
+          modelsDir: widget.modelsDir,
         );
       }
+    }
+
+    if (widget.coloringEnabled && widget.coloringPalette != null) {
+      content = ReaderColorLayer(
+        sourceKey: widget.coloringSourceKey,
+        enabled: true,
+        intensity: widget.coloringIntensity,
+        palette: widget.coloringPalette,
+        fit: widget.boxFit,
+        cacheWidth: cacheWidth,
+        pageBytes: widget.isDownloaded ? _cbzBytes : null,
+        loadBytes: widget.loadPageBytes != null
+            ? () => widget.loadPageBytes!(widget.index)
+            : null,
+        child: content,
+      );
     }
 
     if (widget.cropBorders) {
@@ -5109,6 +5961,214 @@ class _HorizontalReaderPageItemState extends State<_HorizontalReaderPageItem>
           child: body,
         );
       },
+    );
+  }
+}
+
+class _ColoringPreviewDialog extends StatefulWidget {
+  const _ColoringPreviewDialog({
+    required this.isRu,
+    required this.pageBytes,
+    required this.palette,
+    required this.colorize,
+    required this.initialIntensity,
+  });
+
+  final bool isRu;
+  final Future<Uint8List?> pageBytes;
+  final Future<List<rust_coloring.PaletteColor>> palette;
+  final Future<Uint8List> Function(
+    Uint8List bytes,
+    List<rust_coloring.PaletteColor> palette,
+  ) colorize;
+  final double initialIntensity;
+
+  @override
+  State<_ColoringPreviewDialog> createState() => _ColoringPreviewDialogState();
+}
+
+class _ColoringPreviewDialogState extends State<_ColoringPreviewDialog> {
+  bool _loading = true;
+  bool _failed = false;
+  Uint8List? _original;
+  Uint8List? _colored;
+  late double _intensity;
+
+  @override
+  void initState() {
+    super.initState();
+    _intensity = widget.initialIntensity.clamp(0.2, 1.0);
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final bytes = await widget.pageBytes;
+      final palette = await widget.palette;
+      if (bytes == null || bytes.isEmpty) {
+        throw StateError('No page bytes');
+      }
+      final colored = await widget.colorize(bytes, palette);
+      if (!mounted) return;
+      setState(() {
+        _original = bytes;
+        _colored = colored;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ReaderStrings(widget.isRu);
+    Widget body;
+    if (_loading) {
+      body = SizedBox(
+        height: 200,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(strokeWidth: 2),
+              const SizedBox(height: 12),
+              Text(
+                s.coloringPreparing,
+                style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (_failed || _original == null || _colored == null) {
+      body = SizedBox(
+        height: 120,
+        child: Center(
+          child: Text(
+            s.coloringPreviewFailed,
+            style: const TextStyle(fontSize: 13, color: AppTokens.textSecondary),
+          ),
+        ),
+      );
+    } else {
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      s.coloringBefore,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTokens.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 190,
+                      child: Image.memory(
+                        _original!,
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      s.coloringAfter,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTokens.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 190,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.memory(
+                            _original!,
+                            fit: BoxFit.contain,
+                            gaplessPlayback: true,
+                          ),
+                          Opacity(
+                            opacity: _intensity,
+                            child: Image.memory(
+                              _colored!,
+                              fit: BoxFit.contain,
+                              gaplessPlayback: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  s.coloringIntensity,
+                  style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
+                ),
+              ),
+              Text(
+                '${(_intensity * 100).round()}%',
+                style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+              ),
+            ],
+          ),
+          Slider(
+            value: _intensity,
+            min: 0.2,
+            max: 1.0,
+            divisions: 8,
+            onChanged: (value) => setState(() => _intensity = value),
+          ),
+        ],
+      );
+    }
+    return AlertDialog(
+      backgroundColor: AppTokens.surfaceBase,
+      title: Text(
+        s.coloringPreviewTitle,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+      ),
+      content: SizedBox(
+        width: isDesktopPlatform ? 560 : double.maxFinite,
+        child: body,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(s.coloringClose),
+        ),
+      ],
     );
   }
 }
@@ -5532,3 +6592,7 @@ class _ChapterListScrollHostState extends State<_ChapterListScrollHost> {
   @override
   Widget build(BuildContext context) => widget.builder(_controller);
 }
+
+
+
+

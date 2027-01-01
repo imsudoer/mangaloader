@@ -167,6 +167,10 @@ pub struct MangaSimilarItem {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Chapter {
     pub id: i64,
+    /// Reading order reported by the API (`index` / `item_number`). Zero for
+    /// downloaded-only rows created locally.
+    #[serde(default)]
+    pub index: i64,
     pub volume: String,
     pub number: String,
     pub name: Option<String>,

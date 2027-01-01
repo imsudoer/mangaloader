@@ -167,11 +167,13 @@ pub(crate) fn get_cached_manga(slug_url: &str) -> Result<Option<MangaDetails>> {
 
 pub(crate) fn cache_chapters(manga_id: i64, chapters: Vec<Chapter>) -> Result<()> {
     with_conn(|conn| {
+        conn.execute(
+            "DELETE FROM cached_chapters WHERE manga_id = ?1",
+            params![manga_id],
+        )?;
         let mut stmt = conn.prepare(
-            "INSERT INTO cached_chapters (manga_id, volume, number, id, name, branch_id, branches_count, is_paid)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-             ON CONFLICT(manga_id, volume, number) DO UPDATE SET
-                id=excluded.id, name=excluded.name, branch_id=excluded.branch_id, branches_count=excluded.branches_count, is_paid=excluded.is_paid"
+            "INSERT INTO cached_chapters (manga_id, volume, number, id, name, branch_id, branches_count, is_paid, chapter_index)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
         )?;
 
         for ch in chapters {
@@ -185,6 +187,7 @@ pub(crate) fn cache_chapters(manga_id: i64, chapters: Vec<Chapter>) -> Result<()
                 ch.branch_id,
                 ch.branches_count,
                 ch.is_paid,
+                ch.index,
             ]);
         }
 
@@ -195,7 +198,7 @@ pub(crate) fn cache_chapters(manga_id: i64, chapters: Vec<Chapter>) -> Result<()
 pub(crate) fn get_cached_chapters(manga_id: i64) -> Result<Vec<Chapter>> {
     with_conn(|conn| {
         let mut stmt = conn.prepare(
-            "SELECT id, volume, number, name, branch_id, branches_count, is_paid
+            "SELECT id, volume, number, name, branch_id, branches_count, is_paid, chapter_index
              FROM cached_chapters WHERE manga_id = ?1"
         )?;
 
@@ -203,6 +206,7 @@ pub(crate) fn get_cached_chapters(manga_id: i64) -> Result<Vec<Chapter>> {
             let name: String = row.get("name").unwrap_or_default();
             Ok(Chapter {
                 id: row.get("id").unwrap_or(0),
+                index: row.get::<_, i64>("chapter_index").unwrap_or(0),
                 volume: row.get("volume")?,
                 number: row.get("number")?,
                 name: if name.is_empty() { None } else { Some(name) },
@@ -223,6 +227,7 @@ pub(crate) fn get_cached_chapters(manga_id: i64) -> Result<Vec<Chapter>> {
             if let Ok(d_iter) = d_stmt.query_map(params![manga_id], |row| {
                 Ok(Chapter {
                     id: 0,
+                    index: 0,
                     volume: row.get("volume")?,
                     number: row.get("number")?,
                     name: None,
@@ -240,6 +245,9 @@ pub(crate) fn get_cached_chapters(manga_id: i64) -> Result<Vec<Chapter>> {
         }
 
         chapters.sort_by(|a, b| {
+            if a.index > 0 && b.index > 0 {
+                return a.index.cmp(&b.index);
+            }
             let va: f64 = a.volume.parse().unwrap_or(0.0);
             let vb: f64 = b.volume.parse().unwrap_or(0.0);
             if (va - vb).abs() > f64::EPSILON {

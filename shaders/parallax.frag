@@ -7,6 +7,7 @@ precision highp float;
 uniform vec4 uDest;
 uniform float uShift;
 uniform float uStrength;
+uniform vec2 uAxis;
 uniform sampler2D uTexture;
 uniform sampler2D uDepth;
 
@@ -22,6 +23,6 @@ void main() {
   }
   float depth = texture(uDepth, uv).r;
   float offset = uShift * uStrength * (depth - 0.5) * 2.0;
-  vec2 shifted = clamp(uv + vec2(offset, 0.0) / destSize, vec2(0.0), vec2(1.0));
+  vec2 shifted = clamp(uv + (uAxis * offset) / destSize, vec2(0.0), vec2(1.0));
   fragColor = texture(uTexture, shifted);
 }

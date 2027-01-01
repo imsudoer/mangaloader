@@ -7,8 +7,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:mangaloader/src/rust/api/page_effects.dart' as rust_effects;
 
-/// Experimental 2.5D page renderer. While a page is being swiped, pixels shift
-/// by a few logical pixels according to a tiny depth proxy computed in Rust.
+enum ReaderParallaxAxis { horizontal, vertical }
+
+/// Experimental 2.5D page renderer. While a page is turned or scrolled, pixels
+/// shift by a few logical pixels according to a low-resolution depth map
+/// computed in Rust (trained model when installed, heuristic fallback).
 /// The original page image is only sampled; it is never rewritten or stored.
 class ReaderParallaxPage extends StatefulWidget {
   const ReaderParallaxPage({
@@ -22,6 +25,9 @@ class ReaderParallaxPage extends StatefulWidget {
     this.pageUrl,
     this.decodeWidth,
     this.strength = 9.0,
+    this.axis = ReaderParallaxAxis.horizontal,
+    this.alignment = Alignment.center,
+    this.modelsDir,
   });
 
   final String cacheKey;
@@ -33,6 +39,9 @@ class ReaderParallaxPage extends StatefulWidget {
   final String? pageUrl;
   final int? decodeWidth;
   final double strength;
+  final ReaderParallaxAxis axis;
+  final Alignment alignment;
+  final String? modelsDir;
 
   @override
   State<ReaderParallaxPage> createState() => _ReaderParallaxPageState();
@@ -64,6 +73,7 @@ class _ReaderParallaxPageState extends State<ReaderParallaxPage> {
     if (oldWidget.cacheKey != widget.cacheKey ||
         oldWidget.decodeWidth != widget.decodeWidth ||
         oldWidget.pageUrl != widget.pageUrl ||
+        oldWidget.modelsDir != widget.modelsDir ||
         !identical(oldWidget.pageBytes, widget.pageBytes)) {
       _maybeLoad();
     }
@@ -99,7 +109,7 @@ class _ReaderParallaxPageState extends State<ReaderParallaxPage> {
       final programFuture =
           _programFuture ??= ui.FragmentProgram.fromAsset('shaders/parallax.frag');
       final pageImage = await _decodePage(bytes, widget.decodeWidth);
-      final depthImage = await _depthFor(widget.cacheKey, bytes);
+      final depthImage = await _depthFor(widget.cacheKey, bytes, widget.modelsDir);
       final program = await programFuture;
       if (!mounted || token != _loadToken) {
         pageImage.dispose();
@@ -151,14 +161,22 @@ class _ReaderParallaxPageState extends State<ReaderParallaxPage> {
     }
   }
 
-  static Future<ui.Image> _depthFor(String key, Uint8List bytes) async {
-    final cached = _depthCache[key];
+  static Future<ui.Image> _depthFor(
+    String key,
+    Uint8List bytes,
+    String? modelsDir,
+  ) async {
+    final cacheKey = '$key|${modelsDir ?? 'heuristic'}';
+    final cached = _depthCache[cacheKey];
     if (cached != null) {
-      _depthCacheOrder.remove(key);
-      _depthCacheOrder.add(key);
+      _depthCacheOrder.remove(cacheKey);
+      _depthCacheOrder.add(cacheKey);
       return cached;
     }
-    final depth = await rust_effects.buildParallaxDepth(imageBytes: bytes);
+    final depth = await rust_effects.buildParallaxDepth(
+      imageBytes: bytes,
+      modelsDir: modelsDir,
+    );
     final width = depth.width.toInt();
     final height = depth.height.toInt();
     final pixels = depth.pixels;
@@ -171,8 +189,8 @@ class _ReaderParallaxPageState extends State<ReaderParallaxPage> {
       completer.complete,
     );
     final image = await completer.future;
-    _depthCache[key] = image;
-    _depthCacheOrder.add(key);
+    _depthCache[cacheKey] = image;
+    _depthCacheOrder.add(cacheKey);
     while (_depthCacheOrder.length > _depthCacheLimit) {
       final evictedKey = _depthCacheOrder.removeAt(0);
       final evicted = _depthCache.remove(evictedKey);
@@ -209,6 +227,8 @@ class _ReaderParallaxPageState extends State<ReaderParallaxPage> {
               image: pageImage,
               depth: depthImage,
               fit: widget.fit,
+              alignment: widget.alignment,
+              axis: widget.axis,
               pagePosition: widget.pagePosition,
               pageIndex: widget.pageIndex,
               strength: widget.strength,
@@ -227,6 +247,8 @@ class _ParallaxPainter extends CustomPainter {
     required this.image,
     required this.depth,
     required this.fit,
+    required this.alignment,
+    required this.axis,
     required this.pagePosition,
     required this.pageIndex,
     required this.strength,
@@ -236,6 +258,8 @@ class _ParallaxPainter extends CustomPainter {
   final ui.Image image;
   final ui.Image depth;
   final BoxFit fit;
+  final Alignment alignment;
+  final ReaderParallaxAxis axis;
   final ValueListenable<double> pagePosition;
   final int pageIndex;
   final double strength;
@@ -245,7 +269,7 @@ class _ParallaxPainter extends CustomPainter {
     if (size.isEmpty) return;
     final imageSize = Size(image.width.toDouble(), image.height.toDouble());
     final fitted = applyBoxFit(fit, imageSize, size);
-    final destRect = Alignment.center.inscribe(fitted.destination, Offset.zero & size);
+    final destRect = alignment.inscribe(fitted.destination, Offset.zero & size);
     final progress = (pagePosition.value - pageIndex).clamp(-1.0, 1.0);
 
     shader.setFloat(0, destRect.left);
@@ -254,6 +278,8 @@ class _ParallaxPainter extends CustomPainter {
     shader.setFloat(3, destRect.height);
     shader.setFloat(4, progress);
     shader.setFloat(5, strength);
+    shader.setFloat(6, axis == ReaderParallaxAxis.horizontal ? 1.0 : 0.0);
+    shader.setFloat(7, axis == ReaderParallaxAxis.vertical ? 1.0 : 0.0);
     shader.setImageSampler(0, image, filterQuality: FilterQuality.medium);
     shader.setImageSampler(1, depth, filterQuality: FilterQuality.low);
 
@@ -269,6 +295,8 @@ class _ParallaxPainter extends CustomPainter {
         oldDelegate.depth != depth ||
         oldDelegate.shader != shader ||
         oldDelegate.fit != fit ||
+        oldDelegate.alignment != alignment ||
+        oldDelegate.axis != axis ||
         oldDelegate.pagePosition != pagePosition ||
         oldDelegate.pageIndex != pageIndex ||
         oldDelegate.strength != strength;
